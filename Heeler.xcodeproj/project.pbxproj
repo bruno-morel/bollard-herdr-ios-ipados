@@ -123,7 +123,7 @@
 		16681139F0DC7DBAB93FE22F /* VoiceRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3345C1DAF5859D9204812AE7 /* VoiceRecognizer.swift */; };
 		1677F9BCF3908565FCE2361A /* FileDiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C23C88AFF1D51D19671636D2 /* FileDiffView.swift */; };
 		16FD12CC097EFF972DF78C2F /* HostServerScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41B33316AEDFD6F278DC927 /* HostServerScannerTests.swift */; };
-		1706E607DD6100E20479457C /* HeelerOverlay in Frameworks */ = {isa = PBXBuildFile; productRef = 91A9C5576393F944C6406F2C /* HeelerOverlay */; };
+		1706E607DD6100E20479457C /* HeelerSSH in Frameworks */ = {isa = PBXBuildFile; productRef = 6B0C40F1407743FF92CC9242 /* HeelerSSH */; };
 		1706F5BEA91A90F8EE79F728 /* ClaudeWorkflowJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA974E3A91C6A5A79CA1833F /* ClaudeWorkflowJournal.swift */; };
 		170F2BD0EB0840B197A6475E /* InputShortcutStripPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A001C1028C859D6281E1642 /* InputShortcutStripPresentation.swift */; };
 		1714F943BC8FF5E900E3D714 /* RemoteFilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF3756F9860317B60E0D573A /* RemoteFilesTests.swift */; };
@@ -294,7 +294,7 @@
 		35789F490737E0CFEE277E4C /* AgentComposerTextViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5144F3A933DC99DAFE81D0 /* AgentComposerTextViewTests.swift */; };
 		359A3FA92C332BEC1DA1982C /* NotificationConfigFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E38A3F2A443D311C8FCC218 /* NotificationConfigFile.swift */; };
 		3662BE3559CB08401960176C /* AgentNotificationRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B02412C186BA855DFD9379A /* AgentNotificationRoutingTests.swift */; };
-		3684BDED2C234F399A6758C9 /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 19D717C20DA226346335AFF6 /* GhosttyTerminal */; };
+		3684BDED2C234F399A6758C9 /* HeelerOverlay in Frameworks */ = {isa = PBXBuildFile; productRef = 91A9C5576393F944C6406F2C /* HeelerOverlay */; };
 		36A5E11A72A097BA3DFD209C /* chat-resume-command.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 20E0C1DF841D1720CCA11565 /* chat-resume-command.mp4 */; };
 		36F297AF40082B7B6B0662BE /* WindowsTerminalChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39097FA876A0165AA704BF8B /* WindowsTerminalChannelTests.swift */; };
 		36FB81E449F98DC68A366C2E /* HerdrAPITypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F7065C3BE109D2F52AE3BC2 /* HerdrAPITypes.swift */; };
@@ -1179,12 +1179,13 @@
 		D56C3F990EBCE9FDFDADFCCF /* ChatFollowLatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C202BFF1A0ABD443C22F8B6 /* ChatFollowLatchTests.swift */; };
 		D5750879A465E0B27C9B4431 /* TerminalAttachTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07528112F1EC851708049E85 /* TerminalAttachTests.swift */; };
 		D5D34177E996E6F26392A3C9 /* RexTurnStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A1B473309D799FDCF63F489 /* RexTurnStateTests.swift */; };
-		D618F80B03AABC27797586A1 /* HeelerSSH in Frameworks */ = {isa = PBXBuildFile; productRef = 6B0C40F1407743FF92CC9242 /* HeelerSSH */; };
+		D618F80B03AABC27797586A1 /* BollardDashboard in Frameworks */ = {isa = PBXBuildFile; productRef = 5744BD3554F56880548EB3A4 /* BollardDashboard */; };
 		D61F5A80035750C4948C3208 /* CodexPendingEcho.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75B5CDD37180C297B5908E75 /* CodexPendingEcho.swift */; };
 		D62B7C1D467AEA9EF7E97700 /* HerdrCoreWorktreesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E34DD05526184784FABDC4 /* HerdrCoreWorktreesTests.swift */; };
 		D6620368048468EFA09B4142 /* HostOnboardingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D961656A6D8B4F3964740BD /* HostOnboardingStoreTests.swift */; };
 		D6789E8127CB274D0858800A /* RouteRace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B0D04E89E51B1738665078 /* RouteRace.swift */; };
 		D6A319D6EA7A427AA43736BB /* TranscriptFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95A257C8A96A523D0AA2C61 /* TranscriptFollower.swift */; };
+		D6B61CDF8C3B0EFE3E269415 /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 19D717C20DA226346335AFF6 /* GhosttyTerminal */; };
 		D6FBEC56A26E35A32CF2417A /* TerminalKeyModifiersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B99CB61015DC220A2D9306A /* TerminalKeyModifiersTests.swift */; };
 		D71106FE96A93D80371CB475 /* PollBudgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2740D53BB16876FB5DEE5934 /* PollBudgetTests.swift */; };
 		D73584678535141CBBB2FCB7 /* ChangesStore+FileDiff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 153C35138F25F70F35B2E1A0 /* ChangesStore+FileDiff.swift */; };
@@ -1618,6 +1619,7 @@
 		151586845D0A1EE54968B536 /* PreflightReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreflightReportTests.swift; sourceTree = "<group>"; };
 		153C35138F25F70F35B2E1A0 /* ChangesStore+FileDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChangesStore+FileDiff.swift"; sourceTree = "<group>"; };
 		15655021A341CBCDD42719A2 /* NotificationPreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferencesStoreTests.swift; sourceTree = "<group>"; };
+		15879C248822FE76189CFAC4 /* BollardDashboard */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BollardDashboard; path = Packages/BollardDashboard; sourceTree = SOURCE_ROOT; };
 		15E1799026D6E39B76BE80C2 /* ClaudeDialogParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeDialogParserTests.swift; sourceTree = "<group>"; };
 		15EAF40A8B838FF2D02D3E4E /* OverlayNetworkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayNetworkTests.swift; sourceTree = "<group>"; };
 		1663C1C0B0B2174068B2B915 /* HerdrCoreAgentRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HerdrCoreAgentRule.swift; sourceTree = "<group>"; };
@@ -2903,9 +2905,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D618F80B03AABC27797586A1 /* HeelerSSH in Frameworks */,
-				1706E607DD6100E20479457C /* HeelerOverlay in Frameworks */,
-				3684BDED2C234F399A6758C9 /* GhosttyTerminal in Frameworks */,
+				D618F80B03AABC27797586A1 /* BollardDashboard in Frameworks */,
+				1706E607DD6100E20479457C /* HeelerSSH in Frameworks */,
+				3684BDED2C234F399A6758C9 /* HeelerOverlay in Frameworks */,
+				D6B61CDF8C3B0EFE3E269415 /* GhosttyTerminal in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4271,6 +4274,7 @@
 		80BAAF0BFB8E96E9532F0F06 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
+				15879C248822FE76189CFAC4 /* BollardDashboard */,
 				21707122EFC011914FB65D7A /* HeelerOverlay */,
 				4582B5EA42CFA9C8878E6207 /* HeelerSSH */,
 			);
@@ -4947,6 +4951,7 @@
 			);
 			name = Heeler;
 			packageProductDependencies = (
+				5744BD3554F56880548EB3A4 /* BollardDashboard */,
 				6B0C40F1407743FF92CC9242 /* HeelerSSH */,
 				91A9C5576393F944C6406F2C /* HeelerOverlay */,
 				19D717C20DA226346335AFF6 /* GhosttyTerminal */,
@@ -5080,6 +5085,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C24992F3A9C17BAA1883EEBB /* XCRemoteSwiftPackageReference "libghostty-spm" */,
+				F03A3E9B094CDFE4A9DE773E /* XCLocalSwiftPackageReference "Packages/BollardDashboard" */,
 				3347C017100588BC75661471 /* XCLocalSwiftPackageReference "Packages/HeelerOverlay" */,
 				056B9BE67ABA0AE15160C8D8 /* XCLocalSwiftPackageReference "Packages/HeelerSSH" */,
 			);
@@ -5089,10 +5095,10 @@
 			projectRoot = "";
 			targets = (
 				081A3B29EFF2C7B2FCAA3248 /* Heeler */,
-				4E3ED42B1AF2AE6B521A235A /* HeelerLiveTests */,
 				DFFB82C74B73FA5CBCE6D5D2 /* HeelerNotificationService */,
-				9806EA6C63028F1217417282 /* HeelerTests */,
 				134E6CD1AC1396155DAB93E2 /* HeelerWidgets */,
+				9806EA6C63028F1217417282 /* HeelerTests */,
+				4E3ED42B1AF2AE6B521A235A /* HeelerLiveTests */,
 			);
 		};
 /* End PBXProject section */
@@ -7040,6 +7046,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/HeelerOverlay;
 		};
+		F03A3E9B094CDFE4A9DE773E /* XCLocalSwiftPackageReference "Packages/BollardDashboard" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/BollardDashboard;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -7066,6 +7076,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C24992F3A9C17BAA1883EEBB /* XCRemoteSwiftPackageReference "libghostty-spm" */;
 			productName = GhosttyTerminal;
+		};
+		5744BD3554F56880548EB3A4 /* BollardDashboard */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BollardDashboard;
 		};
 		6B0C40F1407743FF92CC9242 /* HeelerSSH */ = {
 			isa = XCSwiftPackageProductDependency;

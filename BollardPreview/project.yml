@@ -1,0 +1,42 @@
+name: BollardPreview
+options:
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  BollardDashboard:
+    path: ../Packages/BollardDashboard
+targets:
+  BollardPreview:
+    type: application
+    platform: iOS
+    sources: [App.swift]
+    dependencies:
+      - package: BollardDashboard
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.bollard.mobile.preview
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: 1
+  BollardPreviewUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: BollardPreview
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.bollard.mobile.preview.uitests
+schemes:
+  BollardPreview:
+    build:
+      targets:
+        BollardPreview: all
+    test:
+      targets: [BollardPreviewUITests]

@@ -25,6 +25,8 @@ settings:
       SWIFT_REFLECTION_METADATA_LEVEL: without-names
 
 packages:
+  BollardDashboard:
+    path: Packages/BollardDashboard
   # Repository-local package owning the libssh2/OpenSSL implementation and
   # checked-in native artifacts. The one SSH backend (ADR 0011).
   HeelerSSH:
@@ -168,6 +170,7 @@ targets:
           # Release only; Debug's test host and debug dylib need it.
           LD_EXPORT_SYMBOLS: NO
     dependencies:
+      - package: BollardDashboard
       - package: HeelerSSH
       - package: HeelerOverlay
       - package: GhosttyTerminal

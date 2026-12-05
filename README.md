@@ -1,3 +1,40 @@
+# Bollard Herdr for iOS and iPadOS
+
+An iPhone and iPad prototype for working with Marketing and Work on one screen. Each stream keeps its own conversation, pending question, draft and reading position. Both headers stay visible while you answer a question inline.
+
+## Try the two-stream demo
+
+1. Open [BollardPreview.xcodeproj](BollardPreview/BollardPreview.xcodeproj) in Xcode with an iOS 18 or later simulator installed.
+2. Select **BollardPreview**, choose an iPhone or iPad and press **Run**. The preview uses local sample data and requires no SSH login.
+3. Type a draft in Work and scroll its conversation. Tap **Needs you** in Marketing and start an answer. Use **Demo online → Simulate disconnect**, then **Demo offline → Reconnect demo**. Tap the send arrow to submit the answer. Tap Work to return to its draft.
+
+The same view is available in this fork of Heeler under **Settings → Bollard → Two-stream demo**. Reconnect in this demo is simulated. Drafts last for the lifetime of the open dashboard. Live JumpBox conversations, credentials and notification settings are outside the demo.
+
+## Development
+
+[BollardDashboard](Packages/BollardDashboard) contains the shared SwiftUI view and its sample state. [BollardPreview](BollardPreview) is a small app that runs the same view independently of Heeler. Run the state tests on a Mac with Xcode and Swift 6:
+
+```sh
+swift test --package-path Packages/BollardDashboard
+```
+
+Choose **Product → Test** in the BollardPreview scheme to run the inline-reply UI test on an iPhone or iPad simulator.
+
+The Xcode projects are checked in. After editing a project specification, regenerate it with XcodeGen:
+
+```sh
+make generate
+xcodegen generate --spec BollardPreview/project.yml
+```
+
+The next integration milestone is to select two existing Herdr Core terminals through Heeler and show their conversations and blocked requests side by side. Bind each stream by host and terminal identity. Verify that a focus change or reconnect preserves its draft and that an answer goes only to the request the user selected. Exercise the flow on iPhone and iPad before enabling live replies.
+
+## Upstream
+
+This fork starts from [Heeler at e13cfad](https://github.com/ZingerLittleBee/Heeler/tree/e13cfad3944c2b67b193f41e295ba65f7fa1f4c9) and retains its [Apache-2.0 license](LICENSE) and third-party notices. The installation links below are for upstream Heeler. The Bollard prototype runs from Xcode.
+
+---
+
 <div align="center">
 
 <img src="docs/images/logo.png" width="96" alt="Heeler logo" />
