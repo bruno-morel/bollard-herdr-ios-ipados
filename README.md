@@ -2,11 +2,17 @@
 
 An iPhone and iPad prototype for working with Marketing and Work on one screen. Each stream keeps its own conversation, pending question, draft and reading position. Both headers stay visible while you answer a question inline.
 
+<p><img src="docs/images/bollard-dashboard-compact.png" width="240" alt="Compact dashboard with Marketing above Work and release checks open above the Work conversation" /> <img src="docs/images/bollard-dashboard-wide.png" width="390" alt="Wide dashboard with labeled stream tools and the Work inspector on the right" /></p>
+
+*SwiftUI layout previews at phone and tablet widths, rendered on macOS with sample streams.*
+
 ## Try the two-stream demo
 
 1. Open [BollardPreview.xcodeproj](BollardPreview/BollardPreview.xcodeproj) in Xcode with an iOS 18 or later simulator installed.
 2. Select **BollardPreview**, choose an iPhone or iPad and press **Run**. The preview uses local sample data and requires no SSH login.
 3. Type a draft in Work and scroll its conversation. Tap **Needs you** in Marketing and start an answer. Use **Demo online → Simulate disconnect**, then **Demo offline → Reconnect demo**. Tap the send arrow to submit the answer. Tap Work to return to its draft.
+
+The dashboard puts Marketing above Work. Each stream has its own toolbar. Choose **Docs / Files / Git**, **Tests / Review**, **Docker**, or **Conversation / Questions** to inspect sample content above the chat. Tap the sidebar icon for stream details. They appear beside the chat on a wide iPad and in a compact strip on iPhone. When the keyboard leaves little room, tap either stream header to switch drafts.
 
 The same view is available in this fork of Heeler under **Settings → Bollard → Two-stream demo**. Reconnect in this demo is simulated. Drafts last for the lifetime of the open dashboard. Live JumpBox conversations, credentials and notification settings are outside the demo.
 

@@ -6,6 +6,36 @@ struct DashboardMessage: Identifiable, Equatable {
     let isReply: Bool
 }
 
+enum StreamTool: String, CaseIterable {
+    case conversation = "Conversation", questions = "Questions", docker = "Docker"
+    case docs = "Docs", files = "Files", git = "Git", tests = "Tests", review = "Review"
+
+    var icon: String {
+        switch self {
+        case .conversation: "bubble.left"
+        case .questions: "questionmark.bubble"
+        case .docker: "shippingbox"
+        case .docs: "book"
+        case .files: "folder"
+        case .git: "arrow.triangle.branch"
+        case .tests: "testtube.2"
+        case .review: "checklist"
+        }
+    }
+}
+
+enum StreamInfo: String, CaseIterable {
+    case agent = "Agent", docker = "Containers", git = "Branch"
+
+    var icon: String {
+        switch self {
+        case .agent: "person.crop.circle"
+        case .docker: "shippingbox"
+        case .git: "arrow.triangle.branch"
+        }
+    }
+}
+
 struct Stream: Identifiable {
     enum ID { case marketing, work }
     let id: ID
@@ -13,6 +43,12 @@ struct Stream: Identifiable {
     let branch: String
     var messages: [DashboardMessage]
     var question: String?
+    var tool: StreamTool = .conversation
+    var info: StreamInfo = .agent
+    var showsInfo: Bool?
+    func infoVisible(wide: Bool) -> Bool {
+        showsInfo ?? (wide && id == .work)
+    }
     var draft = ""
     var scrollAnchor: Int?
 
@@ -50,6 +86,27 @@ struct Dashboard {
             "The keyboard check passed with an external keyboard.",
             "I’ve saved the results in the handoff."
         ].enumerated().map { .init(id: $0.offset + 1, text: $0.element, isReply: false) },
-        question: nil
+        question: nil, tool: .tests
     )
+}
+
+extension Stream {
+    var toolSummary: String {
+        switch (tool, id) {
+        case (.questions, _): question ?? "All caught up."
+        case (.docker, .marketing): "No containers running."
+        case (.docker, .work): "web  | Listening on port 3000\nweb  | GET /health 200"
+        case (.docs, .marketing): "Launch brief\nLead with one concrete benefit in the opening paragraph."
+        case (.docs, .work): "Release checklist\nCheck the phone layout, tablet layout, and keyboard input."
+        case (.files, .marketing): "docs/launch-brief.md\ncopy/launch-note.md"
+        case (.files, .work): "docs/release-checklist.md\ntests/release-checks.swift"
+        case (.git, .marketing): "M  copy/launch-note.md"
+        case (.git, .work): "Working tree clean."
+        case (.tests, .marketing): "No checks recorded for this stream."
+        case (.tests, .work): "✓ Unit checks     ✓ Phone layout\n✓ Tablet layout   ✓ Keyboard input"
+        case (.review, .marketing): "Waiting for a decision on the opening paragraph."
+        case (.review, .work): "Release checks passed. Independent review pending."
+        case (.conversation, _): ""
+        }
+    }
 }

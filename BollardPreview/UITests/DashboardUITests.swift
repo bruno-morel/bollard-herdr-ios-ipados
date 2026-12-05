@@ -1,6 +1,18 @@
 import XCTest
 
 final class DashboardUITests: XCTestCase {
+    @MainActor func testDockerOpensAboveItsOwnConversation() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["bollard.work.docker"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "GET /health 200")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["I found the existing release checklist."].exists)
+        XCTAssertTrue(app.buttons["bollard.marketing"].exists)
+        app.buttons["bollard.work.closeTool"].tap()
+        XCTAssertFalse(app.buttons["bollard.work.closeTool"].exists)
+        XCTAssertTrue(app.textFields["bollard.composer"].exists)
+    }
+
     @MainActor func testAnswerMarketingWithoutLosingWorkDraft() {
         let app = XCUIApplication()
         app.launch()

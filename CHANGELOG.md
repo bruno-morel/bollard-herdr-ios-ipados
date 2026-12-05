@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- The Bollard two-stream demo now uses desktop-style stream toolbars, inline tool panes, and a collapsible inspector on iPhone and iPad.
+
 - Install Bollard Herdr alongside Heeler on iPhone and iPad. Its widgets, shared keys, and deep links belong to the fork.
 - Bollard fork: try the two-stream dashboard with sample conversations in Settings → Bollard → Two-stream demo.
 
