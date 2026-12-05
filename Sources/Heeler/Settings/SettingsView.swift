@@ -177,6 +177,16 @@ struct SettingsView: View {
 
     private var form: some View {
         Form {
+            Section {
+                NavigationLink {
+                    BollardDashboardView()
+                } label: {
+                    Label("Two-stream demo", systemImage: "rectangle.split.1x2")
+                }
+            } header: {
+                Text("Bollard")
+            }
+
             if let whatsNew, whatsNew.hasUnseen {
                 Section {
                     WhatsNewSettingsLink(store: whatsNew)
@@ -279,16 +289,6 @@ struct SettingsView: View {
                 cache: console.chatCache, alsoClearing: [console.hostFileCache],
                 didClear: { chatCacheClears += 1 })
             HostFileCacheSettingsSection(cache: console.hostFileCache, remeasuring: chatCacheClears)
-
-            Section {
-                NavigationLink {
-                    BollardDashboardView()
-                } label: {
-                    Label("Two-stream demo", systemImage: "rectangle.split.1x2")
-                }
-            } header: {
-                Text("Bollard")
-            }
 
             Section {
                 if let whatsNew, !whatsNew.hasUnseen {

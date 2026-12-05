@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Open the Bollard dashboard directly from the top of Agents, including on a new installation with no hosts.
+
 - The Bollard two-stream demo now uses desktop-style stream toolbars, inline tool panes, and a collapsible inspector on iPhone and iPad.
 
 - Install Bollard Herdr alongside Heeler on iPhone and iPad. Its widgets, shared keys, and deep links belong to the fork.

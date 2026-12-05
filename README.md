@@ -14,7 +14,7 @@ An iPhone and iPad prototype for working with Marketing and Work on one screen. 
 
 The dashboard puts Marketing above Work. Each stream has its own toolbar. Choose **Docs / Files / Git**, **Tests / Review**, **Docker**, or **Conversation / Questions** to inspect sample content above the chat. Tap the sidebar icon for stream details. They appear beside the chat on a wide iPad and in a compact strip on iPhone. When the keyboard leaves little room, tap either stream header to switch drafts.
 
-The same view is available in this fork of Heeler under **Settings → Bollard → Two-stream demo**. Reconnect in this demo is simulated. Drafts last for the lifetime of the open dashboard. Live JumpBox conversations, credentials and notification settings are outside the demo.
+In the full **Bollard Herdr** app, tap **Agents → Bollard dashboard** above the agent list. This works before pairing a host. **Done** returns to the console. The same demo is also the first section in Settings. Reconnect in this demo is simulated. Drafts last for the lifetime of the open dashboard. Live JumpBox conversations, credentials and notification settings are outside the demo.
 
 ## Install the fork alongside Heeler
 

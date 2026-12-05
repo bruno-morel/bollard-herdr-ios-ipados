@@ -1,5 +1,39 @@
+import BollardDashboard
 import SwiftUI
 import UIKit
+
+private struct BollardDashboardButton: View {
+    @State private var isPresented = false
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            HStack {
+                Label("Bollard dashboard", systemImage: "rectangle.split.1x2")
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
+            .padding(.horizontal)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("console.bollardDashboard")
+        .fullScreenCover(isPresented: $isPresented) {
+            NavigationStack {
+                BollardDashboardView()
+                    .navigationTitle("Two-stream demo")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { isPresented = false }
+                        }
+                    }
+            }
+        }
+    }
+}
 
 struct HostUpdatesBadgeOverlay: View {
     @Environment(HostUpdatesStore.self) private var hostUpdates: HostUpdatesStore?
@@ -585,6 +619,15 @@ extension ConsoleView {
                 preferredCompactColumn: compactColumn(for: tab)
             ) {
                 sidebarLists(showing: tab)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if tab == .agents {
+                            VStack(spacing: 0) {
+                                BollardDashboardButton()
+                                Divider()
+                            }
+                            .background(.background)
+                        }
+                    }
                     .environment(\.isSidebarColumn, presentation.usesRegularColumns)
                     .environment(\.consoleListShowsDisclosure, !presentation.usesRegularColumns)
                     .navigationTitle(tab.title)
