@@ -9,7 +9,7 @@ final class Driver: XCTestCase {
             return
         }
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let app = XCUIApplication(bundleIdentifier: environment["DRIVER_APP"] ?? "dev.bybee.heeler")
+        let app = XCUIApplication(bundleIdentifier: environment["DRIVER_APP"] ?? "io.github.bruno-morel.bollard-herdr")
 
         func path(_ name: String) -> String { directory + "/" + name }
 

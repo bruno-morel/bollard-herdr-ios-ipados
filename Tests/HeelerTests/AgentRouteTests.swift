@@ -75,7 +75,7 @@ struct AgentRouteTests {
     }
 
     /// A dragged row must get a new window, not land in an existing one that
-    /// prefers Heeler's own `heeler://` links.
+    /// prefers Heeler's own `bollard-herdr://` links.
     @Test func dragTargetIsNotAHeelerLink() {
         let route = AgentRoute(hostID: Self.hostID, paneID: "w1:p1")
 

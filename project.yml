@@ -1,6 +1,6 @@
 name: Heeler
 options:
-  bundleIdPrefix: dev.bybee
+  bundleIdPrefix: io.github.bruno-morel
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -15,7 +15,7 @@ settings:
     # String Catalog at build time, so `Localizable.xcstrings` keeps its key
     # list current as code changes (String Catalog auto-extraction).
     SWIFT_EMIT_LOC_STRINGS: "YES"
-    DEVELOPMENT_TEAM: 9VM4RM39R3
+    DEVELOPMENT_TEAM: J8226R774F
     CODE_SIGN_STYLE: Automatic
   configs:
     Release:
@@ -100,7 +100,7 @@ targets:
         # window from it only for a declared type. The generated scene
         # manifest already declares multiple-scene support.
         NSUserActivityTypes:
-          - dev.bybee.heeler.agent
+          - io.github.bruno-morel.bollard-herdr.agent
         # Find on Local Network (LocalNetworkDiscovery) browses this type.
         NSBonjourServices:
           - _ssh._tcp
@@ -108,13 +108,13 @@ targets:
         UIBackgroundModes:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
-          - dev.bybee.heeler.usage-refresh
-        # `heeler://agent` links (AgentActivityLink). A Live Activity tap
+          - io.github.bruno-morel.bollard-herdr.usage-refresh
+        # `bollard-herdr://agent` links (AgentActivityLink). A Live Activity tap
         # opens its own app without this; other apps' links need it.
         CFBundleURLTypes:
-          - CFBundleURLName: dev.bybee.heeler
+          - CFBundleURLName: io.github.bruno-morel.bollard-herdr
             CFBundleURLSchemes:
-              - heeler
+              - bollard-herdr
     entitlements:
       path: Sources/Heeler/Heeler.entitlements
       properties:
@@ -125,13 +125,13 @@ targets:
         # Shared with the Notification Service Extension; doubles as the
         # Keychain access group holding the Notification Keys.
         com.apple.security.application-groups:
-          - group.dev.bybee.heeler.shared
+          - group.io.github.bruno-morel.bollard-herdr.shared
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bybee.heeler
-        # Home-screen name; the App Store listing is "Heeler for herdr".
-        INFOPLIST_KEY_CFBundleDisplayName: Heeler
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr
+        # Home Screen name of the Bollard fork.
+        INFOPLIST_KEY_CFBundleDisplayName: Bollard Herdr
         MARKETING_VERSION: "0.1.18"
         CURRENT_PROJECT_VERSION: "43"
         # Scan to Pair (#62) reads the Pairing Code QR from the computer screen.
@@ -201,7 +201,7 @@ targets:
       path: Sources/HeelerNotificationService/HeelerNotificationService.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.dev.bybee.heeler.shared
+          - group.io.github.bruno-morel.bollard-herdr.shared
     info:
       path: Sources/HeelerNotificationService/Info.plist
       properties:
@@ -213,13 +213,13 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # App Store validation (code 90360) requires a display name on
         # every embedded appex; never user-visible for this extension.
-        CFBundleDisplayName: Heeler Notification Service
+        CFBundleDisplayName: Bollard Herdr Notification Service
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bybee.heeler.NotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr.NotificationService
         MARKETING_VERSION: "0.1.18"
         CURRENT_PROJECT_VERSION: "43"
         # Match the containing app's iPhone and iPad device family.
@@ -252,7 +252,7 @@ targets:
       path: Sources/HeelerWidgets/HeelerWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.dev.bybee.heeler.shared
+          - group.io.github.bruno-morel.bollard-herdr.shared
     info:
       path: Sources/HeelerWidgets/Info.plist
       properties:
@@ -264,12 +264,12 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # App Store validation (code 90360) requires a display name on
         # every embedded appex. Also the counts-only lock-screen fallback.
-        CFBundleDisplayName: Heeler
+        CFBundleDisplayName: Bollard Herdr
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bybee.heeler.Widgets
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr.Widgets
         MARKETING_VERSION: "0.1.18"
         CURRENT_PROJECT_VERSION: "43"
         # Match the containing app's iPhone and iPad device family.
@@ -353,7 +353,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bybee.heeler.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr.tests
     dependencies:
       - target: Heeler
       - package: HeelerSSH
@@ -371,7 +371,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bybee.heeler.live-tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr.live-tests
     dependencies:
       - target: Heeler
       - package: HeelerSSH

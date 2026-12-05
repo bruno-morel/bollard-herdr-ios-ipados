@@ -127,7 +127,11 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					7E76D3C58A40841BCA718491 = {
+						DevelopmentTeam = J8226R774F;
 						TestTargetID = 8C08DA9D536483979C0BA77F;
+					};
+					8C08DA9D536483979C0BA77F = {
+						DevelopmentTeam = J8226R774F;
 					};
 				};
 			};
@@ -198,7 +202,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = org.bollard.mobile.preview;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.bruno-morel.bollard-herdr.preview";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -220,7 +224,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = org.bollard.mobile.preview;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.bruno-morel.bollard-herdr.preview";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -261,6 +265,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = J8226R774F;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -324,6 +329,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = J8226R774F;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -355,7 +361,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.bollard.mobile.preview.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.bruno-morel.bollard-herdr.preview.uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = BollardPreview;
@@ -372,7 +378,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.bollard.mobile.preview.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.bruno-morel.bollard-herdr.preview.uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = BollardPreview;

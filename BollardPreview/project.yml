@@ -1,4 +1,7 @@
 name: BollardPreview
+settings:
+  base:
+    DEVELOPMENT_TEAM: J8226R774F
 options:
   deploymentTarget:
     iOS: "18.0"
@@ -14,7 +17,7 @@ targets:
       - package: BollardDashboard
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.bollard.mobile.preview
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr.preview
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
@@ -32,7 +35,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: org.bollard.mobile.preview.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.bruno-morel.bollard-herdr.preview.uitests
 schemes:
   BollardPreview:
     build:

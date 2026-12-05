@@ -34,7 +34,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent
 BACKEND = SCRIPTS / "isolated-herdr-backend.py"
 ASC_SCRIPT = SCRIPTS / "store-shots-asc.mjs"
-BUNDLE_ID = "dev.bybee.heeler"
+BUNDLE_ID = "io.github.bruno-morel.bollard-herdr"
 DEFAULT_ROOT = "/tmp/heeler-shots"
 MARKER = ".store-shots"
 WORKSPACE_RECORD = "store-shots-workspace"

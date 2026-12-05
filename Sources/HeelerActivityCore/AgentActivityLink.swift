@@ -1,18 +1,18 @@
 import Foundation
 
-/// `heeler://agent` deep links into the app. Heeler's own Live Activity names
-/// the Host by its local id: `heeler://agent/<hostID>/<paneID>` opens that
-/// Agent's detail and `heeler://agent/<hostID>` the Console. A pane id is
+/// `bollard-herdr://agent` deep links into the app. Heeler's own Live Activity names
+/// the Host by its local id: `bollard-herdr://agent/<hostID>/<paneID>` opens that
+/// Agent's detail and `bollard-herdr://agent/<hostID>` the Console. A pane id is
 /// percent-encoded as one path component.
 ///
 /// Another app cannot know that id, so it names the Host the way it reaches
 /// it, and the app looks the Host up among the saved ones:
-/// `heeler://agent?host=<address or name>&session=<name>&pane=<paneID>`.
+/// `bollard-herdr://agent?host=<address or name>&session=<name>&pane=<paneID>`.
 /// `session` is the session or tmux socket, left out for the default one; without
 /// `pane` the link opens the Console. Other query items are ignored. The
 /// scheme is registered in the app's Info.plist so other apps can open it.
 enum AgentActivityLink {
-    static let scheme = "heeler"
+    static let scheme = "bollard-herdr"
     static let host = "agent"
 
     /// A tap on one agent row: opens that agent's detail.

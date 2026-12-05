@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 SPEC = Path(__file__).resolve().parent / "sim-driver" / "project.yml"
-INSTALLED = ("dev.bybee.simdriver.Driver.xctrunner", "dev.bybee.simdriver.Stub")
+INSTALLED = ("io.github.bruno-morel.bollard-herdr.simdriver.Driver.xctrunner", "io.github.bruno-morel.bollard-herdr.simdriver.Stub")
 COMMANDS = """commands for send (points; SpringBoard-rooted unless noted):
   tap X Y                     tap, logged to DIR/taps.log
   atap X Y | wtap X Y         tap rooted at the app | at its window, logged
@@ -130,7 +130,7 @@ def main() -> None:
     starting = commands.add_parser("start", help="build the driver and run it against a simulator")
     starting.add_argument("udid")
     starting.add_argument("dir", help="a folder of this driver's own, such as build/whats-new-media/driver")
-    starting.add_argument("--app", default="dev.bybee.heeler", help="bundle id to drive (default %(default)s)")
+    starting.add_argument("--app", default="io.github.bruno-morel.bollard-herdr", help="bundle id to drive (default %(default)s)")
     starting.add_argument("--no-activate", action="store_true", help="leave the app as it is at start")
     sending = commands.add_parser("send", help="run commands in order and wait until they are done",
                                   epilog=COMMANDS, formatter_class=argparse.RawDescriptionHelpFormatter)

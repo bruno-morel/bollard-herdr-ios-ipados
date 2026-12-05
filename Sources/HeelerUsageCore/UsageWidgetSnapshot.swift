@@ -356,8 +356,8 @@ struct UsageWidgetScope: Equatable, Sendable {
 
 /// The snapshot's file in the app group the widget extension shares.
 struct UsageWidgetSnapshotStore: Sendable {
-    static let usageKind = "dev.bybee.heeler.usage"
-    static let limitsKind = "dev.bybee.heeler.usage-limits"
+    static let usageKind = "io.github.bruno-morel.bollard-herdr.usage"
+    static let limitsKind = "io.github.bruno-morel.bollard-herdr.usage-limits"
 
     private enum ContainerLocation: Sendable {
         case sharedAppGroup
@@ -414,9 +414,9 @@ struct UsageWidgetSnapshotStore: Sendable {
     }
 }
 
-/// `heeler://usage` links a widget opens: the Usage tab on All Hosts or one
-/// Host, `heeler://usage?host=<id>`, or that Host's Usage Limits,
-/// `heeler://usage/limits?host=<id>`.
+/// `bollard-herdr://usage` links a widget opens: the Usage tab on All Hosts or one
+/// Host, `bollard-herdr://usage?host=<id>`, or that Host's Usage Limits,
+/// `bollard-herdr://usage/limits?host=<id>`.
 enum UsageWidgetLink {
     static let host = "usage"
 

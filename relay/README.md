@@ -123,21 +123,14 @@ rate-limit windows.
 
 ## Deploy
 
-The production Worker is deployed at `https://heeler-apns.bybee.dev`. Its
-custom domain is declared in `wrangler.toml`, keeping deploys on the canonical
-origin and disabling the fallback `workers.dev` route. The retired
-`herdr-apns.bybee.dev` still routes to the same Worker while deployed plugins
-migrate off it; see the comment on that route in `wrangler.toml`.
+The Bollard configuration deploys a separate Worker in your Cloudflare account. It uses the fork’s APNs topic. Copy its HTTPS address from Wrangler’s deploy output.
 
-1. In the Apple Developer portal, create an APNs auth key (`.p8`) for the
-   team that signs the app; note the key id and team id.
-2. `npx wrangler deploy` from this directory (a Cloudflare account is the
-   only prerequisite; the worker has no build step).
-3. Set the vars: `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_TOPIC` (either
-   uncomment them in `wrangler.toml` or set them in the dashboard).
+1. Create an APNs auth key for the Apple team signing Bollard.
+2. Set `APNS_KEY_ID` in `wrangler.toml` and verify the configured team and topic match the signed app.
+3. Run `npx wrangler deploy` from this directory.
 4. `npx wrangler secret put APNS_KEY_P8` and paste the `.p8` PEM contents.
-5. Smoke-test with a sandbox token:
-   `curl -s -X POST https://heeler-apns.bybee.dev/push -d '{"token":"<hex>","env":"sandbox","envelope":"{}","collapse":"smoke"}'`
+5. Set `BOLLARD_RELAY_URL` to your Worker URL and smoke-test with a sandbox token:
+   `curl -s -X POST "$BOLLARD_RELAY_URL/push" -d '{"token":"<hex>","env":"sandbox","envelope":"{}","collapse":"smoke"}'`
    — expect an APNs verdict (`200` or a relayed `400 BadDeviceToken`), not
    `relay_misconfigured`.
 

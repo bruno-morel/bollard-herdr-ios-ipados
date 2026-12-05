@@ -1,6 +1,6 @@
 name: SimDriver
 options:
-  bundleIdPrefix: dev.bybee.simdriver
+  bundleIdPrefix: io.github.bruno-morel.bollard-herdr.simdriver
   deploymentTarget:
     iOS: "18.0"
 settings:

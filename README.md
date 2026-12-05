@@ -10,6 +10,14 @@ An iPhone and iPad prototype for working with Marketing and Work on one screen. 
 
 The same view is available in this fork of Heeler under **Settings → Bollard → Two-stream demo**. Reconnect in this demo is simulated. Drafts last for the lifetime of the open dashboard. Live JumpBox conversations, credentials and notification settings are outside the demo.
 
+## Install the fork alongside Heeler
+
+Open `Heeler.xcodeproj` and run the **Heeler** scheme. The installed app is **Bollard Herdr**. Its bundle ID is `io.github.bruno-morel.bollard-herdr`, and widgets and notifications share `group.io.github.bruno-morel.bollard-herdr.shared`. Agent and widget links use `bollard-herdr://`. The standalone preview has its own `.preview` bundle ID.
+
+For a device build, sign the app and both embedded extensions with the same Apple Developer team. Enable Push Notifications on the app and register the shared App Group for all three targets. Add your host in Bollard on first launch. Heeler’s saved credentials belong to its own installation.
+
+Remote notifications and Live Activity pushes require a relay authorized for the Bollard bundle ID. The inherited hosted relay serves upstream Heeler. The host's relay setting is shared across its registrations, so use a separate test host configuration when trying a Bollard relay alongside Heeler.
+
 ## Development
 
 [BollardDashboard](Packages/BollardDashboard) contains the shared SwiftUI view and its sample state. [BollardPreview](BollardPreview) is a small app that runs the same view independently of Heeler. Run the state tests on a Mac with Xcode and Swift 6:

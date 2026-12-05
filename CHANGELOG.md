@@ -9,6 +9,7 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Install Bollard Herdr alongside Heeler on iPhone and iPad. Its widgets, shared keys, and deep links belong to the fork.
 - Bollard fork: try the two-stream dashboard with sample conversations in Settings → Bollard → Two-stream demo.
 
 - Show Antigravity CLI shell commands (`!`) and their terminal output directly in **Chat** as expandable command entries, both right after running a command from Command Mode and when returning from the terminal, and extend **Chat** Command Mode (`!`) to Pi, Oh My Pi, Grok Build, and OpenCode Agents. (PR #1018)

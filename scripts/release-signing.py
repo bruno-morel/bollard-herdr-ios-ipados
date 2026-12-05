@@ -43,8 +43,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PBXPROJ = ROOT / "Heeler.xcodeproj" / "project.pbxproj"
 
-TEAM_ID = "9VM4RM39R3"
-APP_GROUP = "group.dev.bybee.heeler.shared"
+TEAM_ID = "J8226R774F"
+APP_GROUP = "group.io.github.bruno-morel.bollard-herdr.shared"
 KEYCHAIN_NAME = "heeler-signing.keychain-db"
 PROFILE_DIRS = (
     # Xcode 16 and later read profiles here; older tools read the second path.
@@ -63,17 +63,17 @@ class Target:
 
 
 TARGETS = (
-    Target("Heeler", "dev.bybee.heeler", "PROFILE_APP_BASE64", "Heeler.app", True),
+    Target("Heeler", "io.github.bruno-morel.bollard-herdr", "PROFILE_APP_BASE64", "Heeler.app", True),
     Target(
         "HeelerNotificationService",
-        "dev.bybee.heeler.NotificationService",
+        "io.github.bruno-morel.bollard-herdr.NotificationService",
         "PROFILE_NOTIFICATION_SERVICE_BASE64",
         "Heeler.app/PlugIns/HeelerNotificationService.appex",
         False,
     ),
     Target(
         "HeelerWidgets",
-        "dev.bybee.heeler.Widgets",
+        "io.github.bruno-morel.bollard-herdr.Widgets",
         "PROFILE_WIDGETS_BASE64",
         "Heeler.app/PlugIns/HeelerWidgets.appex",
         False,
@@ -115,7 +115,7 @@ def check_project() -> None:
     teams = set(re.findall(r"DEVELOPMENT_TEAM = (\w+);", text))
     if teams != {TEAM_ID}:
         raise SigningError(f"{PBXPROJ.name} DEVELOPMENT_TEAM is {sorted(teams)}, expected {TEAM_ID}")
-    bundle_ids = set(re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);", text))
+    bundle_ids = set(re.findall(r'PRODUCT_BUNDLE_IDENTIFIER = "?([\w.-]+)"?;', text))
     for target in TARGETS:
         if target.bundle_id not in bundle_ids:
             raise SigningError(f"{PBXPROJ.name} has no target with bundle ID {target.bundle_id}")
