@@ -6,11 +6,11 @@ struct DashboardMessage: Identifiable, Equatable {
     let isReply: Bool
 }
 
-enum StreamTool: String, CaseIterable {
+public enum StreamTool: String, CaseIterable, Sendable {
     case conversation = "Conversation", questions = "Questions", docker = "Docker"
     case docs = "Docs", files = "Files", git = "Git", tests = "Tests", review = "Review"
 
-    var icon: String {
+    public var icon: String {
         switch self {
         case .conversation: "bubble.left"
         case .questions: "questionmark.bubble"

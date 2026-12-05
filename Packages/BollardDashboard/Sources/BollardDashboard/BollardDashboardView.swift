@@ -171,59 +171,13 @@ public struct BollardDashboardView: View {
     }
 
     private func tools(_ stream: Binding<Stream>, labels: Bool, wide: Bool) -> some View {
-        let row = stream.wrappedValue
-        return HStack(spacing: 3) {
-            toolMenu([.conversation, .questions], stream, labels)
-            Button { choose(.docker, stream) } label: {
-                chip(.docker, labels: labels, active: row.tool == .docker)
-            }
-            .accessibilityLabel("Docker")
-            .accessibilityIdentifier("bollard.\(row.id).docker")
-            toolMenu([.docs, .files, .git], stream, labels)
-            toolMenu([.tests, .review], stream, labels)
-            Button { stream.wrappedValue.showsInfo = !row.infoVisible(wide: wide) } label: {
-                Image(systemName: "sidebar.right")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .foregroundStyle(row.infoVisible(wide: wide) ? Color.accentColor : .secondary)
-            }
-            .accessibilityLabel(row.infoVisible(wide: wide) ? "Hide stream info" : "Show stream info")
+        BollardToolsBar(tool: stream.wrappedValue.tool, showsInfo: stream.wrappedValue.infoVisible(wide: wide),
+                        labels: labels, identity: String(describing: stream.wrappedValue.id)) { tool in
+            stream.wrappedValue.tool = tool
+            if tool == .questions { focus(stream.wrappedValue.id) }
+        } toggleInfo: {
+            stream.wrappedValue.showsInfo = !stream.wrappedValue.infoVisible(wide: wide)
         }
-        .font(.caption.weight(.medium))
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private func choose(_ tool: StreamTool, _ stream: Binding<Stream>) {
-        stream.wrappedValue.tool = tool
-        if tool == .questions { focus(stream.wrappedValue.id) }
-    }
-
-    private func toolMenu(_ options: [StreamTool], _ stream: Binding<Stream>, _ labels: Bool) -> some View {
-        let current = stream.wrappedValue.tool
-        let visible = options.contains(current) ? current : options[0]
-        return Menu {
-            ForEach(options, id: \.self) { option in
-                Button { choose(option, stream) } label: {
-                    Label(option.rawValue, systemImage: option == current ? "checkmark" : option.icon)
-                }
-            }
-        } label: {
-            chip(visible, labels: labels, active: options.contains(current), menu: true)
-        }
-        .accessibilityLabel(options.map(\.rawValue).joined(separator: ", "))
-    }
-
-    private func chip(_ tool: StreamTool, labels: Bool, active: Bool, menu: Bool = false) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: tool.icon)
-            if labels { Text(verbatim: tool.rawValue) }
-            if menu { Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)) }
-        }
-        .padding(.horizontal, 7)
-        .frame(minWidth: 36, minHeight: 28)
-        .background(active ? Color.orange.opacity(0.16) : Color.secondary.opacity(0.08),
-                    in: RoundedRectangle(cornerRadius: 5))
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(Rectangle())
     }
 
     private func toolShelf(_ stream: Binding<Stream>, short: Bool) -> some View {

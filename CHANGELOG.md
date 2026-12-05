@@ -9,12 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
-- Open the Bollard dashboard directly from the top of Agents, including on a new installation with no hosts.
-
-- The Bollard two-stream demo now uses desktop-style stream toolbars, inline tool panes, and a collapsible inspector on iPhone and iPad.
-
+- Bollard Herdr now opens directly to a two-stream dashboard for live agents. Pick a saved host’s agents, reply in place, and inspect their checkout, logs and checks. The standalone preview still runs with sample streams.
 - Install Bollard Herdr alongside Heeler on iPhone and iPad. Its widgets, shared keys, and deep links belong to the fork.
-- Bollard fork: try the two-stream dashboard with sample conversations in Settings → Bollard → Two-stream demo.
 
 - Show Antigravity CLI shell commands (`!`) and their terminal output directly in **Chat** as expandable command entries, both right after running a command from Command Mode and when returning from the terminal, and extend **Chat** Command Mode (`!`) to Pi, Oh My Pi, Grok Build, and OpenCode Agents. (PR #1018)
 - Send messages from **Chat** while **Oh My Pi**, **OpenCode**, **Droid**, **Devin CLI**, or **Amp** is working, instead of waiting for the turn to finish or switching to the terminal to steer. (PR #1011)

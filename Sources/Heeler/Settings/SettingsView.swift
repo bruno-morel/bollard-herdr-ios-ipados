@@ -1,4 +1,3 @@
-import BollardDashboard
 import SwiftUI
 
 /// Pushed destinations under Settings › About.
@@ -177,16 +176,6 @@ struct SettingsView: View {
 
     private var form: some View {
         Form {
-            Section {
-                NavigationLink {
-                    BollardDashboardView()
-                } label: {
-                    Label("Two-stream demo", systemImage: "rectangle.split.1x2")
-                }
-            } header: {
-                Text("Bollard")
-            }
-
             if let whatsNew, whatsNew.hasUnseen {
                 Section {
                     WhatsNewSettingsLink(store: whatsNew)

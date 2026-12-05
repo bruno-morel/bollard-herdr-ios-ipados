@@ -22,19 +22,12 @@ struct ContentView: View {
                 app: ObjectIdentifier(app),
                 router: ObjectIdentifier(session.notificationRouter))
         ) {
-            ConsoleView(
-                hosts: app.hostStore, console: app.console, terminal: app.terminal,
-                inputMode: app.inputMode,
-                detailSurface: app.detailSurface,
-                appearance: app.appearance,
-                pushRegistration: app.pushRegistration,
-                notificationPreferences: app.notificationPreferences,
-                relaySettings: app.relaySettings,
-                notificationRouter: session.notificationRouter,
-                bannerStore: app.bannerStore,
-                liveActivities: app.liveActivities,
-                activity: app.activity
-            )
+            BollardLiveDashboard(app: app, router: session.notificationRouter)
+                .overlay(alignment: .top) {
+                    ConsoleBannerOverlay(bannerStore: app.bannerStore) { target, known in
+                        session.notificationRouter.open(target, requiresKnownAgent: known)
+                    }
+                }
         }
         .equatable()
         .modifier(ContentViewEnvironment(app: app, session: session))

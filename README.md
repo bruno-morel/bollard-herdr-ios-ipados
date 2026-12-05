@@ -1,6 +1,6 @@
 # Bollard Herdr for iOS and iPadOS
 
-An iPhone and iPad prototype for working with Marketing and Work on one screen. Each stream keeps its own conversation, pending question, draft and reading position. Both headers stay visible while you answer a question inline.
+A two-stream dashboard for your existing agents on iPhone and iPad. Keep Marketing above Work and switch which conversation you are typing in by tapping **Open chat**.
 
 <p><img src="docs/images/bollard-dashboard-compact.png" width="240" alt="Compact dashboard with Marketing above Work and release checks open above the Work conversation" /> <img src="docs/images/bollard-dashboard-wide.png" width="390" alt="Wide dashboard with labeled stream tools and the Work inspector on the right" /></p>
 
@@ -14,7 +14,11 @@ An iPhone and iPad prototype for working with Marketing and Work on one screen. 
 
 The dashboard puts Marketing above Work. Each stream has its own toolbar. Choose **Docs / Files / Git**, **Tests / Review**, **Docker**, or **Conversation / Questions** to inspect sample content above the chat. Tap the sidebar icon for stream details. They appear beside the chat on a wide iPad and in a compact strip on iPhone. When the keyboard leaves little room, tap either stream header to switch drafts.
 
-In the full **Bollard Herdr** app, tap **Agents → Bollard dashboard** above the agent list. This works before pairing a host. **Done** returns to the console. The same demo is also the first section in Settings. Reconnect in this demo is simulated. Drafts last for the lifetime of the open dashboard. Live JumpBox conversations, credentials and notification settings are outside the demo.
+## Open your real agents
+
+The full **Bollard Herdr** app opens directly to the dashboard. Tap **Hosts** to add or reconnect JumpBox using your existing SSH and herdr-core setup. Each lane's name opens the live agent picker. Marketing prefers the Studio stream named `marketing-plan` and Work prefers `strong-demo`. If several agents qualify and there is no preferred match, pick one. A disconnected selection stays pinned until it returns or you choose another agent.
+
+One lane has the live composer. The other shows a read-only screen snapshot and **Open chat**. Both use the host’s existing sessions. **Questions** shows the selected agent’s reported request. Answer through its conversation. **Docker**, **Docs / Files / Git**, and **Tests / Review** read the selected checkout on demand using Bollard’s installed host tools. Tap the refresh icon to read again. The sidebar icon shows host, agent and status. The gear opens settings, including notifications.
 
 ## Install the fork alongside Heeler
 

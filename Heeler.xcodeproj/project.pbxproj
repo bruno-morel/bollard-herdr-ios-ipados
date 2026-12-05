@@ -1030,6 +1030,7 @@
 		BC3CE4B2C61D43EB4BA6B66E /* ConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74A32020C9520EB5629B071 /* ConsoleView.swift */; };
 		BC818C4BFAE21D0206EDF393 /* AgyScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A5391C472408A79D1B8B18 /* AgyScreen.swift */; };
 		BD19365545967B07EC52F493 /* WeakNetworkE2ETests+Changes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E28E523060F422EBB981891 /* WeakNetworkE2ETests+Changes.swift */; };
+		BD1F5EB0F953FC78BE8643AD /* BollardStreamToolPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F870DFE9BB59C6A88415906 /* BollardStreamToolPane.swift */; };
 		BD39771C348932C1E4CA22FB /* GitExecGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8272EA1E44B8FB8DBC452457 /* GitExecGate.swift */; };
 		BD663A5E9111BBADFCCAD688 /* ChangesViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0381E017F0669FCFD5D64A74 /* ChangesViewTests.swift */; };
 		BD6642820464E2B91D706EB1 /* RexHostServicesLiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B310A66DB8C13B23445FB477 /* RexHostServicesLiveTests.swift */; };
@@ -1159,6 +1160,7 @@
 		D08663BD250210835FE7ED49 /* PhotosPickerImageSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A3BD235B5209892137FCAF9 /* PhotosPickerImageSelection.swift */; };
 		D0A284068CBC6B53D4DBDDD7 /* AgyDialogParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90C5971A0BB08B11CEACF9D0 /* AgyDialogParser.swift */; };
 		D1D4FAD5658619D409E8785C /* VoiceInputSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E138D7B73DADC1BCEE01C0E8 /* VoiceInputSettingsTests.swift */; };
+		D1EDBCADBECF37D5070B4B3D /* BollardLiveDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37699EC421F17EC3DDAE8006 /* BollardLiveDashboard.swift */; };
 		D20C025851965986547FAAB5 /* ClosePaneStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D46328CE795C513FE11AD04 /* ClosePaneStore.swift */; };
 		D20D448687DFF3125D9B17DF /* ClaudeTranscriptProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9153299D65A76990413D95F1 /* ClaudeTranscriptProjection.swift */; };
 		D2405D8443F085D4E3CD1810 /* NotificationKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6D0361E0EB15681156D5C7 /* NotificationKeyStore.swift */; };
@@ -1807,6 +1809,7 @@
 		370A6461E16FB281B88126B4 /* AgentFocusCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentFocusCoordinator.swift; sourceTree = "<group>"; };
 		3745D9190832EF08D6B7E916 /* ConsoleWhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleWhatsNew.swift; sourceTree = "<group>"; };
 		375EF75971DB69998BC3701F /* HerdrCoreTurnState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HerdrCoreTurnState.swift; sourceTree = "<group>"; };
+		37699EC421F17EC3DDAE8006 /* BollardLiveDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BollardLiveDashboard.swift; sourceTree = "<group>"; };
 		37A3D919A216A921D420F00D /* StagingPhaseBarrierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagingPhaseBarrierTests.swift; sourceTree = "<group>"; };
 		3801638051F3E5F394CF3FBD /* ReconnectPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconnectPolicyTests.swift; sourceTree = "<group>"; };
 		3802E75C867D42A1253D53DD /* HerdrCoreSeenMarkFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HerdrCoreSeenMarkFileTests.swift; sourceTree = "<group>"; };
@@ -2111,6 +2114,7 @@
 		6F15A8A565446169978F2743 /* HostMachineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostMachineTests.swift; sourceTree = "<group>"; };
 		6F1770131A53B4FF56697542 /* AgentComposerSession+Testing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AgentComposerSession+Testing.swift"; sourceTree = "<group>"; };
 		6F597B15CD985FE962D8D0EB /* HostFileCacheSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostFileCacheSettingsSection.swift; sourceTree = "<group>"; };
+		6F870DFE9BB59C6A88415906 /* BollardStreamToolPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BollardStreamToolPane.swift; sourceTree = "<group>"; };
 		6FF0DA87C092E176838C1EF7 /* IBMPlexMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Bold.ttf"; sourceTree = "<group>"; };
 		7004C9DCBF85C508633259FD /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		700B391A94138D2BA001EF15 /* ChangesStoreLineCountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangesStoreLineCountsTests.swift; sourceTree = "<group>"; };
@@ -3975,6 +3979,8 @@
 				5870640477FDEB252DEE80B7 /* AttachLinkIndex.swift */,
 				FBE2F11B705B68BB1FBE993D /* AttachRestorationTrace.swift */,
 				F07A0F64626D74A8EC9A1FE2 /* AttachTerminalStore.swift */,
+				37699EC421F17EC3DDAE8006 /* BollardLiveDashboard.swift */,
+				6F870DFE9BB59C6A88415906 /* BollardStreamToolPane.swift */,
 				CFC9F2432433142FC0AC6463 /* ClaudeCodeHooks.swift */,
 				AD1EB9A1221682D7FD756CEC /* ClaudeCodeHooksFlow.swift */,
 				B76EF39DE950E595EC33F4FC /* ClaudeCodeHooksSection.swift */,
@@ -5391,6 +5397,8 @@
 				D8C7CE70606EC40966FD3D50 /* BlockedDialog.swift in Sources */,
 				533A49B63E635810F867B56D /* BlockedHistory.swift in Sources */,
 				5D3107FC9162ECD0C43A1773 /* BlockedRequestMatch.swift in Sources */,
+				D1EDBCADBECF37D5070B4B3D /* BollardLiveDashboard.swift in Sources */,
+				BD1F5EB0F953FC78BE8643AD /* BollardStreamToolPane.swift in Sources */,
 				DF10569965E2EA5D479BE633 /* BootstrappedExecChannel.swift in Sources */,
 				67486EFA58929515182AD527 /* ChangesBadge.swift in Sources */,
 				2421B1820D5785CFD3BC5963 /* ChangesCountsViews.swift in Sources */,
