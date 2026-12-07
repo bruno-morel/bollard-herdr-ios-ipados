@@ -96,6 +96,16 @@ fs.renameSync=function(from,to) {
   if(/[/](keys[.]log|files[.]json|buckets[.]json|limits[.]json)$/.test(String(to))&&event())kill();
   return result;
 };
+// Release a simulated worker just after the query has obtained its old snapshot.
+const read=fs.readFileSync;
+fs.readFileSync=function(path,...args) {
+  const value=read.call(this,path,...args);
+  if (!worker && String(path).endsWith('/buckets.json') && fs.existsSync(root+'/publish-final')) {
+    fs.renameSync(root+'/publish-final',path);
+    fs.unlinkSync(String(path).replace(/buckets[.]json$/,'worker.lock'));
+  }
+  return value;
+};
 const original=fs.createReadStream;
 // A hold holding a number lets that many Transcript reads through first.
 let opened=0;
@@ -133,6 +143,20 @@ syncBuiltinESMExports();
   t.after(() => { try { const lock=JSON.parse(readFileSync(join(cache(),"worker.lock"))); if(lock.pid!==process.pid)process.kill(lock.pid,"SIGKILL"); }catch{} rmSync(root,{recursive:true,force:true}); });
   return { root,env,cache,query,queryAsync,finish,stale,transcript,reads,clearReads, setClock: time => writeFileSync(join(root,"clock.json"),JSON.stringify(time)) };
 }
+
+test("a query racing the final cache write never reports an older snapshot as settled", async t => {
+  const f = fixture(t);
+  f.transcript("demo.jsonl", [assistant("first", 3)]);
+  await f.finish();
+  const cached = JSON.parse(readFileSync(join(f.cache(), "buckets.json")));
+  const finalTime = new Date(Date.parse(cached.coveredThrough) + 1).toISOString();
+  writeFileSync(join(f.root, "publish-final"), JSON.stringify({ ...cached, coveredThrough: finalTime }));
+  writeFileSync(join(f.cache(), "worker.lock"), JSON.stringify({ pid: process.pid, heartbeat: Date.now() }));
+  const report = f.query();
+  assert.ok(report.refreshing || report.scan.coveredThrough === finalTime);
+  const settled = await f.finish();
+  assert.equal(settled.scan.coveredThrough, finalTime);
+});
 
 test("Claude appends seek from the last complete byte and match a full scan", async t => {
   const f=fixture(t);

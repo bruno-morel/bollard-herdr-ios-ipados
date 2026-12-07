@@ -50,6 +50,10 @@ export function usageReport({ timeZone, claudeLimits, codexLimits = true, agyLim
   const runtime = readUsageRuntime(runtimeDirectory);
   if (!runtime) return { version: 1, runtime: "missing" };
   const directory = cacheDirectory(runtime);
+  const now = Date.now();
+  // The worker publishes its final snapshot before releasing its lock. Observe
+  // ownership first so an older snapshot can only be served as refreshing.
+  let refreshing = Boolean(activeLock(directory, now));
   const snapshot = readJSON(join(directory, "buckets.json"));
   const failures = refreshFailures(directory);
   const files = readAccountFiles(accountDirectory, ACCOUNT_PROGRAMS);
@@ -61,13 +65,10 @@ export function usageReport({ timeZone, claudeLimits, codexLimits = true, agyLim
   const accountsChanged = !sameAccounts(snapshot?.countedAccounts, counted)
     || !sameAccounts(snapshot?.countedCodexAccounts ?? ["default"], codexCounted)
     || !sameAccounts(snapshot?.countedAgyAccounts ?? ["default"], agyCounted);
-  const now = Date.now();
   const stale = !snapshot?.complete || !checkpointCurrent(snapshot?.checkpoint) || accountsChanged
     || snapshot?.breakdownsVersion !== 1 || !(now - Date.parse(snapshot.generatedAt) <= 60_000);
-  let refreshing = false;
   let startFailed = false;
   try {
-    refreshing = Boolean(activeLock(directory, now));
     if (!refreshing && !failures.paused && (stale
         || snapshot.limitsVersion !== 1
         || (codexLimits && (!snapshot.nextLimitsAt || now >= snapshot.nextLimitsAt))
