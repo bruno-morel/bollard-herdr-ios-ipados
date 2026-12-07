@@ -9,7 +9,7 @@ Entries reference the pull request that made the change.
 
 ### Added
 
-- On iPhone Duo, an expanded conversation and its message field use the space beneath the side toolbar. Stream controls keep clear of the toolbar buttons.
+- On the unfolded iPhone Duo, the first stream’s status lines up with the other statuses beside the toolbar. An expanded conversation and its message field use the space beneath the side toolbar. Stream controls keep clear of the toolbar buttons.
 
 - The live mobile stream inspector offers Agent, Containers and Branch. Stream headers follow the rounded screen corners. Hosts, settings, the chat/terminal switch and the agent’s actions use the window toolbar. The accordion and conversation use the available height as the Duo folds and unfolds.
 

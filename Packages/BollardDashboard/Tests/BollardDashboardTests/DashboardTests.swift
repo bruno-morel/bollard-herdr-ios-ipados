@@ -92,3 +92,16 @@ import Testing
     let empty = try JSONDecoder().decode(BollardContainers.self, from: Data(#"{"state":"unprepared","services":[]}"#.utf8))
     #expect(empty.state == "unprepared" && empty.services.isEmpty)
 }
+
+@MainActor @Test func statusColumnUsesTheRailOnceOnTheInnerDisplay() {
+    let corner = EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18)
+    for rail in [EdgeInsets(top: 0, leading: 76, bottom: 0, trailing: 0),
+                 EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 76)] {
+        let first = StreamRailPadding.margins(rail: rail, corners: corner, regularWidth: true)
+        let next = StreamRailPadding.margins(rail: rail, corners: EdgeInsets(), regularWidth: true)
+        #expect(rail.leading > 0 ? first.leading == next.leading : first.trailing == next.trailing)
+        #expect(min(first.leading, first.trailing) == 18)
+        let compact = StreamRailPadding.margins(rail: rail, corners: corner, regularWidth: false)
+        #expect(max(compact.leading, compact.trailing) == 94)
+    }
+}
