@@ -124,6 +124,20 @@ struct BollardRequestsView: View {
     let lead: ConsoleAgent.ID
     let console: ConsoleStore
     let close: () -> Void
+    private struct Target: Hashable {
+        let request: BollardConversation.Member
+        let core: String?
+        let created: Int?
+        let connection: UInt64?
+    }
+    @State private var answering: Target?
+
+    private func target(_ request: BollardConversation.Member) -> Target {
+        let projection = console.coreProjection(on: lead.hostID)
+        return Target(request: request, core: projection?.inventoryCore,
+                      created: projection?.terminalRecord(at: request.id)?.createdMilliseconds,
+                      connection: console.hostConnectionGenerations[lead.hostID])
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -141,12 +155,16 @@ struct BollardRequestsView: View {
                              ? "No pending question reported." : "Waiting for connection")
                     }
                     ForEach(requests) { request in
-                        BollardRequestDetail(request: request, lead: lead, console: console)
+                        BollardRequestDetail(request: request, lead: lead, console: console,
+                            answering: answering == target(request), answer: { answering = target(request) })
                             .id(request)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }.font(.callout).padding(6)
+        .onChange(of: requests) {
+            if let answering, !requests.contains(answering.request) { self.answering = nil }
+        }
     }
 }
 
@@ -154,6 +172,8 @@ private struct BollardRequestDetail: View {
     let request: BollardConversation.Member
     let lead: ConsoleAgent.ID
     let console: ConsoleStore
+    let answering: Bool
+    let answer: () -> Void
     @State private var showScreen = false
     @State private var screen: String?
 
@@ -173,7 +193,21 @@ private struct BollardRequestDetail: View {
             Text(verbatim: kind).font(.caption)
             if !request.title.isEmpty && request.title != request.message { Text(verbatim: request.title) }
             if !request.message.isEmpty { Text(verbatim: request.message) }
-            if request.message.isEmpty || showScreen {
+            if answering {
+                let id = ConsoleAgent.ID(hostID: lead.hostID, paneID: request.id)
+                if console.isHostReadyForInput(lead.hostID), !console.hostsAwaitingSnapshot.contains(lead.hostID),
+                   let agent = console.detailAgent(for: id), agent.agent.status == .blocked,
+                   !console.isSavedChat(id), let program = console.chatProgram(for: agent),
+                   let chat = console.chatStore(for: agent, program: program) {
+                    BollardInlineAnswer(chat: chat).id(ObjectIdentifier(chat))
+                } else {
+                    Text("Inline answers are unavailable for this agent.").foregroundStyle(.secondary)
+                }
+            } else {
+                Button("Answer here", action: answer).buttonStyle(.bordered)
+                    .accessibilityHint("Show this agent’s available answers")
+            }
+            if (request.message.isEmpty && !answering) || showScreen {
                 if let screen { Text(verbatim: screen).font(.caption.monospaced()) }
                 else { ProgressView() }
             } else {
@@ -181,8 +215,8 @@ private struct BollardRequestDetail: View {
             }
         }
         .textSelection(.enabled)
-        .task(id: showScreen) {
-            guard request.message.isEmpty || showScreen else { return }
+        .task(id: showScreen || (request.message.isEmpty && !answering)) {
+            guard showScreen || (request.message.isEmpty && !answering) else { return }
             do {
                 let result = try await console.readAgentScreen(request.id, on: lead.hostID,
                                                               keepingTo: console.corePin(on: lead.hostID))
@@ -193,5 +227,18 @@ private struct BollardRequestDetail: View {
                 if !Task.isCancelled { screen = error.localizedDescription }
             }
         }
+    }
+}
+
+/// Share the native dialog's current choices, typed drafts and delivery checks with Chat.
+/// The viewer token keeps the main conversation subscribed when the shelf closes.
+private struct BollardInlineAnswer: View {
+    let chat: AgentChatStore
+    @State private var viewer = UUID()
+
+    var body: some View {
+        BlockedCardView(store: chat.blocked, maxHeight: 320, openTerminal: nil)
+            .onAppear { chat.show(viewer) }
+            .onDisappear { chat.hide(viewer) }
     }
 }

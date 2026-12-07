@@ -6,7 +6,7 @@ struct GenericDialogCard: View {
     let excerpt: GenericDialogExcerpt
     let store: BlockedCardStore
     let maxHeight: CGFloat
-    let openTerminal: () -> Void
+    let openTerminal: (() -> Void)?
     @State private var showsKeys = false
 
     private var numbers: [Int] { excerpt.numbered.keys.sorted() }
@@ -59,7 +59,7 @@ struct GenericDialogCard: View {
 /// says why it is Blocked in their place.
 struct UnreadableDialogCard: View {
     let store: BlockedCardStore
-    let openTerminal: () -> Void
+    let openTerminal: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

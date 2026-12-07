@@ -11,7 +11,7 @@ struct BlockedCardView: View {
     let store: BlockedCardStore
     /// The tallest the card's content grows before it scrolls.
     let maxHeight: CGFloat
-    let openTerminal: () -> Void
+    let openTerminal: (() -> Void)?
 
     var body: some View {
         Group {

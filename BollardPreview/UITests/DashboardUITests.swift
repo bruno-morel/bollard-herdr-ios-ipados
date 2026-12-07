@@ -4,7 +4,8 @@ final class DashboardUITests: XCTestCase {
     @MainActor func testAmberConversationOpensItsRequestWithOneTap() {
         let app = XCUIApplication()
         app.launch()
-        app.buttons["bollard.marketing.conversation"].tap()
+        XCTAssertFalse(app.buttons["bollard.marketing.conversation"].exists)
+        app.buttons["bollard.marketing"].tap()
         XCTAssertTrue(app.buttons["bollard.marketing.closeTool"].exists)
         XCTAssertTrue(app.staticTexts["Should the launch note lead with the new feature or the customer story?"].exists)
         XCTAssertTrue(app.buttons["bollard.work"].exists)
@@ -28,13 +29,14 @@ final class DashboardUITests: XCTestCase {
 
         let work = app.buttons["bollard.work"]
         let marketing = app.buttons["bollard.marketing"]
-        XCTAssertTrue(work.exists)
+        XCTAssertFalse(work.exists)
         XCTAssertTrue(marketing.exists)
 
         let composer = app.textFields["bollard.composer"]
         composer.tap()
         composer.typeText("Keep the release draft")
         marketing.tap()
+        composer.tap()
         composer.typeText("Lead with the customer story")
         app.buttons["bollard.connection"].tap()
         app.buttons["Simulate disconnect"].tap()
@@ -44,8 +46,8 @@ final class DashboardUITests: XCTestCase {
         XCTAssertEqual(composer.value as? String, "Lead with the customer story")
         app.buttons["bollard.send"].tap()
         XCTAssertTrue(app.staticTexts["Lead with the customer story"].exists)
-        XCTAssertFalse(marketing.label.contains("Needs you"))
         work.tap()
+        XCTAssertFalse(marketing.label.contains("Needs you"))
         XCTAssertEqual(composer.value as? String, "Keep the release draft")
     }
 }

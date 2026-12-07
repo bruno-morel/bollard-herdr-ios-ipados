@@ -9,6 +9,7 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Expand one live stream and switch using folded status cards from all connected workspaces. On wider screens the cards move into a sidebar. Questions offers the requesting agent’s or helper’s native reply controls above the conversation.
 - On iPhone and iPad, a green Conversation button means the agent is ready. Tap an amber Conversation to read requests from that agent and its helpers above the chat.
 
 - Bollard Herdr now opens directly to a two-stream dashboard for live agents. Pick a saved host’s agents, reply in place, and inspect their checkout, logs and checks. The standalone preview still runs with sample streams.

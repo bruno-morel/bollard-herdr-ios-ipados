@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 @testable import BollardDashboard
 
@@ -60,5 +61,17 @@ import Testing
         let value = BollardConversation(lead: agent.id, members: [agent])
         #expect(value.tone == tone)
         #expect(value.requests.isEmpty == (state != "blocked"))
+    }
+}
+
+@MainActor @Test func foldedStreamsAdaptToAvailableWidthAndLeaveRoomForChat() {
+    typealias Deck = BollardStreamDeck<Text, Text>
+    for width: CGFloat in [320, 375, 390, 430, 507, 639] {
+        #expect(Deck.railWidth(width) == nil)
+    }
+    for width: CGFloat in [640, 667, 744, 820, 852, 1024, 1194, 1366] {
+        let rail = Deck.railWidth(width) ?? 0
+        #expect(rail >= 160 && rail <= 248)
+        #expect(width - rail - 1 >= 479)
     }
 }

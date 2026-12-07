@@ -9,11 +9,13 @@ struct BollardLiveDashboard: View {
     let app: HeelerAppModel
     let router: AgentNotificationRouter
     @Environment(\.agentSceneRouting) private var routing
-    @SceneStorage("bollard.lanes.v1") private var saved = Data()
-    @SceneStorage("bollard.focus.v1") private var focus = 0
+    @SceneStorage("bollard.selected.v2") private var saved: Data?
+    @SceneStorage("bollard.lanes.v1") private var oldLanes = Data()
+    @SceneStorage("bollard.focus.v1") private var oldFocus = 0
     @State private var keyboard = TerminalKeyboardHandoff(hardwareKeyboard: .system)
     @State private var inset = TerminalKeyboardInset()
     @State private var sheet: DashboardSheet?
+    @State private var tool: StreamTool = .conversation
     @State private var settingsHost: UUID?
     @State private var showHelper = false
 
@@ -22,11 +24,8 @@ struct BollardLiveDashboard: View {
         var id: Self { self }
     }
 
-    private var pins: [BollardPin?] {
-        if let stored = try? JSONDecoder().decode([BollardPin?].self, from: saved), stored.count == 2 {
-            return stored
-        }
-        return [nil, nil]
+    private var selectedPin: BollardPin? {
+        BollardPin.restore(selection: saved, previousLanes: oldLanes, focus: oldFocus)
     }
 
     private func candidates() -> [BollardPin] {
@@ -45,67 +44,67 @@ struct BollardLiveDashboard: View {
 
     var body: some View {
         let choices = candidates()
-        GeometryReader { frame in
-            VStack(spacing: 3) {
-                HStack {
-                    Text("Bollard").font(.headline)
-                    Spacer()
-                    Button { settingsHost = nil; showHelper = false; sheet = .hosts } label: {
-                        Label("Hosts", systemImage: "server.rack")
-                    }
-                    Button { sheet = .settings } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Settings")
-                }.padding(.horizontal)
-                ForEach(0..<2, id: \.self) { index in
-                    let pin = pins[index]
-                    let live = pin.flatMap { p in choices.first(where: p.matches) }
-                    let row = live.flatMap { p in app.console.agents.first { $0.id == p.agentID } }
-                    BollardLane(index: index, pin: pin, row: row, choices: choices,
-                                console: app.console, wide: frame.size.width >= 730,
-                                compact: frame.size.height < 510 && index != focus,
-                                focused: focus == index, select: { select($0, at: index) },
-                                activate: { if let live { select(live, at: index) } },
-                                hosts: { sheet = .hosts }) {
-                        if let row, let live {
-                            NavigationStack {
-                                AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
-                                    inputMode: app.inputMode, detailSurface: app.detailSurface,
-                                    hosts: app.hostStore.consoleHosts, activity: app.activity,
-                                    keyboardHandoff: keyboard, keyboardInset: inset,
-                                    stage: AgentDetailStage(isVisible: {
-                                        focus == index && pins[index]?.matches(live) == true
-                                            && app.console.detailAgent(for: row.id) != nil
-                                    }, hostID: row.hostID, console: app.console, sceneRouting: routing),
-                                    onSwitch: { id in land(id, choices: candidates()) },
-                                    onClosed: {
-                                        guard pins[index]?.matches(live) == true else { return }
-                                        var next = pins
-                                        next[index] = nil
-                                        save(next)
-                                        router.path = []
-                                    }, repeatLandings: router.repeatLandings)
-                            }.id(live)
+        let selected = selectedPin
+        let live = selected.flatMap { pin in choices.first(where: pin.matches) }
+        let rows = Dictionary(uniqueKeysWithValues: app.console.agents.map { ($0.id, $0) })
+        let states = conversationStates(choices, rows: rows)
+        let others = choices.filter { $0 != live }
+        BollardStreamDeck(hasOthers: !others.isEmpty) { sidebar in
+            ForEach(others, id: \.self) { pin in
+                if let row = rows[pin.agentID], let state = states[row.id] {
+                    Button {
+                        select(pin)
+                        tool = state.tone == .attention ? .questions : .conversation
+                    } label: {
+                        let hint = state.requests.first.map { request in
+                            [request.name, request.title.isEmpty ? request.message : request.title]
+                                .filter { !$0.isEmpty }.joined(separator: " · ")
+                        } ?? [pin.role, row.hostName].compactMap { $0 }.joined(separator: " · ")
+                        BollardFoldedStream(name: pin.name, detail: hint, sidebar: sidebar) {
+                            HStack(spacing: 4) {
+                                BollardStatusText(tone: state.tone, status: row.agent.status,
+                                                  connected: app.console.isHostReadyForInput(row.hostID))
+                                if !state.requests.isEmpty { Text(verbatim: String(state.requests.count)) }
+                            }
                         }
+                    }.accessibilityIdentifier("bollard.folded.\(pin.pane)")
+                }
+            }
+        } active: {
+            let row = live.flatMap { rows[$0.agentID] }
+            BollardLane(pin: live ?? selected, row: row, console: app.console, tool: $tool,
+                        state: row.flatMap { states[$0.id] } ?? BollardConversation(lead: nil, members: []),
+                        hosts: { settingsHost = nil; showHelper = false; sheet = .hosts },
+                        settings: { sheet = .settings }) {
+                if let row, let live {
+                    NavigationStack {
+                        AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
+                            inputMode: app.inputMode, detailSurface: app.detailSurface,
+                            hosts: app.hostStore.consoleHosts, activity: app.activity,
+                            keyboardHandoff: keyboard, keyboardInset: inset,
+                            stage: AgentDetailStage(isVisible: {
+                                selectedPin?.matches(live) == true && app.console.detailAgent(for: row.id) != nil
+                            }, hostID: row.hostID, console: app.console, sceneRouting: routing),
+                            onSwitch: { id in land(id, choices: candidates()) },
+                            onClosed: {
+                                guard selectedPin?.matches(live) == true else { return }
+                                saved = Data()
+                                router.path = []
+                                if let other = candidates().first(where: { !$0.matches(live) }) {
+                                    select(other)
+                                }
+                            }, repeatLandings: router.repeatLandings)
                     }
                 }
-            }.buttonStyle(.plain)
+            }.id(live ?? selected)
         }
+        .buttonStyle(.plain)
         .onChange(of: choices, initial: true) { _, current in
-            var next = pins
-            for index in 0..<2 where next[index] == nil {
-                let available = current.filter { candidate in
-                    candidate.role == (index == 0 ? "studio" : "work")
-                        && !next.compactMap { $0 }.contains(where: candidate.matches)
-                }
-                let preferred = available.filter { $0.name == (index == 0 ? "marketing-plan" : "strong-demo") }
-                if preferred.count == 1 { next[index] = preferred[0] }
-                else if available.count == 1 { next[index] = available[0] }
-            }
-            if next != pins { save(next) }
             if let id = router.path.last {
-                land(id, choices: current)
-            } else if router.pendingTarget == nil, let active = next[focus], current.contains(where: active.matches) {
-                router.path = [active.agentID]
+                if selectedPin?.agentID != id { land(id, choices: current) }
+            } else if router.pendingTarget == nil,
+                      let active = selectedPin ?? current.first, current.contains(where: active.matches) {
+                select(active)
             }
         }
         .onChange(of: router.path.last, initial: true) { _, id in
@@ -134,138 +133,116 @@ struct BollardLiveDashboard: View {
         }
     }
 
-    private func save(_ next: [BollardPin?]) {
-        if let data = try? JSONEncoder().encode(next) { saved = data }
+    private func conversationStates(_ choices: [BollardPin], rows: [ConsoleAgent.ID: ConsoleAgent])
+        -> [ConsoleAgent.ID: BollardConversation] {
+        let terminals = Dictionary(grouping: app.console.terminals.filter { !$0.isRestarting }, by: \.hostID)
+        var states: [ConsoleAgent.ID: BollardConversation] = [:]
+        for (host, agents) in Dictionary(grouping: choices, by: \.host) {
+            let ready = app.console.isHostReadyForInput(host) && !app.console.hostsAwaitingSnapshot.contains(host)
+            let members = (ready ? terminals[host] ?? [] : []).map { terminal in
+                let agent = rows[ConsoleAgent.ID(hostID: host, paneID: terminal.paneID)]
+                let report = terminal.pendingReport
+                return BollardConversation.Member(id: terminal.paneID, parent: terminal.parentPaneID,
+                    name: terminal.paneLabel ?? agent?.agent.displayName ?? terminal.displayTitle,
+                    status: agent?.agent.status.rawValue ?? "unknown", kind: report?.kind,
+                    title: report?.title ?? "", message: report?.message ?? "")
+            }
+            let family = BollardConversation.Inventory(members)
+            for agent in agents { states[agent.agentID] = family.conversation(for: agent.pane) }
+        }
+        return states
     }
 
-    private func select(_ pin: BollardPin, at index: Int) {
-        var next = pins
-        let destination = next.firstIndex(where: { $0?.matches(pin) == true }) ?? index
-        if next[destination] != pin { next[destination] = pin; save(next) }
-        focus = destination
+    private func select(_ pin: BollardPin) {
+        if selectedPin?.matches(pin) != true { tool = .conversation }
+        if saved == nil || selectedPin != pin { saved = try? JSONEncoder().encode(pin) }
         if router.path.last != pin.agentID { router.path = [pin.agentID] }
     }
 
     private func land(_ id: ConsoleAgent.ID, choices: [BollardPin]) {
         guard let pin = choices.first(where: { $0.agentID == id }) else { return }
         // Restoring a scene route must not override a pin protecting a recycled address.
-        if pins.contains(where: { $0?.agentID == id && $0?.matches(pin) == false }) { return }
+        if let selectedPin, selectedPin.agentID == id && !selectedPin.matches(pin) { return }
         sheet = nil
-        select(pin, at: pin.role == "studio" ? 0 : pin.role == "work" ? 1 : focus)
+        select(pin)
     }
 }
 
 private struct BollardLane<Detail: View>: View {
-    let index: Int
     let pin: BollardPin?
     let row: ConsoleAgent?
-    let choices: [BollardPin]
     let console: ConsoleStore
-    let wide: Bool
-    let compact: Bool
-    let focused: Bool
-    let select: (BollardPin) -> Void
-    let activate: () -> Void
+    @Binding var tool: StreamTool
+    let state: BollardConversation
     let hosts: () -> Void
+    let settings: () -> Void
     @ViewBuilder let detail: () -> Detail
-    @State private var tool: StreamTool = .conversation
     @State private var info = false
 
-    private var conversation: BollardConversation {
-        guard let row, console.isHostReadyForInput(row.hostID),
-              !console.hostsAwaitingSnapshot.contains(row.hostID) else {
-            return BollardConversation(lead: nil, members: [])
-        }
-        let agents = Dictionary(uniqueKeysWithValues: console.agents.lazy.filter {
-            $0.hostID == row.hostID && !self.console.isSavedChat($0.id)
-        }.map { ($0.id.paneID, $0) })
-        let members = console.terminals.filter { $0.hostID == row.hostID && !$0.isRestarting }.map { terminal in
-            let agent = agents[terminal.paneID]
-            let report = terminal.pendingReport
-            return BollardConversation.Member(id: terminal.paneID, parent: terminal.parentPaneID,
-                name: terminal.paneLabel ?? agent?.agent.displayName ?? terminal.displayTitle,
-                status: agent?.agent.status.rawValue ?? "unknown",
-                kind: report?.kind, title: report?.title ?? "", message: report?.message ?? "")
-        }
-        return BollardConversation(lead: row.id.paneID, members: members)
-    }
-
     var body: some View {
-        let state = conversation
-        VStack(spacing: 0) {
-            HStack(spacing: 2) {
-                Menu {
-                    ForEach(choices, id: \.self) { p in
-                        let host = console.agents.first { $0.id == p.agentID }?.hostName ?? ""
-                        Button { select(p) } label: {
-                            Text(verbatim: "\(p.name) · \(host) · \(p.role ?? p.pane)")
-                        }
+        GeometryReader { frame in
+            let wide = frame.size.width >= 620
+            VStack(spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    HStack { title.fixedSize(); Spacer(minLength: 4); tools(labels: wide) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        title
+                        tools(labels: false).frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    Button("Manage hosts", action: hosts)
-                } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(index == 0 ? "Marketing" : "Work").font(.caption2).foregroundStyle(.secondary)
-                        HStack(spacing: 3) {
-                            Text(pin?.name ?? String(localized: "Choose agent")).lineLimit(1)
-                            Image(systemName: "chevron.down").font(.caption2)
-                        }.font(.subheadline.bold())
-                    }
-                }
-                Spacer(minLength: 0)
-                if compact {
-                    Button {
-                        if state.tone == .attention { tool = .questions }
-                        activate()
-                    } label: {
-                        BollardConversationButtonLabel(tone: state.tone, labels: wide, active: false)
-                    }
-                } else {
-                    BollardToolsBar(tool: tool, showsInfo: info, labels: wide, identity: "\(index)",
-                                    tone: state.tone, select: {
-                                        tool = $0
-                                        if $0 == .conversation { activate() }
-                                    }, toggleInfo: { info.toggle() })
-                }
-            }.padding(.horizontal, 6).frame(minHeight: 44)
-            if !compact {
+                }.padding(.horizontal, 6)
                 Divider()
                 if let row, let pin {
-                    GeometryReader { frame in
+                    GeometryReader { body in
                         VStack(spacing: 0) {
                             if tool != .conversation {
                                 Group {
                                     if tool == .questions {
-                                        BollardRequestsView(requests: state.requests, lead: row.id,
-                                                            console: console, close: { tool = .conversation })
+                                        BollardRequestsView(requests: state.requests, lead: row.id, console: console,
+                                                            close: { tool = .conversation })
                                     } else {
                                         BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
                                     }
-                                }.id(tool).id(pin).frame(height: max(52, frame.size.height * 0.4))
+                                }.id(tool).frame(height: body.size.height * (tool == .questions ? 0.58 : 0.4))
                                 Divider()
                             }
                             if info && !wide { inspector(row, tone: state.tone) }
                             HStack(spacing: 0) {
-                                if focused { detail() } else {
-                                    Button {
-                                        if state.tone == .attention { tool = .questions }
-                                        activate()
-                                    } label: {
-                                        BollardConversationPreview(row: row, console: console, tone: state.tone)
-                                            .id(pin).contentShape(Rectangle())
-                                    }.accessibilityHint(state.tone == .attention ? "Show pending requests" : "Open this conversation")
-                                }
-                                if info && wide { inspector(row, tone: state.tone).frame(width: frame.size.width * 0.24) }
+                                detail()
+                                if info && wide { inspector(row, tone: state.tone).frame(width: body.size.width * 0.24) }
                             }.frame(maxHeight: .infinity)
                         }
                     }
                 } else {
-                    VStack(spacing: 6) {
-                        Text(pin == nil ? "Choose a connected agent" : "Waiting for this agent")
+                    VStack(spacing: 8) {
+                        Text(pin == nil ? "No connected agents" : "Waiting for this agent")
                         Button("Manage hosts", action: hosts).foregroundStyle(.tint)
-                    }.font(.callout).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-        }.background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
+    private var title: some View {
+        HStack(spacing: 6) {
+            Menu {
+                Button("Manage hosts", action: hosts)
+                Button("Settings", action: settings)
+            } label: {
+                Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+            }.accessibilityLabel("Hosts and settings")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(pin?.name ?? String(localized: "Streams")).font(.headline).lineLimit(1)
+                if let row {
+                    Text(verbatim: [pin?.role, row.hostName].compactMap { $0 }.joined(separator: " · "))
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+    }
+
+    private func tools(labels: Bool) -> some View {
+        BollardToolsBar(tool: tool, showsInfo: info, labels: labels, identity: pin?.pane ?? "stream",
+                        tone: state.tone, select: { tool = $0 }, toggleInfo: { info.toggle() })
     }
 
     private func inspector(_ row: ConsoleAgent, tone: BollardConversation.Tone) -> some View {
@@ -282,45 +259,23 @@ private struct BollardLane<Detail: View>: View {
     }
 }
 
-private struct BollardConversationPreview: View {
-    let row: ConsoleAgent
-    let console: ConsoleStore
-    let tone: BollardConversation.Tone
-    @State private var text = ""
-    var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                BollardStatusText(tone: tone, status: row.agent.status)
-                Spacer()
-                Label("Open chat", systemImage: "bubble.left")
-            }.font(.caption)
-            Text(text).font(.caption.monospaced()).lineLimit(7)
-            Spacer(minLength: 0)
-        }.padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .task(id: "\(row.agent.status.rawValue)/\(console.hostConnectionGenerations[row.hostID] ?? 0)") {
-            do {
-                let screen = try await console.readAgentScreen(row.id.paneID, on: row.hostID,
-                                                              keepingTo: console.corePin(on: row.hostID))
-                try Task.checkCancellation()
-                text = screen.rows.map(\.trimmedText).filter { !$0.isEmpty }.suffix(8).joined(separator: "\n")
-            } catch {
-                if !Task.isCancelled { text = error.localizedDescription }
-            }
-        }
-    }
-}
-
 private struct BollardStatusText: View {
     let tone: BollardConversation.Tone
     let status: AgentStatus
+    var connected = true
 
     var body: some View {
-        switch tone {
-        case .attention: Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
-        case .ready: Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.greenInk))
-        case .failure: Text("Error").foregroundStyle(.red)
-        case .neutral:
-            Text(status == .working ? "Working" : "Status unavailable").foregroundStyle(.secondary)
+        if connected {
+            switch tone {
+            case .attention:
+                Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
+            case .ready:
+                Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.greenInk))
+            case .failure: Text("Error").foregroundStyle(.red)
+            case .neutral: Text(status == .working ? "Working" : "Status unavailable").foregroundStyle(.secondary)
+            }
+        } else {
+            Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
         }
     }
 }

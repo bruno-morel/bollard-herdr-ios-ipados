@@ -34,15 +34,33 @@ public struct BollardConversation {
     public let tone: Tone
 
     public init(lead: String?, members: [Member]) {
-        guard let lead, let root = members.first(where: { $0.id == lead }) else {
+        self = Inventory(members).conversation(for: lead)
+    }
+
+    /// Index one host snapshot once, even when it spans multiple desktop windows.
+    public struct Inventory {
+        fileprivate let members: [String: Member]
+        fileprivate let children: [String?: [Member]]
+
+        public init(_ members: [Member]) {
+            self.members = Dictionary(members.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            children = Dictionary(grouping: members, by: \.parent)
+        }
+
+        public func conversation(for lead: String?) -> BollardConversation {
+            BollardConversation(lead: lead, inventory: self)
+        }
+    }
+
+    private init(lead: String?, inventory: Inventory) {
+        guard let lead, let root = inventory.members[lead] else {
             requests = []
             tone = .neutral
             return
         }
-        let children = Dictionary(grouping: members, by: \.parent)
         var family = [root], seen: Set<String> = [lead], index = 0
         while index < family.count {
-            for child in children[family[index].id] ?? [] where seen.insert(child.id).inserted {
+            for child in inventory.children[family[index].id] ?? [] where seen.insert(child.id).inserted {
                 family.append(child)
             }
             index += 1

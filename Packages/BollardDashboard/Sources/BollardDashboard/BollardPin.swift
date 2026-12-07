@@ -21,6 +21,13 @@ public struct BollardPin: Codable, Hashable, Sendable {
         self.role = role
     }
 
+    public static func restore(selection: Data?, previousLanes: Data, focus: Int) -> Self? {
+        if let selection { return try? JSONDecoder().decode(Self.self, from: selection) }
+        guard let lanes = try? JSONDecoder().decode([Self?].self, from: previousLanes) else { return nil }
+        if lanes.indices.contains(focus), let focused = lanes[focus] { return focused }
+        return lanes.compactMap { $0 }.first
+    }
+
     public func matches(_ other: Self) -> Bool {
         host == other.host && pane == other.pane && core == other.core && created == other.created
             && checkout == other.checkout && role == other.role && (role == nil || name == other.name)

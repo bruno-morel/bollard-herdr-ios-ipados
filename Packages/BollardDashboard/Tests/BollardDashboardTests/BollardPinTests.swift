@@ -16,3 +16,16 @@ import Testing
     #expect(!restored.matches(pin(host, checkout: "/other/demo")))
     #expect(!restored.matches(pin(host, role: "work")))
 }
+
+@Test func restoringTheFoldedDashboardKeepsTheFocusedStream() throws {
+    let host = UUID()
+    func pin(_ pane: String) -> BollardPin {
+        .init(host: host, pane: pane, core: "core", created: 1, checkout: nil, name: pane, role: nil)
+    }
+    let old = try JSONEncoder().encode([pin("studio"), pin("work")])
+    #expect(BollardPin.restore(selection: nil, previousLanes: old, focus: 1) == pin("work"))
+    #expect(BollardPin.restore(selection: nil, previousLanes: old, focus: 9) == pin("studio"))
+    let current = try JSONEncoder().encode(pin("another window"))
+    #expect(BollardPin.restore(selection: current, previousLanes: old, focus: 1) == pin("another window"))
+    #expect(BollardPin.restore(selection: Data(), previousLanes: old, focus: 1) == nil)
+}

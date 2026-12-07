@@ -1,8 +1,8 @@
 # Bollard Herdr for iOS and iPadOS
 
-A two-stream dashboard for your existing agents on iPhone and iPad. Keep Marketing above Work and switch which conversation you are typing in by tapping **Open chat**.
+Keep one agent’s conversation open on iPhone or iPad. Other agents fold into status cards, including streams open in other desktop windows. Tap a card to switch. The cards sit above the conversation on narrow screens and beside it when there is room.
 
-<p><img src="docs/images/bollard-dashboard-compact.png" width="240" alt="Compact dashboard with Marketing above Work and release checks open above the Work conversation" /> <img src="docs/images/bollard-dashboard-wide.png" width="390" alt="Wide dashboard with labeled stream tools and the Work inspector on the right" /></p>
+<p><img src="docs/images/bollard-dashboard-compact.png" width="240" alt="Compact dashboard with folded Marketing above the expanded Work stream" /> <img src="docs/images/bollard-dashboard-wide.png" width="390" alt="Wide dashboard with a stream sidebar and an expanded conversation" /></p>
 
 *SwiftUI layout previews at phone and tablet widths, rendered on macOS with sample streams.*
 
@@ -10,15 +10,15 @@ A two-stream dashboard for your existing agents on iPhone and iPad. Keep Marketi
 
 1. Open [BollardPreview.xcodeproj](BollardPreview/BollardPreview.xcodeproj) in Xcode with an iOS 18 or later simulator installed.
 2. Select **BollardPreview**, choose an iPhone or iPad and press **Run**. The preview uses local sample data and requires no SSH login.
-3. Type a draft in Work and scroll its conversation. Tap **Needs you** in Marketing and start an answer. Use **Demo online → Simulate disconnect**, then **Demo offline → Reconnect demo**. Tap the send arrow to submit the answer. Tap Work to return to its draft.
-
-The dashboard puts Marketing above Work. Each stream has its own toolbar. Choose **Docs / Files / Git**, **Tests / Review**, **Docker**, or **Conversation / Questions** to inspect sample content above the chat. Tap the sidebar icon for stream details. They appear beside the chat on a wide iPad and in a compact strip on iPhone. When the keyboard leaves little room, tap either stream header to switch drafts.
+3. Type a draft in Work and scroll its conversation. Tap the amber Marketing card and start an answer. Use the stream title menu to simulate a disconnect and reconnect. Tap the send arrow to submit the answer. Tap Work to return to its draft.
 
 ## Open your real agents
 
-The full **Bollard Herdr** app opens directly to the dashboard. Tap **Hosts** to add or reconnect JumpBox using your existing SSH and herdr-core setup. Each lane's name opens the live agent picker. Marketing prefers the Studio stream named `marketing-plan` and Work prefers `strong-demo`. If several agents qualify and there is no preferred match, pick one. A disconnected selection stays pinned until it returns or you choose another agent.
+In **Bollard Herdr**, tap **⋯** in the stream title bar and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. A disconnected selection stays pinned until it returns or you choose another agent.
 
-One lane has the live composer. The other shows a read-only screen snapshot and **Open chat**. Both use the host’s existing sessions. **Questions** shows the selected agent’s reported request. Answer through its conversation. **Docker**, **Docs / Files / Git**, and **Tests / Review** read the selected checkout on demand using Bollard’s installed host tools. Tap the refresh icon to read again. The sidebar icon shows host, agent and status. The gear opens settings, including notifications.
+**Green** means ready for your next message. **Amber** means the agent or one of its helpers needs a decision. Tap an amber card or the amber **Conversation** button, find the named agent or helper in **Questions**, then tap **Answer here**. Choose a reply or enter text when the agent offers a text field. The main chat stays underneath. For agents without inline controls, the pane says so and can show terminal context.
+
+Use the expanded stream’s toolbar for **Docker**, **Docs / Files / Git**, **Tests / Review**, or stream information. Tools read the selected checkout on demand. Folded cards use the host’s reported status and show the pending request when available.
 
 ## Install the fork alongside Heeler
 
