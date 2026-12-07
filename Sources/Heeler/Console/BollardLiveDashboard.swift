@@ -70,12 +70,11 @@ struct BollardLiveDashboard: View {
                     }.accessibilityIdentifier("bollard.folded.\(pin.pane)")
                 }
             }
-        } active: {
+        } active: { sidebar in
             let row = live.flatMap { rows[$0.agentID] }
             BollardLane(pin: live ?? selected, row: row, console: app.console, tool: $tool,
                         state: row.flatMap { states[$0.id] } ?? BollardConversation(lead: nil, members: []),
-                        hosts: { settingsHost = nil; showHelper = false; sheet = .hosts },
-                        settings: { sheet = .settings }) {
+                        gearInTitle: !sidebar, manageHosts: openHosts, settings: { sheet = .settings }) {
                 if let row, let live {
                     NavigationStack {
                         AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
@@ -97,6 +96,13 @@ struct BollardLiveDashboard: View {
                     }
                 }
             }.id(live ?? selected)
+        } sidebarHeader: {
+            HStack {
+                Text("Streams").font(.subheadline.bold())
+                Spacer()
+                BollardHostMenu(hosts: openHosts, settings: { sheet = .settings })
+            }.padding(.leading, 12)
+            Divider()
         }
         .buttonStyle(.plain)
         .onChange(of: choices, initial: true) { _, current in
@@ -153,6 +159,12 @@ struct BollardLiveDashboard: View {
         return states
     }
 
+    private func openHosts() {
+        settingsHost = nil
+        showHelper = false
+        sheet = .hosts
+    }
+
     private func select(_ pin: BollardPin) {
         if selectedPin?.matches(pin) != true { tool = .conversation }
         if saved == nil || selectedPin != pin { saved = try? JSONEncoder().encode(pin) }
@@ -174,10 +186,12 @@ private struct BollardLane<Detail: View>: View {
     let console: ConsoleStore
     @Binding var tool: StreamTool
     let state: BollardConversation
-    let hosts: () -> Void
+    let gearInTitle: Bool
+    let manageHosts: () -> Void
     let settings: () -> Void
     @ViewBuilder let detail: () -> Detail
     @State private var info = false
+    @State private var section: StreamInfo = .agent
 
     var body: some View {
         GeometryReader { frame in
@@ -205,17 +219,42 @@ private struct BollardLane<Detail: View>: View {
                                 }.id(tool).frame(height: body.size.height * (tool == .questions ? 0.58 : 0.4))
                                 Divider()
                             }
-                            if info && !wide { inspector(row, tone: state.tone) }
-                            HStack(spacing: 0) {
+                            GeometryReader { remaining in
+                                let beside = remaining.size.width >= 560
+                                let width = min(250, remaining.size.width * 0.33)
+                                let height = min(184, remaining.size.height * 0.48)
                                 detail()
-                                if info && wide { inspector(row, tone: state.tone).frame(width: body.size.width * 0.24) }
-                            }.frame(maxHeight: .infinity)
+                                    .environment(\.detailSurfaceEdges, [])
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .clipped()
+                                    .padding(.trailing, info && beside ? width : 0)
+                                    .padding(.top, info && !beside ? height : 0)
+                                    .overlay(alignment: .topTrailing) {
+                                        if info {
+                                            BollardInfoPane(section: $section, close: { info = false }) {
+                                                if section == .agent {
+                                                    VStack(alignment: .leading, spacing: 5) {
+                                                        Text(verbatim: row.agent.displayName).fontWeight(.medium)
+                                                        BollardStatusText(tone: state.tone, status: row.agent.status,
+                                                            connected: console.isHostReadyForInput(row.hostID))
+                                                        if let path = pin.checkout {
+                                                            Text(verbatim: path).font(.caption).textSelection(.enabled)
+                                                        }
+                                                    }
+                                                } else {
+                                                    BollardCheckoutInfo(section: section, pin: pin, console: console)
+                                                        .id(section)
+                                                }
+                                            }.frame(width: beside ? width : nil, height: beside ? nil : height)
+                                        }
+                                    }
+                            }
                         }
                     }
                 } else {
                     VStack(spacing: 8) {
                         Text(pin == nil ? "No connected agents" : "Waiting for this agent")
-                        Button("Manage hosts", action: hosts).foregroundStyle(.tint)
+                        Button("Manage hosts", action: manageHosts).foregroundStyle(.tint)
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -224,12 +263,7 @@ private struct BollardLane<Detail: View>: View {
 
     private var title: some View {
         HStack(spacing: 6) {
-            Menu {
-                Button("Manage hosts", action: hosts)
-                Button("Settings", action: settings)
-            } label: {
-                Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
-            }.accessibilityLabel("Hosts and settings")
+            if gearInTitle { BollardHostMenu(hosts: manageHosts, settings: settings) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(pin?.name ?? String(localized: "Streams")).font(.headline).lineLimit(1)
                 if let row {
@@ -245,17 +279,19 @@ private struct BollardLane<Detail: View>: View {
                         tone: state.tone, select: { tool = $0 }, toggleInfo: { info.toggle() })
     }
 
-    private func inspector(_ row: ConsoleAgent, tone: BollardConversation.Tone) -> some View {
-        ViewThatFits {
-            HStack { inspectorLabels(row, tone: tone) }
-            VStack(alignment: .leading) { inspectorLabels(row, tone: tone) }
-        }.font(.caption).padding(6)
-    }
+}
 
-    @ViewBuilder private func inspectorLabels(_ row: ConsoleAgent, tone: BollardConversation.Tone) -> some View {
-        Text(row.hostName)
-        Text(row.agent.displayName)
-        BollardStatusText(tone: tone, status: row.agent.status)
+private struct BollardHostMenu: View {
+    let hosts: () -> Void
+    let settings: () -> Void
+
+    var body: some View {
+        Menu {
+            Button("Manage hosts", systemImage: "server.rack", action: hosts)
+            Button("Settings", systemImage: "gearshape", action: settings)
+        } label: {
+            Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
+        }.accessibilityLabel("Hosts and settings")
     }
 }
 

@@ -91,30 +91,110 @@ struct BollardStreamToolPane: View {
             default: return .text("")
             }
         }
-        func quote(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'" }
-        let script = """
-        export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-        cd \(quote(checkout)) || exit 1
-        exec "$HOME/.local/bin"/\(command.map(quote).joined(separator: " "))
-        """
-        let result = try await console.runGitHubSeamScript(Data(script.utf8), on: pin.host)
-        if result.exitStatus != 0 {
-            let message = String(decoding: result.stderr.isEmpty ? result.stdout : result.stderr, as: UTF8.self)
-            return .failure(message.isEmpty ? String(localized: "The host returned an error.") : message)
-        }
+        let data = try await readStreamCommand(command, checkout: checkout, pin: pin, console: console)
         let decoder = JSONDecoder()
         if browser {
             if path != nil {
-                let preview = try decoder.decode(FilePreview.self, from: result.stdout)
+                let preview = try decoder.decode(FilePreview.self, from: data)
                 return .text(preview.text + (preview.truncated ? "\n…" : ""))
             }
-            return .files(try decoder.decode(FileIndex.self, from: result.stdout))
+            return .files(try decoder.decode(FileIndex.self, from: data))
         }
         if tool == .docker {
-            let logs = try decoder.decode(Logs.self, from: result.stdout)
+            let logs = try decoder.decode(Logs.self, from: data)
             return .text(logs.logs.isEmpty ? String(localized: "No recent logs (\(logs.state)).") : logs.logs)
         }
-        return .text(String(decoding: result.stdout, as: UTF8.self))
+        return .text(String(decoding: data, as: UTF8.self))
+    }
+}
+
+private struct BollardReadError: LocalizedError {
+    let errorDescription: String?
+    init(_ message: String) { errorDescription = message }
+}
+
+@MainActor private func readStreamCommand(_ command: [String], checkout: String,
+                                          pin: BollardPin, console: ConsoleStore) async throws -> Data {
+    func quote(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+    let script = """
+    export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+    cd \(quote(checkout)) || exit 1
+    exec "$HOME/.local/bin"/\(command.map(quote).joined(separator: " "))
+    """
+    let result = try await console.runGitHubSeamScript(Data(script.utf8), on: pin.host)
+    if result.exitStatus != 0 {
+        let message = String(decoding: result.stderr.isEmpty ? result.stdout : result.stderr, as: UTF8.self)
+        throw BollardReadError(message.isEmpty ? String(localized: "The host returned an error.") : message)
+    }
+    return result.stdout
+}
+
+struct BollardCheckoutInfo: View {
+    let section: StreamInfo
+    let pin: BollardPin
+    let console: ConsoleStore
+    @State private var revision = 0
+    @State private var reading: Reading = .loading
+
+    private enum Reading {
+        case loading, message(String), branch(CheckoutChanges), containers(BollardContainers)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switch reading {
+            case .loading: ProgressView()
+            case .message(let message): Text(verbatim: message)
+            case .branch(let changes):
+                Label(changes.head.branchTitle, systemImage: "arrow.triangle.branch").fontWeight(.medium)
+                if changes.isClean { Text("Clean working tree") }
+                else if changes.isStatusTruncated { Text("At least \(changes.files.count) changed files") }
+                else { Text("Changed files: \(changes.files.count)") }
+            case .containers(let snapshot):
+                if snapshot.services.isEmpty {
+                    Text(snapshot.state == "unprepared" ? "No Docker stack prepared" : "No containers")
+                }
+                ForEach(snapshot.services.indices, id: \.self) { index in
+                    let service = snapshot.services[index]
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: service.service ?? service.name ?? String(localized: "Container")).bold()
+                        Text(verbatim: [service.status ?? service.state, service.publishedPorts, service.metrics?.memory]
+                            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption)
+                    }
+                }
+            }
+            Button { revision += 1 } label: { Label("Refresh", systemImage: "arrow.clockwise") }
+                .foregroundStyle(.tint).frame(minHeight: 44)
+        }
+        .task(id: revision) { await refresh() }
+        .onChange(of: console.hostConnectionGenerations[pin.host]) { revision += 1 }
+    }
+
+    private func refresh() async {
+        reading = .loading
+        guard let path = pin.checkout, path.hasPrefix("/") else {
+            reading = .message(String(localized: "This agent hasn’t reported a checkout."))
+            return
+        }
+        do {
+            let next: Reading
+            if section == .git {
+                let value = try await console.readChanges(.init(directory: path), on: pin.host)
+                next = .branch(value.changes)
+            } else {
+                guard pin.role != nil, !pin.name.isEmpty, !pin.name.hasPrefix("-") else {
+                    reading = .message(String(localized: "This tool needs a managed Bollard stream."))
+                    return
+                }
+                let data = try await readStreamCommand(["work", "observe", pin.name, "--status-only", "--metrics", "--json"],
+                                                       checkout: path, pin: pin, console: console)
+                next = .containers(try JSONDecoder().decode(BollardContainers.self, from: data))
+            }
+            try Task.checkCancellation()
+            reading = next
+        } catch {
+            if !Task.isCancelled { reading = .message(error.localizedDescription) }
+        }
     }
 }
 

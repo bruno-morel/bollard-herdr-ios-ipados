@@ -1,41 +1,57 @@
 import SwiftUI
 
 /// Place the other streams beside the conversation whenever both have room.
-public struct BollardStreamDeck<Folded: View, Active: View>: View {
+public struct BollardStreamDeck<Folded: View, Active: View, Header: View>: View {
     let hasOthers: Bool
     @ViewBuilder let folded: (Bool) -> Folded
-    @ViewBuilder let active: () -> Active
+    @ViewBuilder let active: (Bool) -> Active
+    @ViewBuilder let sidebarHeader: () -> Header
 
     public init(hasOthers: Bool, @ViewBuilder folded: @escaping (Bool) -> Folded,
-                @ViewBuilder active: @escaping () -> Active) {
+                @ViewBuilder active: @escaping (Bool) -> Active,
+                @ViewBuilder sidebarHeader: @escaping () -> Header) {
         self.hasOthers = hasOthers
         self.folded = folded
         self.active = active
+        self.sidebarHeader = sidebarHeader
     }
 
     static func railWidth(_ width: CGFloat) -> CGFloat? {
-        width >= 640 ? min(248, max(160, width * 0.24)) : nil
+        width >= 600 ? min(248, max(160, width * 0.24)) : nil
     }
 
     public var body: some View {
         GeometryReader { space in
             let rail = Self.railWidth(space.size.width)
-            let sidebar = rail != nil
+            let sidebar = hasOthers && rail != nil
             let layout = sidebar ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
                 if hasOthers {
-                    ScrollView(sidebar ? .vertical : .horizontal) {
-                        let stack = sidebar ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    VStack(spacing: 0) {
+                        if sidebar { sidebarHeader() }
+                        ScrollView(sidebar ? .vertical : .horizontal) {
+                            let stack = sidebar ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                                             : AnyLayout(HStackLayout(spacing: 4))
-                        stack { folded(sidebar) }.padding(4)
+                            stack { folded(sidebar) }.padding(4)
+                        }
                     }
                     .frame(width: rail, height: sidebar ? nil : min(68, max(58, space.size.height * 0.1)))
                     .background(.bar)
                     Rectangle().fill(.separator).frame(width: sidebar ? 1 : nil, height: sidebar ? nil : 1)
                 }
-                active().frame(maxWidth: .infinity, maxHeight: .infinity)
+                active(sidebar).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .padding(cornerClearance(space))
         }
+    }
+
+    // GeometryReader is already inside the ordinary safe area. These are the
+    // remaining corner overlaps, including window controls in an iPad window.
+    private func cornerClearance(_ space: GeometryProxy) -> EdgeInsets {
+        if #available(iOS 26, macOS 26, *) {
+            return EdgeInsets().inset(by: space.containerCornerInsets, edges: .vertical)
+        }
+        return EdgeInsets()
     }
 }
 

@@ -23,11 +23,18 @@ public struct BollardDashboardView: View {
                     }
                 }
             }.buttonStyle(.plain).accessibilityIdentifier("bollard.\(other.id)")
-        } active: {
+        } active: { sidebar in
             GeometryReader { space in
                 streamPane(dashboard.selected == .work ? $dashboard.work : $dashboard.marketing,
-                           wide: space.size.width >= 620, short: space.size.height < 520)
+                           wide: space.size.width >= 620, short: space.size.height < 520, gearInTitle: !sidebar)
             }
+        } sidebarHeader: {
+            HStack {
+                Text("Streams").font(.subheadline.bold())
+                Spacer()
+                hostGear
+            }.padding(.leading, 12)
+            Divider()
         }
     }
 
@@ -36,18 +43,18 @@ public struct BollardDashboardView: View {
         composer = nil
     }
 
-    private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool) -> some View {
+    private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool, gearInTitle: Bool) -> some View {
         let row = stream.wrappedValue
         return VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
-                    streamIdentity(row)
+                    streamIdentity(row, gearInTitle: gearInTitle)
                         .fixedSize(horizontal: true, vertical: false)
                     Spacer(minLength: 0)
                     tools(stream, labels: wide, wide: wide)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    streamIdentity(row)
+                    streamIdentity(row, gearInTitle: gearInTitle)
                     HStack { Spacer(minLength: 0); tools(stream, labels: false, wide: wide) }
                 }
             }
@@ -60,7 +67,7 @@ public struct BollardDashboardView: View {
                 toolShelf(stream, short: short)
             }
             if !wide && row.infoVisible(wide: wide) {
-                inspector(stream, wide: false)
+                inspector(stream).frame(height: short ? 90 : 148)
             }
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -101,7 +108,7 @@ public struct BollardDashboardView: View {
                 }
                 if wide && row.infoVisible(wide: wide) {
                     Divider()
-                    inspector(stream, wide: true)
+                    inspector(stream)
                         .frame(minWidth: 148, idealWidth: 185, maxWidth: 205, maxHeight: .infinity, alignment: .topLeading)
                         .background(Color.mint.opacity(0.08))
                 }
@@ -137,20 +144,23 @@ public struct BollardDashboardView: View {
         .background(Color.secondary.opacity(0.08))
     }
 
-    private func streamIdentity(_ row: Stream) -> some View {
+    private var hostGear: some View {
         Menu {
             Button(dashboard.connected ? "Simulate disconnect" : "Reconnect demo") {
                 dashboard.connected.toggle()
             }
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "ellipsis.circle")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: row.branch).font(.subheadline.weight(.semibold))
-                    Text(verbatim: "\(row.title) · Demo").font(.caption2).foregroundStyle(.secondary)
-                }
-            }.frame(minHeight: 44)
-        }.accessibilityIdentifier("bollard.connection")
+        } label: { Image(systemName: "gearshape").frame(width: 44, height: 44) }
+        .accessibilityLabel("Hosts and settings").accessibilityIdentifier("bollard.connection")
+    }
+
+    private func streamIdentity(_ row: Stream, gearInTitle: Bool) -> some View {
+        HStack(spacing: 7) {
+            if gearInTitle { hostGear }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: row.branch).font(.subheadline.weight(.semibold))
+                Text(verbatim: "\(row.title) · Demo").font(.caption2).foregroundStyle(.secondary)
+            }
+        }.frame(minHeight: 44)
     }
 
     private func tools(_ stream: Binding<Stream>, labels: Bool, wide: Bool) -> some View {
@@ -186,39 +196,20 @@ public struct BollardDashboardView: View {
         .background(Color.purple.opacity(0.07))
     }
 
-    private func inspector(_ stream: Binding<Stream>, wide: Bool) -> some View {
+    private func inspector(_ stream: Binding<Stream>) -> some View {
         let row = stream.wrappedValue
-        let layout = wide ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3)) :
-            AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            Menu {
-                ForEach(StreamInfo.allCases, id: \.self) { item in
-                    Button { stream.wrappedValue.info = item } label: {
-                        Label(item.rawValue, systemImage: row.info == item ? "checkmark" : item.icon)
-                    }
-                }
-            } label: {
-                Label(row.info.rawValue, systemImage: row.info.icon)
-                    .font(.caption.bold())
-                    .frame(minHeight: 40)
+        return BollardInfoPane(section: stream.info, close: { stream.wrappedValue.showsInfo = false }) {
+            switch row.info {
+            case .agent:
+                Label(row.id == .work ? "Work · Idle" : "Studio · \(row.question == nil ? "Idle" : "Needs you")",
+                      systemImage: row.question == nil ? "moon" : "questionmark.bubble")
+            case .docker:
+                Label(row.id == .work ? "web · Running · :3000" : "No containers running",
+                      systemImage: row.id == .work ? "circle.fill" : "shippingbox")
+            case .git:
+                Text(verbatim: "\(row.branch) · \(row.id == .work ? "Clean" : "1 changed file")")
             }
-            .accessibilityLabel("Stream info: \(row.info.rawValue)")
-            Group {
-                switch row.info {
-                case .agent:
-                    Label(row.id == .work ? "Work · Idle" : "Studio · \(row.question == nil ? "Idle" : "Needs you")",
-                          systemImage: row.question == nil ? "moon" : "questionmark.bubble")
-                case .docker:
-                    Label(row.id == .work ? "web · Running · :3000" : "No containers running",
-                          systemImage: row.id == .work ? "circle.fill" : "shippingbox")
-                case .git:
-                    Text(verbatim: "\(row.branch) · \(row.id == .work ? "Clean" : "1 changed file")")
-                }
-            }.font(.caption)
         }
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(wide ? Color.clear : Color.mint.opacity(0.08))
     }
 }
 

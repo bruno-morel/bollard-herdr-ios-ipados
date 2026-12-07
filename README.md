@@ -10,15 +10,15 @@ Keep one agent’s conversation open on iPhone or iPad. Other agents fold into s
 
 1. Open [BollardPreview.xcodeproj](BollardPreview/BollardPreview.xcodeproj) in Xcode with an iOS 18 or later simulator installed.
 2. Select **BollardPreview**, choose an iPhone or iPad and press **Run**. The preview uses local sample data and requires no SSH login.
-3. Type a draft in Work and scroll its conversation. Tap the amber Marketing card and start an answer. Use the stream title menu to simulate a disconnect and reconnect. Tap the send arrow to submit the answer. Tap Work to return to its draft.
+3. Type a draft in Work and scroll its conversation. Tap the amber Marketing card and start an answer. Use the gear menu to simulate a disconnect and reconnect. Tap the send arrow to submit the answer. Tap Work to return to its draft.
 
 ## Open your real agents
 
-In **Bollard Herdr**, tap **⋯** in the stream title bar and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. A disconnected selection stays pinned until it returns or you choose another agent.
+In **Bollard Herdr**, tap the **gear** at the top of the stream sidebar (in the title bar on a narrow screen or with a single stream) and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. A disconnected selection stays pinned until it returns or you choose another agent.
 
 **Green** means ready for your next message. **Amber** means the agent or one of its helpers needs a decision. Tap an amber card or the amber **Conversation** button, find the named agent or helper in **Questions**, then tap **Answer here**. Choose a reply or enter text when the agent offers a text field. The main chat stays underneath. For agents without inline controls, the pane says so and can show terminal context.
 
-Use the expanded stream’s toolbar for **Docker**, **Docs / Files / Git**, **Tests / Review**, or stream information. Tools read the selected checkout on demand. Folded cards use the host’s reported status and show the pending request when available.
+Use the expanded stream’s toolbar for **Docker**, **Docs / Files / Git**, **Tests / Review**, or **Show stream info**. The information pane stays beside the chat when there is room and opens above it on smaller screens. Tap its section name to switch between **Agent**, **Containers** (status, published ports and available memory readings), and **Branch** (current branch and changes). **Refresh** updates the selected reading. Tools read the selected checkout on demand. Folded cards use the host’s reported status and show the pending request when available.
 
 ## Install the fork alongside Heeler
 

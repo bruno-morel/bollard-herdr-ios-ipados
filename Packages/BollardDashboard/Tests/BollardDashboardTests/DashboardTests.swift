@@ -65,13 +65,31 @@ import Testing
 }
 
 @MainActor @Test func foldedStreamsAdaptToAvailableWidthAndLeaveRoomForChat() {
-    typealias Deck = BollardStreamDeck<Text, Text>
-    for width: CGFloat in [320, 375, 390, 430, 507, 639] {
+    typealias Deck = BollardStreamDeck<Text, Text, EmptyView>
+    for width: CGFloat in [320, 375, 390, 430, 466, 507, 599] {
         #expect(Deck.railWidth(width) == nil)
     }
-    for width: CGFloat in [640, 667, 744, 820, 852, 1024, 1194, 1366] {
+    for width: CGFloat in [600, 626, 640, 667, 669, 678, 744, 820, 852, 890, 951, 1024, 1194, 1366] {
         let rail = Deck.railWidth(width) ?? 0
         #expect(rail >= 160 && rail <= 248)
-        #expect(width - rail - 1 >= 479)
+        #expect(width - rail - 1 >= 439)
     }
+}
+
+@Test func inspectorReadsComposeStatusWithOptionalMetricsAndOnlyPublishedPorts() throws {
+    let json = #"""
+    {"state":"active","services":[
+        {"Service":"web","State":"running","Status":"Up 5 minutes (healthy)",
+         "Publishers":[{"PublishedPort":6374,"Protocol":"tcp"},{"PublishedPort":6374,"Protocol":"tcp"},{"TargetPort":80}],
+         "Metrics":{"MemUsage":"32MiB / 1GiB"}},
+        {"Name":"worker","State":"exited","Publishers":null}
+    ]}
+    """#
+    let result = try JSONDecoder().decode(BollardContainers.self, from: Data(json.utf8))
+    #expect(result.services[0].publishedPorts == ":6374")
+    #expect(result.services[0].metrics?.memory == "32MiB / 1GiB")
+    #expect(result.services[1].publishedPorts.isEmpty)
+    #expect(result.services[1].metrics == nil)
+    let empty = try JSONDecoder().decode(BollardContainers.self, from: Data(#"{"state":"unprepared","services":[]}"#.utf8))
+    #expect(empty.state == "unprepared" && empty.services.isEmpty)
 }

@@ -42,7 +42,9 @@ public struct BollardToolsBar: View {
                 Image(systemName: "sidebar.right")
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(showsInfo ? Color.accentColor : .secondary)
+                    .contentShape(Rectangle())
             }
+            .accessibilityIdentifier("bollard.\(identity).info")
             .accessibilityLabel(showsInfo ? "Hide stream info" : "Show stream info")
         }
         .font(.caption.weight(.medium))
@@ -125,5 +127,50 @@ public struct BollardConversationButtonLabel: View {
         case .failure: Text("Error")
         case .neutral: Text("")
         }
+    }
+}
+
+/// Common navigation for the sample and live stream inspectors.
+public struct BollardInfoPane<Content: View>: View {
+    @Binding var section: StreamInfo
+    let close: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    public init(section: Binding<StreamInfo>, close: @escaping () -> Void,
+                @ViewBuilder content: @escaping () -> Content) {
+        _section = section
+        self.close = close
+        self.content = content
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Menu {
+                    ForEach(StreamInfo.allCases, id: \.self) { item in
+                        Button { section = item } label: {
+                            Label(LocalizedStringKey(item.rawValue), systemImage: section == item ? "checkmark" : item.icon)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Label(LocalizedStringKey(section.rawValue), systemImage: section.icon)
+                        Image(systemName: "chevron.down").font(.caption2)
+                    }.frame(minHeight: 44)
+                }.accessibilityIdentifier("bollard.info.section")
+                Spacer(minLength: 0)
+                Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Close stream info")
+            }.font(.subheadline.weight(.semibold))
+            Divider()
+            ScrollView {
+                content().font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+            }
+        }
+        .padding(.leading, 10).padding(.trailing, 4)
+        .background(.regularMaterial)
+        .accessibilityElement(children: .contain)
     }
 }

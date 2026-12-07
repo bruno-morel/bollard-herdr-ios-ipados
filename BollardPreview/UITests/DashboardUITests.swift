@@ -1,6 +1,23 @@
 import XCTest
 
 final class DashboardUITests: XCTestCase {
+    @MainActor func testStreamInfoOpensSwitchesSectionsAndCloses() {
+        let app = XCUIApplication()
+        app.launch()
+        let picker = app.buttons["bollard.info.section"]
+        if !picker.exists { app.buttons["bollard.work.info"].tap() }
+        XCTAssertTrue(picker.isHittable)
+        picker.tap()
+        app.buttons["Containers"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", ":3000")).firstMatch.exists)
+        picker.tap()
+        app.buttons["Branch"].tap()
+        XCTAssertTrue(app.staticTexts["release-checks · Clean"].exists)
+        app.buttons["Close stream info"].tap()
+        XCTAssertFalse(picker.exists)
+        XCTAssertTrue(app.textFields["bollard.composer"].exists)
+    }
+
     @MainActor func testAmberConversationOpensItsRequestWithOneTap() {
         let app = XCUIApplication()
         app.launch()

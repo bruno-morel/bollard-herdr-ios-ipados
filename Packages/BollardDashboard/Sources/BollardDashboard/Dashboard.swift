@@ -24,10 +24,10 @@ public enum StreamTool: String, CaseIterable, Sendable {
     }
 }
 
-enum StreamInfo: String, CaseIterable {
+public enum StreamInfo: String, CaseIterable, Sendable {
     case agent = "Agent", docker = "Containers", git = "Branch"
 
-    var icon: String {
+    public var icon: String {
         switch self {
         case .agent: "person.crop.circle"
         case .docker: "shippingbox"
@@ -108,5 +108,41 @@ extension Stream {
         case (.review, .work): "Release checks passed. Independent review pending."
         case (.conversation, _): ""
         }
+    }
+}
+
+/// Status-only response from work observe for the selected checkout.
+public struct BollardContainers: Decodable {
+    public let state: String
+    public let services: [Service]
+
+    public struct Service: Decodable {
+        public let name, service, state, status: String?
+        public let metrics: Metrics?
+        private let publishers: [Port]?
+
+        enum CodingKeys: String, CodingKey {
+            case name = "Name", service = "Service", state = "State", status = "Status"
+            case metrics = "Metrics", publishers = "Publishers"
+        }
+
+        public var publishedPorts: String {
+            let values = (publishers ?? []).compactMap { port -> String? in
+                guard let number = port.published, number > 0 else { return nil }
+                return port.transport == "udp" ? ":\(number)/udp" : ":\(number)"
+            }
+            return Set(values).sorted().joined(separator: ", ")
+        }
+
+        private struct Port: Decodable {
+            let published: Int?
+            let transport: String?
+            enum CodingKeys: String, CodingKey { case published = "PublishedPort", transport = "Protocol" }
+        }
+    }
+
+    public struct Metrics: Decodable {
+        public let memory: String?
+        enum CodingKeys: String, CodingKey { case memory = "MemUsage" }
     }
 }
