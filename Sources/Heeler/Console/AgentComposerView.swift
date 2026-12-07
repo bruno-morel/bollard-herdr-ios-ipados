@@ -65,8 +65,16 @@ struct AgentComposerKeyboardLayout: Equatable {
         currentHeight: CGFloat,
         lastPresentedHeight: CGFloat,
         presentation: AgentComposerKeyboardPresentation,
-        softwareKeyboardDismissed: Bool = false
+        softwareKeyboardDismissed: Bool = false,
+        containerAvoidsSystemKeyboard: Bool = false
     ) {
+        // In the accordion, iOS resizes the whole stack above the system keyboard.
+        // The custom Tools keyboard still lives inside the selected stream.
+        if containerAvoidsSystemKeyboard && presentation != .tools {
+            availableToolsHeight = lastPresentedHeight
+            contentInset = 0
+            return
+        }
         switch presentation {
         case .hidden:
             availableToolsHeight = lastPresentedHeight

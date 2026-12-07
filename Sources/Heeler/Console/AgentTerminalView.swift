@@ -616,11 +616,9 @@ struct AgentTerminalView: View {
                     height: proxy.size.height,
                     alignment: .top)
         }
-        // Keyboard avoidance is owned by `TerminalKeyboardInset`. The fixed
-        // geometry reader must ignore UIKit's keyboard safe area itself;
-        // otherwise replacing the system keyboard changes the proposal that
-        // reaches Ghostty even when our explicit inset is unchanged.
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        // The accordion sizes its stream above the keyboard. A standalone
+        // terminal owns the inset so Ghostty resizes once per transition.
+        .ignoresSafeArea(.keyboard, edges: insideStreamPane ? [] : .bottom)
         .modifier(AgentSessionUsageFollower(
             key: {
                 SessionUsageFollowKey(
@@ -922,7 +920,8 @@ struct AgentTerminalView: View {
             usesToolsKeyboard: usesDirectToolsKeyboard,
             expectsSystemKeyboard: expectsDirectSystemKeyboard,
             currentHeight: keyboardInset.height,
-            lastPresentedHeight: keyboardInset.lastPresentedHeight)
+            lastPresentedHeight: keyboardInset.lastPresentedHeight,
+            containerAvoidsSystemKeyboard: insideStreamPane)
     }
 
     private var activeKeyboardPresentation: AgentComposerKeyboardPresentation {
@@ -941,7 +940,8 @@ struct AgentTerminalView: View {
             currentHeight: keyboardInset.height,
             lastPresentedHeight: keyboardInset.lastPresentedHeight,
             presentation: composerKeyboardPresentation,
-            softwareKeyboardDismissed: keyboardInset.isSoftwareKeyboardDismissed)
+            softwareKeyboardDismissed: keyboardInset.isSoftwareKeyboardDismissed,
+            containerAvoidsSystemKeyboard: insideStreamPane)
     }
 
     private var composerActions: AgentComposerActions {
@@ -1323,7 +1323,7 @@ struct AgentTerminalView: View {
     /// Direct Input keeps its own keyboard handling, and the tools dock is
     /// not a keyboard that moves.
     private var composerRidesKeyboard: Bool {
-        !isDirectInput && directToComposerHandoffID == nil && composerKeyboardPresentation != .tools
+        !insideStreamPane && !isDirectInput && directToComposerHandoffID == nil && composerKeyboardPresentation != .tools
     }
 
     private func prepareComposerKeyboardPresentation(

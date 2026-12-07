@@ -219,9 +219,9 @@ struct AgentChatSurfaceView: View {
             Text(verbatim: question.detail)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { surfaceHeight = $0 }
-        // Keyboard avoidance is `TerminalKeyboardInset`'s, as on the
-        // terminal, so swapping surfaces never changes the proposal.
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        // Match the terminal: the accordion owns the system keyboard inset
+        // for embedded streams, and standalone chat handles its own lift.
+        .ignoresSafeArea(.keyboard, edges: insideStreamPane ? [] : .bottom)
         // Registered so the Composer's ⌘↩ has a surface to belong to; ⌘E
         // has nothing to toggle here.
         .modifier(ConsoleTerminalCommandRegistration(
@@ -554,7 +554,7 @@ struct AgentChatSurfaceView: View {
                     .modifier(BollardComposerClearance(keyboardVisible: composerKeyboardPresentation != .hidden))
                     .keyboardLiftPadding(
                         keyboardInset, restingInset: composerKeyboardLayout.contentInset,
-                        isEnabled: composerKeyboardPresentation != .tools)
+                        isEnabled: composerRidesKeyboard)
             }
         }
         // The Composer's fold and the condensed background work change the
@@ -2935,10 +2935,14 @@ struct AgentChatSurfaceView: View {
             keyboardIsLeaving: keyboardIsLeaving)
     }
 
+    private var composerRidesKeyboard: Bool {
+        !insideStreamPane && composerKeyboardPresentation != .tools
+    }
+
     private var keyboardLift: CGFloat {
         keyboardInset.keyboardLift(
             restingInset: composerKeyboardLayout.contentInset,
-            isEnabled: composerKeyboardPresentation != .tools)
+            isEnabled: composerRidesKeyboard)
     }
 
     private var keyboardIsLeaving: Bool {
@@ -3018,7 +3022,8 @@ struct AgentChatSurfaceView: View {
             currentHeight: keyboardInset.height,
             lastPresentedHeight: keyboardInset.lastPresentedHeight,
             presentation: composerKeyboardPresentation,
-            softwareKeyboardDismissed: keyboardInset.isSoftwareKeyboardDismissed)
+            softwareKeyboardDismissed: keyboardInset.isSoftwareKeyboardDismissed,
+            containerAvoidsSystemKeyboard: insideStreamPane)
     }
 
     private func prepareComposerKeyboardPresentation(

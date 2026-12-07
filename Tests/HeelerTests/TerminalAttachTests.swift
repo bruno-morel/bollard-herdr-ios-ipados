@@ -1774,6 +1774,23 @@ struct TerminalAttachTests {
         #expect(inset.lastPresentedHeight == 402)
     }
 
+    @Test func streamComposerReservesOnlyItsOwnToolsKeyboard() {
+        for presentation in [AgentComposerKeyboardPresentation.hidden, .system, .tools] {
+            for height: CGFloat in [0, 300] {
+                let layout = AgentComposerKeyboardLayout(
+                    currentHeight: height, lastPresentedHeight: 300, presentation: presentation,
+                    containerAvoidsSystemKeyboard: true)
+                #expect(layout.contentInset == (presentation == .tools ? 300 : 0))
+                #expect(layout.availableToolsHeight == 300)
+            }
+        }
+        let direct = AgentDirectInputPresentation.resolve(
+            usesToolsKeyboard: false, expectsSystemKeyboard: true, currentHeight: 300,
+            lastPresentedHeight: 300, containerAvoidsSystemKeyboard: true)
+        #expect(direct.keyboardPresentation == .system)
+        #expect(direct.layout.contentInset == 0)
+    }
+
     @Test func agentKeyboardReplacementKeepsTheTerminalInsetStable() {
         let system = AgentComposerKeyboardLayout(
             currentHeight: 402, lastPresentedHeight: 402,

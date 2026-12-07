@@ -77,26 +77,17 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
 
 struct StreamRailPadding: ViewModifier {
     @Environment(\.bollardRailInsets) private var insets
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
     var enabled = true
     var corners = EdgeInsets()
 
     func body(content: Content) -> some View {
-        #if os(iOS)
-        let regularWidth = sizeClass == .regular
-        #else
-        let regularWidth = false
-        #endif
-        content.padding(enabled ? Self.margins(rail: insets, corners: corners, regularWidth: regularWidth) : EdgeInsets())
+        content.padding(enabled ? Self.margins(rail: insets, corners: corners) : EdgeInsets())
     }
 
-    static func margins(rail: EdgeInsets, corners: EdgeInsets, regularWidth: Bool) -> EdgeInsets {
-        // Both clearances start at the same display edge. On the inner display
-        // the rail already clears the corner. Keep the compact layout's extra room.
-        EdgeInsets(top: 0, leading: regularWidth ? max(rail.leading, corners.leading) : rail.leading + corners.leading,
-                   bottom: 0, trailing: regularWidth ? max(rail.trailing, corners.trailing) : rail.trailing + corners.trailing)
+    static func margins(rail: EdgeInsets, corners: EdgeInsets) -> EdgeInsets {
+        // The rail and the rounded corner reserve space from the same edge.
+        EdgeInsets(top: 0, leading: max(rail.leading, corners.leading),
+                   bottom: 0, trailing: max(rail.trailing, corners.trailing))
     }
 }
 
