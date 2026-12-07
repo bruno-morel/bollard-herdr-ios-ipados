@@ -9,9 +9,9 @@ Entries reference the pull request that made the change.
 
 ### Added
 
-- The live mobile stream inspector offers Agent, Containers and Branch. Dashboard controls follow rounded window corners, with host settings in the sidebar or compact title bar.
+- The live mobile stream inspector offers Agent, Containers and Branch. Dashboard controls follow rounded window corners, with host settings in the selected stream’s header.
 
-- Expand one live stream and switch using folded status cards from all connected workspaces. On wider screens the cards move into a sidebar. Questions offers the requesting agent’s or helper’s native reply controls above the conversation.
+- Expand one live stream and switch using folded status cards from all connected workspaces. Tap a header to expand its conversation in place or fold it again. The vertical order holds across iPhone and iPad orientations. Questions offers the requesting agent’s or helper’s native reply controls above the conversation.
 - On iPhone and iPad, a green Conversation button means the agent is ready. Tap an amber Conversation to read requests from that agent and its helpers above the chat.
 
 - Bollard Herdr now opens directly to a two-stream dashboard for live agents. Pick a saved host’s agents, reply in place, and inspect their checkout, logs and checks. The standalone preview still runs with sample streams.

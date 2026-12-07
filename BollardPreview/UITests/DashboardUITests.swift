@@ -1,6 +1,25 @@
 import XCTest
 
 final class DashboardUITests: XCTestCase {
+    @MainActor func testConversationExpandsInPlaceAndFoldsAgain() {
+        let app = XCUIApplication()
+        app.launch()
+        let marketing = app.buttons["bollard.marketing"]
+        let work = app.buttons["bollard.work"]
+        let composer = app.textFields["bollard.composer"]
+        XCTAssertLessThanOrEqual(marketing.frame.maxY, work.frame.minY)
+        XCTAssertLessThan(work.frame.maxY, composer.frame.midY)
+        marketing.tap()
+        XCTAssertLessThan(marketing.frame.midY, composer.frame.midY)
+        XCTAssertLessThan(composer.frame.midY, work.frame.minY)
+        marketing.tap()
+        XCTAssertFalse(composer.exists)
+        XCTAssertTrue(work.isHittable)
+        work.tap()
+        XCTAssertTrue(composer.exists)
+        XCTAssertLessThanOrEqual(marketing.frame.maxY, work.frame.minY)
+    }
+
     @MainActor func testStreamInfoOpensSwitchesSectionsAndCloses() {
         let app = XCUIApplication()
         app.launch()
@@ -46,7 +65,7 @@ final class DashboardUITests: XCTestCase {
 
         let work = app.buttons["bollard.work"]
         let marketing = app.buttons["bollard.marketing"]
-        XCTAssertFalse(work.exists)
+        XCTAssertTrue(work.exists)
         XCTAssertTrue(marketing.exists)
 
         let composer = app.textFields["bollard.composer"]

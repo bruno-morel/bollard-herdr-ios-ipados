@@ -1,52 +1,57 @@
 import SwiftUI
 
-/// Place the other streams beside the conversation whenever both have room.
-public struct BollardStreamDeck<Folded: View, Active: View, Header: View>: View {
-    let hasOthers: Bool
-    @ViewBuilder let folded: (Bool) -> Folded
-    @ViewBuilder let active: (Bool) -> Active
-    @ViewBuilder let sidebarHeader: () -> Header
+/// Each stream keeps its place when the user expands or folds a conversation.
+public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: View {
+    let streams: [ID]
+    let expanded: ID?
+    @ViewBuilder let header: (ID) -> Header
+    @ViewBuilder let detail: (ID) -> Detail
+    @ScaledMetric(relativeTo: .subheadline) private var headerHeight: CGFloat = 48
 
-    public init(hasOthers: Bool, @ViewBuilder folded: @escaping (Bool) -> Folded,
-                @ViewBuilder active: @escaping (Bool) -> Active,
-                @ViewBuilder sidebarHeader: @escaping () -> Header) {
-        self.hasOthers = hasOthers
-        self.folded = folded
-        self.active = active
-        self.sidebarHeader = sidebarHeader
+    public init(streams: [ID], expanded: ID?, @ViewBuilder header: @escaping (ID) -> Header,
+                @ViewBuilder detail: @escaping (ID) -> Detail) {
+        self.streams = streams
+        self.expanded = expanded
+        self.header = header
+        self.detail = detail
     }
 
-    static func railWidth(_ width: CGFloat) -> CGFloat? {
-        width >= 600 ? min(248, max(160, width * 0.24)) : nil
+    static func conversationHeight(available: CGFloat, count: Int, header: CGFloat) -> CGFloat {
+        // A long roster can scroll. Always give the terminal a bounded viewport.
+        max(0, min(available - header, max(available * 0.65, available - CGFloat(count) * header)))
     }
 
     public var body: some View {
         GeometryReader { space in
-            let rail = Self.railWidth(space.size.width)
-            let sidebar = hasOthers && rail != nil
-            let layout = sidebar ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            layout {
-                if hasOthers {
+            let inset = cornerClearance(space)
+            let height = space.size.height - inset.top - inset.bottom
+            let conversation = Self.conversationHeight(available: height, count: streams.count, header: headerHeight)
+            ScrollViewReader { scroll in
+                ScrollView(.vertical) {
                     VStack(spacing: 0) {
-                        if sidebar { sidebarHeader() }
-                        ScrollView(sidebar ? .vertical : .horizontal) {
-                            let stack = sidebar ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                                            : AnyLayout(HStackLayout(spacing: 4))
-                            stack { folded(sidebar) }.padding(4)
+                        ForEach(streams, id: \.self) { id in
+                            VStack(spacing: 0) {
+                                header(id)
+                                    .frame(height: headerHeight)
+                                    .background(.bar)
+                                    .overlay(alignment: .bottom) { Divider() }
+                                if id == expanded {
+                                    detail(id).frame(height: conversation).clipped()
+                                }
+                            }.id(id)
                         }
                     }
-                    .frame(width: rail, height: sidebar ? nil : min(68, max(58, space.size.height * 0.1)))
-                    .background(.bar)
-                    Rectangle().fill(.separator).frame(width: sidebar ? 1 : nil, height: sidebar ? nil : 1)
                 }
-                active(sidebar).frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding(cornerClearance(space))
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: expanded, initial: true) { _, id in
+                    if let id, conversation + CGFloat(streams.count) * headerHeight > height {
+                        scroll.scrollTo(id, anchor: .top)
+                    }
+                }
+            }.padding(inset)
         }
     }
 
-    // GeometryReader is already inside the ordinary safe area. These are the
-    // remaining corner overlaps, including window controls in an iPad window.
     private func cornerClearance(_ space: GeometryProxy) -> EdgeInsets {
         if #available(iOS 26, macOS 26, *) {
             return EdgeInsets().inset(by: space.containerCornerInsets, edges: .vertical)
@@ -55,28 +60,39 @@ public struct BollardStreamDeck<Folded: View, Active: View, Header: View>: View 
     }
 }
 
-public struct BollardFoldedStream<Status: View>: View {
+public struct BollardStreamHeader<Status: View>: View {
     let name: String
     let detail: String
-    let sidebar: Bool
+    let expanded: Bool
+    let toggle: () -> Void
     @ViewBuilder let status: () -> Status
 
-    public init(name: String, detail: String, sidebar: Bool, @ViewBuilder status: @escaping () -> Status) {
+    public init(name: String, detail: String, expanded: Bool, toggle: @escaping () -> Void,
+                @ViewBuilder status: @escaping () -> Status) {
         self.name = name
         self.detail = detail
-        self.sidebar = sidebar
+        self.expanded = expanded
+        self.toggle = toggle
         self.status = status
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: name).font(.subheadline.bold())
-            status().font(.caption.weight(.medium))
-            if !detail.isEmpty { Text(verbatim: detail).font(.caption2).foregroundStyle(.secondary) }
+        Button(action: toggle) {
+            HStack(spacing: 8) {
+                Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                    .font(.caption.bold()).frame(width: 16).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: name).font(.subheadline.bold())
+                    if !detail.isEmpty { Text(verbatim: detail).font(.caption2).foregroundStyle(.secondary) }
+                }
+                Spacer(minLength: 2)
+                status().font(.caption.weight(.medium)).layoutPriority(1)
+            }
+            .lineLimit(1).padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .lineLimit(1).padding(.horizontal, 6)
-        .frame(width: sidebar ? nil : 156, alignment: .leading)
-        .frame(maxWidth: sidebar ? .infinity : nil, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
     }
 }

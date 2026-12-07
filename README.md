@@ -1,8 +1,8 @@
 # Bollard Herdr for iOS and iPadOS
 
-Keep one agent’s conversation open on iPhone or iPad. Other agents fold into status cards, including streams open in other desktop windows. Tap a card to switch. The cards sit above the conversation on narrow screens and beside it when there is room.
+Keep one agent’s conversation open on iPhone or iPad. Other agents fold into status cards, including streams open in other desktop windows. Tap a card to switch. Each conversation expands directly beneath its own header. Tap the open header to fold it again. Streams keep their place in the vertical stack as you rotate or unfold your phone.
 
-<p><img src="docs/images/bollard-dashboard-compact.png" width="240" alt="Compact dashboard with folded Marketing above the expanded Work stream" /> <img src="docs/images/bollard-dashboard-wide.png" width="390" alt="Wide dashboard with a stream sidebar and an expanded conversation" /></p>
+<p><img src="docs/images/bollard-dashboard-compact.png" width="240" alt="Compact dashboard with folded Marketing above the expanded Work stream" /> <img src="docs/images/bollard-dashboard-wide.png" width="390" alt="Tablet-width accordion with Work expanded beneath its header" /></p>
 
 *SwiftUI layout previews at phone and tablet widths, rendered on macOS with sample streams.*
 
@@ -14,7 +14,7 @@ Keep one agent’s conversation open on iPhone or iPad. Other agents fold into s
 
 ## Open your real agents
 
-In **Bollard Herdr**, tap the **gear** at the top of the stream sidebar (in the title bar on a narrow screen or with a single stream) and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. A disconnected selection stays pinned until it returns or you choose another agent.
+In **Bollard Herdr**, tap the **gear** in the selected stream’s header and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. A disconnected selection stays pinned until it returns or you choose another agent.
 
 **Green** means ready for your next message. **Amber** means the agent or one of its helpers needs a decision. Tap an amber card or the amber **Conversation** button, find the named agent or helper in **Questions**, then tap **Answer here**. Choose a reply or enter text when the agent offers a text field. The main chat stays underneath. For agents without inline controls, the pane says so and can show terminal context.
 

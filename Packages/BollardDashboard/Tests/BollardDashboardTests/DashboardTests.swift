@@ -64,16 +64,15 @@ import Testing
     }
 }
 
-@MainActor @Test func foldedStreamsAdaptToAvailableWidthAndLeaveRoomForChat() {
-    typealias Deck = BollardStreamDeck<Text, Text, EmptyView>
-    for width: CGFloat in [320, 375, 390, 430, 466, 507, 599] {
-        #expect(Deck.railWidth(width) == nil)
+@MainActor @Test func accordionFitsShortScreensAndScrollsLongRosters() {
+    typealias Accordion = BollardStreamAccordion<String, Text, Text>
+    for height: CGFloat in [180, 466, 678, 820, 951] {
+        #expect(Accordion.conversationHeight(available: height, count: 1, header: 48) == height - 48)
+        let many = Accordion.conversationHeight(available: height, count: 40, header: 48)
+        #expect(many >= height * 0.65 && many <= height - 48)
     }
-    for width: CGFloat in [600, 626, 640, 667, 669, 678, 744, 820, 852, 890, 951, 1024, 1194, 1366] {
-        let rail = Deck.railWidth(width) ?? 0
-        #expect(rail >= 160 && rail <= 248)
-        #expect(width - rail - 1 >= 439)
-    }
+    #expect(Accordion.conversationHeight(available: 678, count: 2, header: 48) == 582)
+    #expect(Accordion.conversationHeight(available: 20, count: 2, header: 48) == 0)
 }
 
 @Test func inspectorReadsComposeStatusWithOptionalMetricsAndOnlyPublishedPorts() throws {

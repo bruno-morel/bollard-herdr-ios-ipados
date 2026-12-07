@@ -2,39 +2,41 @@ import SwiftUI
 
 public struct BollardDashboardView: View {
     @State private var dashboard = Dashboard()
+    @State private var folded = false
     @FocusState private var composer: Stream.ID?
 
     public init() {}
 
     public var body: some View {
-        let other = dashboard.selected == .work ? dashboard.marketing : dashboard.work
-        BollardStreamDeck(hasOthers: true) { sidebar in
-            Button {
-                focus(other.id)
-                if other.question != nil { dashboard.marketing.tool = .questions }
-            } label: {
-                BollardFoldedStream(name: other.branch, detail: other.question ?? other.title, sidebar: sidebar) {
+        BollardStreamAccordion(streams: [Stream.ID.marketing, .work], expanded: folded ? nil : dashboard.selected) { id in
+            let row = id == .work ? dashboard.work : dashboard.marketing
+            let expanded = !folded && dashboard.selected == id
+            HStack(spacing: 0) {
+                BollardStreamHeader(name: row.branch, detail: row.question ?? row.title, expanded: expanded) {
+                    composer = nil
+                    if expanded {
+                        folded = true
+                    } else {
+                        folded = false
+                        focus(id)
+                        if row.question != nil { dashboard.marketing.tool = .questions }
+                    }
+                } status: {
                     if !dashboard.connected {
                         Label("Offline", systemImage: "wifi.slash")
-                    } else if other.question != nil {
+                    } else if row.question != nil {
                         Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(.orange)
                     } else {
                         Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(.green)
                     }
-                }
-            }.buttonStyle(.plain).accessibilityIdentifier("bollard.\(other.id)")
-        } active: { sidebar in
-            GeometryReader { space in
-                streamPane(dashboard.selected == .work ? $dashboard.work : $dashboard.marketing,
-                           wide: space.size.width >= 620, short: space.size.height < 520, gearInTitle: !sidebar)
+                }.accessibilityIdentifier("bollard.\(id)")
+                if dashboard.selected == id { hostGear }
             }
-        } sidebarHeader: {
-            HStack {
-                Text("Streams").font(.subheadline.bold())
-                Spacer()
-                hostGear
-            }.padding(.leading, 12)
-            Divider()
+        } detail: { id in
+            GeometryReader { space in
+                streamPane(id == .work ? $dashboard.work : $dashboard.marketing,
+                           wide: space.size.width >= 620, short: space.size.height < 520)
+            }
         }
     }
 
@@ -43,21 +45,14 @@ public struct BollardDashboardView: View {
         composer = nil
     }
 
-    private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool, gearInTitle: Bool) -> some View {
+    private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool) -> some View {
         let row = stream.wrappedValue
         return VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) {
-                    streamIdentity(row, gearInTitle: gearInTitle)
-                        .fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 0)
-                    tools(stream, labels: wide, wide: wide)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    streamIdentity(row, gearInTitle: gearInTitle)
-                    HStack { Spacer(minLength: 0); tools(stream, labels: false, wide: wide) }
-                }
+                tools(stream, labels: wide, wide: wide)
+                tools(stream, labels: false, wide: wide)
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .buttonStyle(.plain)
             .padding(.horizontal, 8)
             .background(Color.secondary.opacity(0.09))
@@ -151,16 +146,6 @@ public struct BollardDashboardView: View {
             }
         } label: { Image(systemName: "gearshape").frame(width: 44, height: 44) }
         .accessibilityLabel("Hosts and settings").accessibilityIdentifier("bollard.connection")
-    }
-
-    private func streamIdentity(_ row: Stream, gearInTitle: Bool) -> some View {
-        HStack(spacing: 7) {
-            if gearInTitle { hostGear }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: row.branch).font(.subheadline.weight(.semibold))
-                Text(verbatim: "\(row.title) · Demo").font(.caption2).foregroundStyle(.secondary)
-            }
-        }.frame(minHeight: 44)
     }
 
     private func tools(_ stream: Binding<Stream>, labels: Bool, wide: Bool) -> some View {
