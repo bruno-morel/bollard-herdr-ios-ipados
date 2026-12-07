@@ -219,7 +219,7 @@
     },
     {
       "path": "shared/usage/query.js",
-      "sha256": "a53a064e0cc29df6667f59c04c20a4f82261c70cd411d014a323295a15b44574"
+      "sha256": "b0c44969b6565c0da9e26ee82d1bf95e69dc9311c37fc783163fdf42ab86b566"
     },
     {
       "path": "shared/usage/runtime-record.js",
