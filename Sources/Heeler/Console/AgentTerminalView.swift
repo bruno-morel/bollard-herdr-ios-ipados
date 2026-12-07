@@ -1106,6 +1106,7 @@ struct AgentTerminalView: View {
         // switching to whether or not the user is typing.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MainActorContent { inputChrome }
+                .modifier(BollardComposerClearance(keyboardVisible: activeKeyboardPresentation != .hidden))
                 .ridesKeyboard(
                     keyboardInset, layoutInset: composerKeyboardLayout.contentInset,
                     isEnabled: composerRidesKeyboard)

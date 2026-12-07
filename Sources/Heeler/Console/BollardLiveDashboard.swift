@@ -14,6 +14,7 @@ struct BollardLiveDashboard: View {
     @SceneStorage("bollard.focus.v1") private var oldFocus = 0
     @State private var keyboard = TerminalKeyboardHandoff(hardwareKeyboard: .system)
     @State private var inset = TerminalKeyboardInset()
+    @State private var railBand = NavigationBarBand()
     @State private var sheet: DashboardSheet?
     @State private var folded = false
     @State private var tool: StreamTool = .conversation
@@ -48,6 +49,8 @@ struct BollardLiveDashboard: View {
             streams
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .primaryAction) { hostMenu } }
+                .background { NavigationBarTopReader(inWindow: true) { railBand = $0 }.allowsHitTesting(false) }
+                .environment(\.bollardRailBand, railBand)
                 .prioritizesVerticalDetailToolbar()
                 .readsVerticalToolbar()
         }
@@ -220,6 +223,7 @@ private struct BollardLane<Detail: View>: View {
     let state: BollardConversation
     let manageHosts: () -> Void
     @ViewBuilder let detail: () -> Detail
+    @Environment(\.bollardRailInsets) private var railInsets
     @State private var info = false
     @State private var section: StreamInfo = .agent
 
@@ -230,7 +234,7 @@ private struct BollardLane<Detail: View>: View {
                 ViewThatFits(in: .horizontal) {
                     tools(labels: wide)
                     tools(labels: false)
-                }.frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 6)
+                }.frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 6).padding(railInsets)
                 Divider()
                 if let row, let pin {
                     GeometryReader { body in
@@ -243,7 +247,7 @@ private struct BollardLane<Detail: View>: View {
                                     } else {
                                         BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
                                     }
-                                }.id(tool).frame(height: body.size.height * (tool == .questions ? 0.58 : 0.4))
+                                }.padding(info ? EdgeInsets() : railInsets).id(tool).frame(height: body.size.height * (tool == .questions ? 0.58 : 0.4))
                                 Divider()
                             }
                             GeometryReader { remaining in
@@ -251,6 +255,7 @@ private struct BollardLane<Detail: View>: View {
                                 let width = min(250, remaining.size.width * 0.33)
                                 let height = min(184, remaining.size.height * 0.48)
                                 detail()
+                                    .environment(\.bollardRailInsets, info ? EdgeInsets() : railInsets)
                                     .environment(\.insideStreamPane, true)
                                     .environment(\.detailSurfaceEdges, [])
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -278,6 +283,7 @@ private struct BollardLane<Detail: View>: View {
                                     }
                             }
                         }
+                        .padding(info ? railInsets : EdgeInsets())
                     }
                 } else {
                     VStack(spacing: 8) {
@@ -314,5 +320,29 @@ private struct BollardStatusText: View {
         } else {
             Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
         }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var bollardRailBand = NavigationBarBand()
+}
+
+/// The composer can occupy the free width below the side bar. When it rises to
+/// the bar (or the keyboard is open), keep its actions inside the safe column.
+struct BollardComposerClearance: ViewModifier {
+    let keyboardVisible: Bool
+    @Environment(\.bollardRailInsets) private var insets
+    @Environment(\.bollardRailBand) private var band
+    @State private var besideBar = true
+
+    func body(content: Content) -> some View {
+        let hasRail = insets.leading > 0 || insets.trailing > 0
+        let barBottom = band.bottom
+        return content
+            .padding(keyboardVisible || besideBar ? insets : EdgeInsets())
+            .onGeometryChange(for: Bool.self) { bounds in
+                guard hasRail else { return false }
+                return barBottom <= 0 || bounds.frame(in: .global).minY < barBottom
+            } action: { besideBar = $0 }
     }
 }

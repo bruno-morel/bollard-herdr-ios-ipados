@@ -410,6 +410,7 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
             guard let self, let row = rowsByID[id] else { return }
             PerfTrace.count("chat.cell.configure")
             cellBuilds += 1
+            cell.railClearance = railClearance
             cell.rowID = id
             let isExpanded = expanded.contains(id)
             let files = expandedFiles[id] ?? []
@@ -986,6 +987,18 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
         guard jumpControlClearance != height else { return }
         jumpControlClearance = height
         reserveJumpControlRoom()
+    }
+
+    private var railClearance = ChatRailClearance()
+
+    func setRailClearance(_ clearance: ChatRailClearance) {
+        guard clearance != railClearance else { return }
+        railClearance = clearance
+        for case let cell as ChatHostingCell in collectionView.visibleCells {
+            cell.railClearance = clearance
+            cell.setNeedsLayout()
+        }
+        layout.invalidateLayout()
     }
 
     /// Keeps `width` at the trailing edge clear of rows, for chrome that
@@ -2191,18 +2204,26 @@ final class ChatCollectionView: UICollectionView {
     }
 }
 
+struct ChatRailClearance: Equatable {
+    var left: CGFloat = 0
+    var right: CGFloat = 0
+
+    func sideInsets(_ safe: UIEdgeInsets) -> UIEdgeInsets {
+        return UIEdgeInsets(top: 0, left: max(0, safe.left - left),
+                            bottom: 0, right: max(0, safe.right - right))
+    }
+}
+
 /// Measures its hosted row at the width the layout gives it.
 final class ChatHostingCell: UICollectionViewCell {
+    var railClearance = ChatRailClearance()
     /// The row the cell was last configured with.
     var rowID: ChatRowID?
 
-    /// A hosted row pads itself by the safe area it overlaps, which for a
-    /// row scrolling under the status bar or home indicator changes with
-    /// every position, and so would its measured height. Rows only keep the
-    /// sides, which are the same for all of them.
+    /// Keep the reading width stable as rows scroll behind the native side toolbar.
+    /// The other screen edge retains its safe margin.
     override var safeAreaInsets: UIEdgeInsets {
-        let insets = super.safeAreaInsets
-        return UIEdgeInsets(top: 0, left: insets.left, bottom: 0, right: insets.right)
+        railClearance.sideInsets(super.safeAreaInsets)
     }
 
     override func preferredLayoutAttributesFitting(

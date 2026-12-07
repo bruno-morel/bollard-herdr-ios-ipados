@@ -551,6 +551,7 @@ struct AgentChatSurfaceView: View {
                         ChatBottomFade(color: themeColors.background)
                             .ignoresSafeArea(.container, edges: .horizontal)
                     }
+                    .modifier(BollardComposerClearance(keyboardVisible: composerKeyboardPresentation != .hidden))
                     .keyboardLiftPadding(
                         keyboardInset, restingInset: composerKeyboardLayout.contentInset,
                         isEnabled: composerKeyboardPresentation != .tools)

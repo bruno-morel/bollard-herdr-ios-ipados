@@ -566,6 +566,7 @@ struct NavigationBarBand: Equatable {
 }
 
 struct NavigationBarTopReader: UIViewRepresentable {
+    var inWindow = false
     let onChange: @MainActor (NavigationBarBand) -> Void
 
     func makeUIView(context: Context) -> ReaderView {
@@ -573,12 +574,14 @@ struct NavigationBarTopReader: UIViewRepresentable {
     }
 
     func updateUIView(_ view: ReaderView, context: Context) {
+        view.inWindow = inWindow
         view.onChange = onChange
         view.report()
     }
 
     final class ReaderView: UIView {
         var onChange: @MainActor (NavigationBarBand) -> Void
+        var inWindow = false
         private var reported: NavigationBarBand?
 
         init(onChange: @escaping @MainActor (NavigationBarBand) -> Void) {
@@ -608,7 +611,7 @@ struct NavigationBarTopReader: UIViewRepresentable {
                 return
             }
             let bar = navigation.navigationBar
-            let frame = bar.convert(bar.bounds, to: navigation.view)
+            let frame = bar.convert(bar.bounds, to: inWindow ? window : navigation.view)
             let band = NavigationBarBand(top: frame.minY, bottom: frame.maxY)
             guard band != reported else { return }
             reported = band

@@ -62,14 +62,15 @@ public struct BollardDashboardView: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .buttonStyle(.plain)
             .padding(.horizontal, 8)
+            .modifier(StreamRailPadding())
             .background(Color.secondary.opacity(0.09))
 
             Divider()
             if row.tool != .conversation {
-                toolShelf(stream, short: short)
+                toolShelf(stream, short: short).modifier(StreamRailPadding())
             }
             if !wide && row.infoVisible(wide: wide) {
-                inspector(stream).frame(height: short ? 90 : 148)
+                inspector(stream).frame(height: short ? 90 : 148).modifier(StreamRailPadding())
             }
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -105,7 +106,7 @@ public struct BollardDashboardView: View {
                         .buttonStyle(.plain)
                     }
                     if row.tool != .questions || row.question == nil {
-                        composerRow(stream)
+                        composerRow(stream).modifier(StreamRailPadding(enabled: composer == row.id))
                     }
                 }
                 if wide && row.infoVisible(wide: wide) {
@@ -115,6 +116,7 @@ public struct BollardDashboardView: View {
                         .background(Color.mint.opacity(0.08))
                 }
             }
+            .modifier(StreamRailPadding(enabled: wide && row.infoVisible(wide: wide)))
         }
         .background(.background)
         .clipShape(RoundedRectangle(cornerRadius: 5))

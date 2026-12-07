@@ -14,7 +14,7 @@ Keep one agent’s conversation open on iPhone or iPad. Other agents fold into s
 
 ## Open your real agents
 
-In **Bollard Herdr**, tap the **gear** in the system toolbar and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. On iPhone Duo, the toolbar moves between the side and the top as the device changes pose. The chat/terminal switch and the conversation actions, including available ports, use the same bar. A disconnected selection stays pinned until it returns or you choose another agent.
+In **Bollard Herdr**, tap the **gear** in the system toolbar and choose **Manage hosts** to add or reconnect JumpBox. The title shows the selected stream, its role and its host. On iPhone Duo, the toolbar moves between the side and the top as the device changes pose. The chat/terminal switch and the conversation actions, including available ports, use the same bar. When the bar is on the side, the expanded conversation scrolls behind it and the message field uses the width below its buttons. A disconnected selection stays pinned until it returns or you choose another agent.
 
 **Green** means ready for your next message. **Amber** means the agent or one of its helpers needs a decision. Tap an amber card or the amber **Conversation** button, find the named agent or helper in **Questions**, then tap **Answer here**. Choose a reply or enter text when the agent offers a text field. The main chat stays underneath. For agents without inline controls, the pane says so and can show terminal context.
 

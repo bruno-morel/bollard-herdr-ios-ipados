@@ -22,6 +22,18 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     }
 
     public var body: some View {
+        #if os(iOS) && compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+            accordion.modifier(StreamRailLayout())
+        } else {
+            accordion
+        }
+        #else
+        accordion
+        #endif
+    }
+
+    private var accordion: some View {
         GeometryReader { space in
             let height = space.size.height
             let conversation = Self.conversationHeight(available: height, count: streams.count, header: headerHeight)
@@ -33,6 +45,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
                                 GeometryReader { bounds in
                                     header(id)
                                         .padding(headerMargins(in: bounds))
+                                        .modifier(StreamRailPadding())
                                         .frame(maxHeight: .infinity)
                                 }
                                 .frame(height: headerHeight)
@@ -62,6 +75,38 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
         return EdgeInsets()
     }
 }
+
+struct StreamRailPadding: ViewModifier {
+    @Environment(\.bollardRailInsets) private var insets
+    var enabled = true
+
+    func body(content: Content) -> some View {
+        content.padding(enabled ? insets : EdgeInsets())
+    }
+}
+
+public extension EnvironmentValues {
+    /// Space reclaimed from the native side toolbar by the expanded conversation.
+    @Entry var bollardRailInsets = EdgeInsets()
+}
+
+#if os(iOS) && compiler(>=6.4)
+@available(iOS 27.1, *)
+private struct StreamRailLayout: ViewModifier {
+    @Environment(\.toolbarVerticalEdge) private var edge
+
+    func body(content: Content) -> some View {
+        GeometryReader { safe in
+            let edges: Edge.Set = edge == .leading ? .leading : edge == .trailing ? .trailing : []
+            content
+                .environment(\.bollardRailInsets, EdgeInsets(
+                    top: 0, leading: edge == .leading ? safe.safeAreaInsets.leading : 0,
+                    bottom: 0, trailing: edge == .trailing ? safe.safeAreaInsets.trailing : 0))
+                .ignoresSafeArea(.container, edges: edges)
+        }
+    }
+}
+#endif
 
 public struct BollardStreamHeader<Status: View>: View {
     let name: String

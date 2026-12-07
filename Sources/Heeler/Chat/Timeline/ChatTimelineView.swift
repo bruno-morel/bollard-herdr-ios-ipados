@@ -1,8 +1,12 @@
+import BollardDashboard
 import SwiftUI
 import UIKit
 
 /// SwiftUI's handle on `ChatTimelineController`.
 struct ChatTimelineView: UIViewControllerRepresentable {
+    @Environment(\.bollardRailInsets) var railInsets
+    @Environment(\.layoutDirection) var direction
+
     let state: ChatTimelineState
     var timelineModel: ChatTimelineModel? = nil
     /// Incremented by Jump to Latest (long-press `↓`).
@@ -43,6 +47,11 @@ struct ChatTimelineView: UIViewControllerRepresentable {
     var hidesFromAccessibility = false
     let actions: ChatTimelineActions
 
+    private var railClearance: ChatRailClearance {
+        ChatRailClearance(left: direction == .leftToRight ? railInsets.leading : railInsets.trailing,
+                          right: direction == .leftToRight ? railInsets.trailing : railInsets.leading)
+    }
+
     func makeCoordinator() -> Coordinator {
         Coordinator(
             jumpRequest: jumpRequest, previousMessageRequest: previousMessageRequest,
@@ -59,6 +68,7 @@ struct ChatTimelineView: UIViewControllerRepresentable {
         controller.setCollapseControlClearance(collapseControlClearance)
         controller.setJumpControlClearance(jumpControlClearance)
         controller.setTrailingReserve(trailingReserve)
+        controller.setRailClearance(railClearance)
         controller.view.accessibilityElementsHidden = hidesFromAccessibility
         controller.apply(state)
         controller.setHoldingTopJump(isHoldingTopJump)
@@ -74,6 +84,7 @@ struct ChatTimelineView: UIViewControllerRepresentable {
         controller.setCollapseControlClearance(collapseControlClearance)
         controller.setJumpControlClearance(jumpControlClearance)
         controller.setTrailingReserve(trailingReserve)
+        controller.setRailClearance(railClearance)
         controller.view.accessibilityElementsHidden = hidesFromAccessibility
         controller.apply(state)
         controller.refreshPreviousMessageAvailability()
