@@ -33,3 +33,32 @@ import Testing
     #expect(board.marketing.question != nil)
     #expect(board.marketing.messages.count == 1)
 }
+
+@Test func requestsFollowOnlyLiveDescendantsOfTheSelectedConversation() {
+    typealias Member = BollardConversation.Member
+    let studio = Member(id: "studio", parent: nil, name: "Studio", status: "done")
+    let work = Member(id: "box/work", parent: nil, name: "Work", status: "idle")
+    let helper = Member(id: "box/helper", parent: "work", name: "Review", status: "blocked",
+                        kind: "permission", message: "Allow this command?")
+    let nested = Member(id: "box/nested", parent: "box/helper", name: "Tests", status: "blocked",
+                        kind: "question", title: "Which device?", message: "iPhone or iPad?")
+    let members = [nested, helper, studio, work]
+    let pending = BollardConversation(lead: "box/work", members: members)
+    #expect(pending.tone == .attention)
+    #expect(pending.requests == [helper, nested])
+    #expect(BollardConversation(lead: "studio", members: members).tone == .ready)
+    #expect(BollardConversation(lead: "box/work", members: [work, nested]).requests.isEmpty)
+    #expect(BollardConversation(lead: "box/work", members: []).tone == .neutral)
+}
+
+@Test func aFinishedTurnClearsAnAlertAndWorkingDoesNotAskForInput() {
+    for (state, tone): (String, BollardConversation.Tone) in [
+        ("blocked", .attention), ("idle", .ready), ("done", .ready),
+        ("working", .neutral), ("unknown", .neutral), ("error", .failure),
+    ] {
+        let agent = BollardConversation.Member(id: "lead", parent: nil, name: "Lead", status: state)
+        let value = BollardConversation(lead: agent.id, members: [agent])
+        #expect(value.tone == tone)
+        #expect(value.requests.isEmpty == (state != "blocked"))
+    }
+}

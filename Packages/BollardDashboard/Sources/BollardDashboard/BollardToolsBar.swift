@@ -2,14 +2,16 @@ import SwiftUI
 
 public struct BollardToolsBar: View {
     let tool: StreamTool
+    let tone: BollardConversation.Tone
     let showsInfo: Bool
     let labels: Bool
     let identity: String
     let select: (StreamTool) -> Void
     let toggleInfo: () -> Void
 
-    public init(tool: StreamTool, showsInfo: Bool, labels: Bool, identity: String,
+    public init(tool: StreamTool, showsInfo: Bool, labels: Bool, identity: String, tone: BollardConversation.Tone = .neutral,
                 select: @escaping (StreamTool) -> Void, toggleInfo: @escaping () -> Void) {
+        self.tone = tone
         self.tool = tool
         self.showsInfo = showsInfo
         self.labels = labels
@@ -20,7 +22,15 @@ public struct BollardToolsBar: View {
 
     public var body: some View {
         HStack(spacing: 3) {
-            toolMenu([.conversation, .questions], labels)
+            Menu {
+                Button("Conversation") { select(.conversation) }
+                Button("Questions") { select(.questions) }
+            } label: {
+                BollardConversationButtonLabel(tone: tone, labels: labels, active: [.conversation, .questions].contains(tool))
+            } primaryAction: {
+                select(tone == .attention ? .questions : .conversation)
+            }
+            .accessibilityIdentifier("bollard.\(identity).conversation")
             Button { select(.docker) } label: {
                 chip(.docker, labels: labels, active: tool == .docker)
             }
@@ -68,4 +78,52 @@ public struct BollardToolsBar: View {
         .contentShape(Rectangle())
     }
 
+}
+
+public struct BollardConversationButtonLabel: View {
+    let tone: BollardConversation.Tone
+    let labels: Bool
+    let active: Bool
+
+    public init(tone: BollardConversation.Tone, labels: Bool, active: Bool) {
+        self.tone = tone
+        self.labels = labels
+        self.active = active
+    }
+
+    public var body: some View {
+        let color: Color = switch tone {
+        case .ready: .green
+        case .attention: .orange
+        case .failure: .red
+        case .neutral: .secondary
+        }
+        let icon = switch tone {
+        case .ready: "checkmark.bubble"
+        case .attention: "exclamationmark.bubble.fill"
+        case .failure: "exclamationmark.triangle"
+        case .neutral: "bubble.left"
+        }
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+            if labels { Text("Conversation") }
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 7).frame(minWidth: 36, minHeight: 28)
+        .background(color.opacity(tone == .neutral && !active ? 0.08 : 0.23), in: RoundedRectangle(cornerRadius: 5))
+        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Conversation")
+        .accessibilityValue(value)
+    }
+
+    private var value: Text {
+        switch tone {
+        case .ready: Text("Ready")
+        case .attention: Text("Needs you")
+        case .failure: Text("Error")
+        case .neutral: Text("")
+        }
+    }
 }

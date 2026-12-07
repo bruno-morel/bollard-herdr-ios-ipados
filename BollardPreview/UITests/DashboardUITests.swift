@@ -1,6 +1,15 @@
 import XCTest
 
 final class DashboardUITests: XCTestCase {
+    @MainActor func testAmberConversationOpensItsRequestWithOneTap() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["bollard.marketing.conversation"].tap()
+        XCTAssertTrue(app.buttons["bollard.marketing.closeTool"].exists)
+        XCTAssertTrue(app.staticTexts["Should the launch note lead with the new feature or the customer story?"].exists)
+        XCTAssertTrue(app.buttons["bollard.work"].exists)
+    }
+
     @MainActor func testDockerOpensAboveItsOwnConversation() {
         let app = XCUIApplication()
         app.launch()

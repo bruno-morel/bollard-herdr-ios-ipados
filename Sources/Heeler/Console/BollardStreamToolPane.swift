@@ -27,7 +27,6 @@ struct BollardStreamToolPane: View {
         let path: String?
         let revision: Int
         let connection: UInt64?
-        let status: String?
     }
 
     var body: some View {
@@ -59,8 +58,7 @@ struct BollardStreamToolPane: View {
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }.font(.caption).padding(6).background(Color.purple.opacity(0.06))
-        .task(id: ReadKey(path: path, revision: revision, connection: console.hostConnectionGenerations[row.hostID],
-                          status: tool == .questions ? row.agent.status.rawValue : nil)) {
+        .task(id: ReadKey(path: path, revision: revision, connection: console.hostConnectionGenerations[row.hostID])) {
             content = .loading
             do {
                 let result = try await read()
@@ -73,13 +71,6 @@ struct BollardStreamToolPane: View {
     }
 
     private func read() async throws -> Content {
-        if tool == .questions {
-            guard row.agent.status == .blocked else { return .text(String(localized: "No pending question reported.")) }
-            let report = console.coreProjection(on: row.hostID)?.terminalRecord(at: row.id.paneID)?.status
-            if let message = report?.message, !message.isEmpty { return .text(message) }
-            let screen = try await console.readAgentScreen(row.id.paneID, on: row.hostID, keepingTo: console.corePin(on: row.hostID))
-            return .text(screen.rows.map(\.trimmedText).filter { !$0.isEmpty }.suffix(25).joined(separator: "\n"))
-        }
         guard let checkout = pin.checkout, checkout.hasPrefix("/") else {
             return .failure(String(localized: "This agent hasn’t reported a checkout."))
         }
@@ -124,5 +115,83 @@ struct BollardStreamToolPane: View {
             return .text(logs.logs.isEmpty ? String(localized: "No recent logs (\(logs.state)).") : logs.logs)
         }
         return .text(String(decoding: result.stdout, as: UTF8.self))
+    }
+}
+
+/// Status changes update this shelf through the same inventory as the Conversation button.
+struct BollardRequestsView: View {
+    let requests: [BollardConversation.Member]
+    let lead: ConsoleAgent.ID
+    let console: ConsoleStore
+    let close: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("Questions").font(.caption.bold())
+                Spacer()
+                Button(action: close) { Image(systemName: "xmark") }
+                    .accessibilityLabel("Close questions")
+                    .frame(minWidth: 44, minHeight: 32)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if requests.isEmpty {
+                        Text(console.isHostReadyForInput(lead.hostID) && !console.hostsAwaitingSnapshot.contains(lead.hostID)
+                             ? "No pending question reported." : "Waiting for connection")
+                    }
+                    ForEach(requests) { request in
+                        BollardRequestDetail(request: request, lead: lead, console: console)
+                            .id(request)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.font(.callout).padding(6)
+    }
+}
+
+private struct BollardRequestDetail: View {
+    let request: BollardConversation.Member
+    let lead: ConsoleAgent.ID
+    let console: ConsoleStore
+    @State private var showScreen = false
+    @State private var screen: String?
+
+    private var kind: String {
+        switch request.kind {
+        case "permission": String(localized: "Permission needed")
+        case "auth": String(localized: "Sign-in needed")
+        case "question": String(localized: "Question")
+        default: String(localized: "Input needed")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(request.id == lead.paneID ? "Agent · \(request.name)" : "Helper · \(request.name)")
+                .font(.caption.bold())
+            Text(verbatim: kind).font(.caption)
+            if !request.title.isEmpty && request.title != request.message { Text(verbatim: request.title) }
+            if !request.message.isEmpty { Text(verbatim: request.message) }
+            if request.message.isEmpty || showScreen {
+                if let screen { Text(verbatim: screen).font(.caption.monospaced()) }
+                else { ProgressView() }
+            } else {
+                Button("Show terminal context") { showScreen = true }.foregroundStyle(.tint)
+            }
+        }
+        .textSelection(.enabled)
+        .task(id: showScreen) {
+            guard request.message.isEmpty || showScreen else { return }
+            do {
+                let result = try await console.readAgentScreen(request.id, on: lead.hostID,
+                                                              keepingTo: console.corePin(on: lead.hostID))
+                try Task.checkCancellation()
+                let text = result.rows.map(\.trimmedText).filter { !$0.isEmpty }.joined(separator: "\n")
+                screen = text.isEmpty ? String(localized: "The agent hasn’t provided more detail yet.") : text
+            } catch {
+                if !Task.isCancelled { screen = error.localizedDescription }
+            }
+        }
     }
 }

@@ -20,6 +20,8 @@ struct ConsoleTerminal: Identifiable, Equatable, Sendable {
     let snapshotAgentKind: String?
     /// A core Terminal between losing its program and its new shell.
     var isRestarting = false
+    var parentPaneID: String?
+    var pendingReport: HerdrCoreTerminalStatus?
     /// A core Terminal's grid. Herdr TUI Hosts do not report one.
     var gridColumns: Int?
     var gridRows: Int?

@@ -705,6 +705,8 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
         let agents = builder.agentRows(liveChange: { _ in nil })
         var rows = builder.terminalRows(agents: agents, liveChange: { _ in nil })
         for record in records where rows[record.address] != nil {
+            rows[record.address]?.parentPaneID = record.parent
+            rows[record.address]?.pendingReport = agents[record.address]?.agent.status == .blocked ? record.status : nil
             rows[record.address]?.isRestarting = record.isRestarting
             rows[record.address]?.gridColumns = record.columns
             rows[record.address]?.gridRows = record.rows

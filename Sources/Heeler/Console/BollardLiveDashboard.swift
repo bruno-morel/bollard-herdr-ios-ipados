@@ -171,7 +171,27 @@ private struct BollardLane<Detail: View>: View {
     @State private var tool: StreamTool = .conversation
     @State private var info = false
 
+    private var conversation: BollardConversation {
+        guard let row, console.isHostReadyForInput(row.hostID),
+              !console.hostsAwaitingSnapshot.contains(row.hostID) else {
+            return BollardConversation(lead: nil, members: [])
+        }
+        let agents = Dictionary(uniqueKeysWithValues: console.agents.lazy.filter {
+            $0.hostID == row.hostID && !self.console.isSavedChat($0.id)
+        }.map { ($0.id.paneID, $0) })
+        let members = console.terminals.filter { $0.hostID == row.hostID && !$0.isRestarting }.map { terminal in
+            let agent = agents[terminal.paneID]
+            let report = terminal.pendingReport
+            return BollardConversation.Member(id: terminal.paneID, parent: terminal.parentPaneID,
+                name: terminal.paneLabel ?? agent?.agent.displayName ?? terminal.displayTitle,
+                status: agent?.agent.status.rawValue ?? "unknown",
+                kind: report?.kind, title: report?.title ?? "", message: report?.message ?? "")
+        }
+        return BollardConversation(lead: row.id.paneID, members: members)
+    }
+
     var body: some View {
+        let state = conversation
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 Menu {
@@ -193,10 +213,18 @@ private struct BollardLane<Detail: View>: View {
                 }
                 Spacer(minLength: 0)
                 if compact {
-                    Button("Open", action: activate)
+                    Button {
+                        if state.tone == .attention { tool = .questions }
+                        activate()
+                    } label: {
+                        BollardConversationButtonLabel(tone: state.tone, labels: wide, active: false)
+                    }
                 } else {
                     BollardToolsBar(tool: tool, showsInfo: info, labels: wide, identity: "\(index)",
-                                    select: { tool = $0 }, toggleInfo: { info.toggle() })
+                                    tone: state.tone, select: {
+                                        tool = $0
+                                        if $0 == .conversation { activate() }
+                                    }, toggleInfo: { info.toggle() })
                 }
             }.padding(.horizontal, 6).frame(minHeight: 44)
             if !compact {
@@ -205,19 +233,28 @@ private struct BollardLane<Detail: View>: View {
                     GeometryReader { frame in
                         VStack(spacing: 0) {
                             if tool != .conversation {
-                                BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
-                                    .id(tool).id(pin).frame(height: max(52, frame.size.height * 0.4))
+                                Group {
+                                    if tool == .questions {
+                                        BollardRequestsView(requests: state.requests, lead: row.id,
+                                                            console: console, close: { tool = .conversation })
+                                    } else {
+                                        BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
+                                    }
+                                }.id(tool).id(pin).frame(height: max(52, frame.size.height * 0.4))
                                 Divider()
                             }
-                            if info && !wide { inspector(row) }
+                            if info && !wide { inspector(row, tone: state.tone) }
                             HStack(spacing: 0) {
                                 if focused { detail() } else {
-                                    Button(action: activate) {
-                                        BollardConversationPreview(row: row, console: console)
+                                    Button {
+                                        if state.tone == .attention { tool = .questions }
+                                        activate()
+                                    } label: {
+                                        BollardConversationPreview(row: row, console: console, tone: state.tone)
                                             .id(pin).contentShape(Rectangle())
-                                    }.accessibilityHint("Open this conversation")
+                                    }.accessibilityHint(state.tone == .attention ? "Show pending requests" : "Open this conversation")
                                 }
-                                if info && wide { inspector(row).frame(width: frame.size.width * 0.24) }
+                                if info && wide { inspector(row, tone: state.tone).frame(width: frame.size.width * 0.24) }
                             }.frame(maxHeight: .infinity)
                         }
                     }
@@ -231,28 +268,29 @@ private struct BollardLane<Detail: View>: View {
         }.background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func inspector(_ row: ConsoleAgent) -> some View {
+    private func inspector(_ row: ConsoleAgent, tone: BollardConversation.Tone) -> some View {
         ViewThatFits {
-            HStack { inspectorLabels(row) }
-            VStack(alignment: .leading) { inspectorLabels(row) }
+            HStack { inspectorLabels(row, tone: tone) }
+            VStack(alignment: .leading) { inspectorLabels(row, tone: tone) }
         }.font(.caption).padding(6)
     }
 
-    @ViewBuilder private func inspectorLabels(_ row: ConsoleAgent) -> some View {
+    @ViewBuilder private func inspectorLabels(_ row: ConsoleAgent, tone: BollardConversation.Tone) -> some View {
         Text(row.hostName)
         Text(row.agent.displayName)
-        Text(row.agent.status.displayTitle ?? row.agent.status.rawValue).foregroundStyle(Color(uiColor: row.agent.status.inkUIColor))
+        BollardStatusText(tone: tone, status: row.agent.status)
     }
 }
 
 private struct BollardConversationPreview: View {
     let row: ConsoleAgent
     let console: ConsoleStore
+    let tone: BollardConversation.Tone
     @State private var text = ""
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
-                Text(row.agent.status.displayTitle ?? row.agent.status.rawValue).foregroundStyle(Color(uiColor: row.agent.status.inkUIColor))
+                BollardStatusText(tone: tone, status: row.agent.status)
                 Spacer()
                 Label("Open chat", systemImage: "bubble.left")
             }.font(.caption)
@@ -268,6 +306,21 @@ private struct BollardConversationPreview: View {
             } catch {
                 if !Task.isCancelled { text = error.localizedDescription }
             }
+        }
+    }
+}
+
+private struct BollardStatusText: View {
+    let tone: BollardConversation.Tone
+    let status: AgentStatus
+
+    var body: some View {
+        switch tone {
+        case .attention: Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
+        case .ready: Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.greenInk))
+        case .failure: Text("Error").foregroundStyle(.red)
+        case .neutral:
+            Text(status == .working ? "Working" : "Status unavailable").foregroundStyle(.secondary)
         }
     }
 }

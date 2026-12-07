@@ -172,7 +172,8 @@ public struct BollardDashboardView: View {
 
     private func tools(_ stream: Binding<Stream>, labels: Bool, wide: Bool) -> some View {
         BollardToolsBar(tool: stream.wrappedValue.tool, showsInfo: stream.wrappedValue.infoVisible(wide: wide),
-                        labels: labels, identity: String(describing: stream.wrappedValue.id)) { tool in
+                        labels: labels, identity: String(describing: stream.wrappedValue.id),
+                        tone: dashboard.connected ? (stream.wrappedValue.question == nil ? .ready : .attention) : .neutral) { tool in
             stream.wrappedValue.tool = tool
             if tool == .questions { focus(stream.wrappedValue.id) }
         } toggleInfo: {
