@@ -309,6 +309,7 @@ struct AgentTerminalView: View {
     @State private var mountedWindow = WindowReference()
     @Environment(\.detailTopChromeInset) private var topChromeInset
     @Environment(\.detailBarRow) private var barRow
+    @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.detailSurfaceEdges) private var surfaceEdges
     /// The window's own controls over this screen's top-leading corner, on
     /// a windowed iPad; see `onWindowControlsHeightChange`.
@@ -1208,7 +1209,7 @@ struct AgentTerminalView: View {
                 .surfaceBackground(for: themeAppearance)
                 .ignoresSafeArea(.all, edges: surfaceEdges)
         }
-        .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(.container, edges: insideStreamPane ? [] : .top)
         .toolbarColorScheme(
             terminal.themes.selection(for: themeAppearance)
                 .chromeColorScheme(for: themeAppearance),
@@ -1234,7 +1235,7 @@ struct AgentTerminalView: View {
         .prioritizesVerticalDetailToolbar()
     }
 
-    private var headerSharesBar: Bool { AgentDetailHeader.levelsWithBar(barRow) }
+    private var headerSharesBar: Bool { insideStreamPane || AgentDetailHeader.levelsWithBar(barRow) }
 
     private var headerControlPlacement: AgentDetailHeaderControlPlacement {
         AgentDetailHeaderControlPlacement(
@@ -1242,7 +1243,7 @@ struct AgentTerminalView: View {
     }
 
     private var terminalTopInset: CGFloat {
-        max(statusBarInset, topChromeInset, windowControlsHeight)
+        insideStreamPane ? 0 : max(statusBarInset, topChromeInset, windowControlsHeight)
     }
 
     private var backHeaderTop: CGFloat {

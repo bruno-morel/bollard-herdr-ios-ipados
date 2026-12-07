@@ -23,18 +23,21 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
 
     public var body: some View {
         GeometryReader { space in
-            let inset = cornerClearance(space)
-            let height = space.size.height - inset.top - inset.bottom
+            let height = space.size.height
             let conversation = Self.conversationHeight(available: height, count: streams.count, header: headerHeight)
             ScrollViewReader { scroll in
                 ScrollView(.vertical) {
                     VStack(spacing: 0) {
                         ForEach(streams, id: \.self) { id in
                             VStack(spacing: 0) {
-                                header(id)
-                                    .frame(height: headerHeight)
-                                    .background(.bar)
-                                    .overlay(alignment: .bottom) { Divider() }
+                                GeometryReader { bounds in
+                                    header(id)
+                                        .padding(headerMargins(in: bounds))
+                                        .frame(maxHeight: .infinity)
+                                }
+                                .frame(height: headerHeight)
+                                .background(.bar)
+                                .overlay(alignment: .bottom) { Divider() }
                                 if id == expanded {
                                     detail(id).frame(height: conversation).clipped()
                                 }
@@ -48,13 +51,13 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
                         scroll.scrollTo(id, anchor: .top)
                     }
                 }
-            }.padding(inset)
+            }
         }
     }
 
-    private func cornerClearance(_ space: GeometryProxy) -> EdgeInsets {
+    private func headerMargins(in bounds: GeometryProxy) -> EdgeInsets {
         if #available(iOS 26, macOS 26, *) {
-            return EdgeInsets().inset(by: space.containerCornerInsets, edges: .vertical)
+            return EdgeInsets().inset(by: bounds.containerCornerInsets, edges: .horizontal)
         }
         return EdgeInsets()
     }

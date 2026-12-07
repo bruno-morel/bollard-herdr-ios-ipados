@@ -131,6 +131,7 @@ struct AgentChatSurfaceView: View {
     @Environment(\.usesVerticalToolbar) private var usesVerticalToolbar
     @Environment(\.detailTopChromeInset) private var topChromeInset
     @Environment(\.detailBarRow) private var barRow
+    @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.detailSurfaceEdges) private var surfaceEdges
     @Environment(WhatsNewStore.self) private var whatsNew: WhatsNewStore?
 
@@ -637,7 +638,7 @@ struct AgentChatSurfaceView: View {
             themeColors.background
                 .ignoresSafeArea(.all, edges: surfaceEdges)
         }
-        .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(.container, edges: insideStreamPane ? [] : .top)
         .navigationBarBackButtonHidden(true)
         .interactivePopGestureEnabled(showsBackButton)
         .navigationTitle("")
@@ -770,7 +771,8 @@ struct AgentChatSurfaceView: View {
     /// The back header's band over the conversation's top edge. Level with
     /// the bar, the header can sit wholly above that edge.
     private var headerObstruction: CGFloat {
-        max(0, backHeaderTop + AgentDetailHeader.controlSize + 4 - topInset)
+        if insideStreamPane && !isBackHeaderExpanded && headerStatusTitle == nil { return 0 }
+        return max(0, backHeaderTop + AgentDetailHeader.controlSize + 4 - topInset)
     }
 
     @ViewBuilder
@@ -3095,7 +3097,7 @@ struct AgentChatSurfaceView: View {
     }
 
     private var topInset: CGFloat {
-        max(statusBarInset, topChromeInset, windowControlsHeight)
+        insideStreamPane ? 0 : max(statusBarInset, topChromeInset, windowControlsHeight)
     }
 
     /// At the same height as the terminal's, so swapping surfaces leaves
@@ -3104,7 +3106,7 @@ struct AgentChatSurfaceView: View {
         AgentDetailHeader.top(outputTop: topInset, barRow: barRow)
     }
 
-    private var headerSharesBar: Bool { AgentDetailHeader.levelsWithBar(barRow) }
+    private var headerSharesBar: Bool { insideStreamPane || AgentDetailHeader.levelsWithBar(barRow) }
 
     private var headerControlPlacement: AgentDetailHeaderControlPlacement {
         AgentDetailHeaderControlPlacement(

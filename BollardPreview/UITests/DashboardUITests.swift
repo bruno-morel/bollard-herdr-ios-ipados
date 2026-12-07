@@ -14,6 +14,11 @@ final class DashboardUITests: XCTestCase {
         XCTAssertLessThan(composer.frame.midY, work.frame.minY)
         marketing.tap()
         XCTAssertFalse(composer.exists)
+        let settings = app.buttons["bollard.connection"]
+        XCTAssertTrue(settings.isHittable)
+        settings.tap()
+        XCTAssertTrue(app.buttons["Simulate disconnect"].isHittable)
+        app.buttons["Simulate disconnect"].tap()
         XCTAssertTrue(work.isHittable)
         work.tap()
         XCTAssertTrue(composer.exists)

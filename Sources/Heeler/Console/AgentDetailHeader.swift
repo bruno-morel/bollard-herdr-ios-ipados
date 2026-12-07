@@ -839,6 +839,9 @@ extension EnvironmentValues {
     /// landscape. A detail's Back, surface switch and More controls then move
     /// from its floating header into the bar.
     @Entry var usesVerticalToolbar = false
+
+    /// A bounded conversation in the dashboard sits below the window's navigation.
+    @Entry var insideStreamPane = false
 }
 
 #if compiler(>=6.4)

@@ -44,6 +44,16 @@ struct BollardLiveDashboard: View {
     }
 
     var body: some View {
+        NavigationStack {
+            streams
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .primaryAction) { hostMenu } }
+                .prioritizesVerticalDetailToolbar()
+                .readsVerticalToolbar()
+        }
+    }
+
+    private var streams: some View {
         let choices = candidates()
         let selected = selectedPin
         let live = selected.flatMap { pin in choices.first(where: pin.matches) }
@@ -57,10 +67,9 @@ struct BollardLiveDashboard: View {
             return (a.created ?? 0) < (b.created ?? 0)
         }
         let expanded = folded ? nil : focused
-        Group {
+        return Group {
             if pins.isEmpty {
                 VStack {
-                    HStack { Spacer(); hostMenu }
                     Spacer()
                     Text("No connected agents")
                     Button("Manage hosts", action: openHosts).foregroundStyle(.tint)
@@ -74,54 +83,50 @@ struct BollardLiveDashboard: View {
                         [request.name, request.title.isEmpty ? request.message : request.title]
                             .filter { !$0.isEmpty }.joined(separator: " · ")
                     } ?? [pin.role, row?.hostName].compactMap { $0 }.joined(separator: " · ")
-                    HStack(spacing: 0) {
-                        BollardStreamHeader(name: pin.name, detail: hint, expanded: expanded == pin) {
-                            if expanded == pin {
-                                folded = true
-                            } else {
-                                select(pin)
-                                folded = false
-                                tool = state?.tone == .attention ? .questions : .conversation
-                            }
-                        } status: {
-                            if let row, let state {
-                                BollardStatusText(tone: state.tone, status: row.agent.status,
-                                                  connected: app.console.isHostReadyForInput(row.hostID))
-                            } else {
-                                Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
-                            }
-                        }.accessibilityIdentifier("bollard.stream.\(pin.pane)")
-                        if pin == (focused ?? pins.first) { hostMenu }
-                    }
+                    BollardStreamHeader(name: pin.name, detail: hint, expanded: expanded == pin) {
+                        if expanded == pin {
+                            folded = true
+                        } else {
+                            select(pin)
+                            folded = false
+                            tool = state?.tone == .attention ? .questions : .conversation
+                        }
+                    } status: {
+                        if let row, let state {
+                            BollardStatusText(tone: state.tone, status: row.agent.status,
+                                              connected: app.console.isHostReadyForInput(row.hostID))
+                        } else {
+                            Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
+                        }
+                    }.accessibilityIdentifier("bollard.stream.\(pin.pane)")
                 } detail: { pin in
                     let row = live == pin ? rows[pin.agentID] : nil
                     BollardLane(pin: pin, row: row, console: app.console, tool: $tool,
                                 state: row.flatMap { states[$0.id] } ?? BollardConversation(lead: nil, members: []),
                                 manageHosts: openHosts) {
                         if let row, let live {
-                            NavigationStack {
-                                AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
-                                    inputMode: app.inputMode, detailSurface: app.detailSurface,
-                                    hosts: app.hostStore.consoleHosts, activity: app.activity,
-                                    keyboardHandoff: keyboard, keyboardInset: inset,
-                                    stage: AgentDetailStage(isVisible: {
-                                        selectedPin?.matches(live) == true && app.console.detailAgent(for: row.id) != nil
-                                    }, hostID: row.hostID, console: app.console, sceneRouting: routing),
-                                    onSwitch: { id in land(id, choices: candidates()) },
-                                    onClosed: {
-                                        guard selectedPin?.matches(live) == true else { return }
-                                        saved = Data()
-                                        router.path = []
-                                        if let other = candidates().first(where: { !$0.matches(live) }) {
-                                            select(other)
-                                        }
-                                    }, repeatLandings: router.repeatLandings)
-                            }
+                            AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
+                                inputMode: app.inputMode, detailSurface: app.detailSurface,
+                                hosts: app.hostStore.consoleHosts, activity: app.activity,
+                                keyboardHandoff: keyboard, keyboardInset: inset,
+                                stage: AgentDetailStage(isVisible: {
+                                    selectedPin?.matches(live) == true && app.console.detailAgent(for: row.id) != nil
+                                }, hostID: row.hostID, console: app.console, sceneRouting: routing),
+                                onSwitch: { id in land(id, choices: candidates()) },
+                                onClosed: {
+                                    guard selectedPin?.matches(live) == true else { return }
+                                    saved = Data()
+                                    router.path = []
+                                    if let other = candidates().first(where: { !$0.matches(live) }) {
+                                        select(other)
+                                    }
+                                }, repeatLandings: router.repeatLandings)
                         }
                     }
                 }
             }
         }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea(.container))
         .buttonStyle(.plain)
         .onChange(of: choices, initial: true) { _, current in
             if let id = router.path.last {
@@ -178,7 +183,11 @@ struct BollardLiveDashboard: View {
     }
 
     private var hostMenu: some View {
-        BollardHostMenu(hosts: openHosts, settings: { sheet = .settings })
+        Menu("Hosts and settings", systemImage: "gearshape") {
+            Button("Manage hosts", systemImage: "server.rack", action: openHosts)
+            Button("Settings", systemImage: "gearshape") { sheet = .settings }
+        }
+        .accessibilityIdentifier("bollard.hosts")
     }
 
     private func openHosts() {
@@ -242,6 +251,7 @@ private struct BollardLane<Detail: View>: View {
                                 let width = min(250, remaining.size.width * 0.33)
                                 let height = min(184, remaining.size.height * 0.48)
                                 detail()
+                                    .environment(\.insideStreamPane, true)
                                     .environment(\.detailSurfaceEdges, [])
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .clipped()
@@ -284,20 +294,6 @@ private struct BollardLane<Detail: View>: View {
                         tone: state.tone, select: { tool = $0 }, toggleInfo: { info.toggle() })
     }
 
-}
-
-private struct BollardHostMenu: View {
-    let hosts: () -> Void
-    let settings: () -> Void
-
-    var body: some View {
-        Menu {
-            Button("Manage hosts", systemImage: "server.rack", action: hosts)
-            Button("Settings", systemImage: "gearshape", action: settings)
-        } label: {
-            Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
-        }.accessibilityLabel("Hosts and settings")
-    }
 }
 
 private struct BollardStatusText: View {

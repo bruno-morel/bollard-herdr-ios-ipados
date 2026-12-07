@@ -8,30 +8,37 @@ public struct BollardDashboardView: View {
     public init() {}
 
     public var body: some View {
+        NavigationStack {
+            streams
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar { ToolbarItem(placement: .primaryAction) { hostGear } }
+        }
+    }
+
+    private var streams: some View {
         BollardStreamAccordion(streams: [Stream.ID.marketing, .work], expanded: folded ? nil : dashboard.selected) { id in
             let row = id == .work ? dashboard.work : dashboard.marketing
             let expanded = !folded && dashboard.selected == id
-            HStack(spacing: 0) {
-                BollardStreamHeader(name: row.branch, detail: row.question ?? row.title, expanded: expanded) {
-                    composer = nil
-                    if expanded {
-                        folded = true
-                    } else {
-                        folded = false
-                        focus(id)
-                        if row.question != nil { dashboard.marketing.tool = .questions }
-                    }
-                } status: {
-                    if !dashboard.connected {
-                        Label("Offline", systemImage: "wifi.slash")
-                    } else if row.question != nil {
-                        Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(.orange)
-                    } else {
-                        Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(.green)
-                    }
-                }.accessibilityIdentifier("bollard.\(id)")
-                if dashboard.selected == id { hostGear }
-            }
+            BollardStreamHeader(name: row.branch, detail: row.question ?? row.title, expanded: expanded) {
+                composer = nil
+                if expanded {
+                    folded = true
+                } else {
+                    folded = false
+                    focus(id)
+                    if row.question != nil { dashboard.marketing.tool = .questions }
+                }
+            } status: {
+                if !dashboard.connected {
+                    Label("Offline", systemImage: "wifi.slash")
+                } else if row.question != nil {
+                    Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(.orange)
+                } else {
+                    Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(.green)
+                }
+            }.accessibilityIdentifier("bollard.\(id)")
         } detail: { id in
             GeometryReader { space in
                 streamPane(id == .work ? $dashboard.work : $dashboard.marketing,
@@ -140,12 +147,12 @@ public struct BollardDashboardView: View {
     }
 
     private var hostGear: some View {
-        Menu {
+        Menu("Hosts and settings", systemImage: "gearshape") {
             Button(dashboard.connected ? "Simulate disconnect" : "Reconnect demo") {
                 dashboard.connected.toggle()
             }
-        } label: { Image(systemName: "gearshape").frame(width: 44, height: 44) }
-        .accessibilityLabel("Hosts and settings").accessibilityIdentifier("bollard.connection")
+        }
+        .accessibilityIdentifier("bollard.connection")
     }
 
     private func tools(_ stream: Binding<Stream>, labels: Bool, wide: Bool) -> some View {
