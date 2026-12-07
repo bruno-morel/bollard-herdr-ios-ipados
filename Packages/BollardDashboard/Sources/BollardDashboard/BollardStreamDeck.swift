@@ -103,7 +103,13 @@ private struct StreamRailLayout: ViewModifier {
 
     func body(content: Content) -> some View {
         GeometryReader { safe in
-            let edges: Edge.Set = edge == .leading ? .leading : edge == .trailing ? .trailing : []
+            // With a side toolbar the rows can reach both ends of the display.
+            // Extend only into container margins so the keyboard still resizes the stack.
+            let edges: Edge.Set = switch edge {
+            case .leading: [.vertical, .leading]
+            case .trailing: [.vertical, .trailing]
+            case nil: []
+            }
             content
                 .environment(\.bollardRailInsets, EdgeInsets(
                     top: 0, leading: edge == .leading ? safe.safeAreaInsets.leading : 0,
