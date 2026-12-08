@@ -357,6 +357,7 @@ private struct BollardLane<Detail: View>: View {
     @Environment(\.bollardRailInsets) private var railInsets
     @State private var info = false
     @State private var section: StreamInfo = .agent
+    @State private var pendingDialog: StreamPendingDialog?
 
     var body: some View {
         GeometryReader { frame in
@@ -374,6 +375,7 @@ private struct BollardLane<Detail: View>: View {
                                 Group {
                                     if tool == .questions {
                                         BollardRequestsView(requests: state.requests, lead: row.id, console: console,
+                                                            dialog: pendingDialog.flatMap { $0.agent == row.id ? $0 : nil },
                                                             close: { tool = .conversation })
                                     } else {
                                         BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
@@ -388,6 +390,8 @@ private struct BollardLane<Detail: View>: View {
                                 detail()
                                     .environment(\.bollardRailInsets, info ? EdgeInsets() : railInsets)
                                     .environment(\.insideStreamPane, true)
+                                    .environment(\.streamToolSelection, $tool)
+                                    .onPreferenceChange(StreamPendingDialogKey.self) { pendingDialog = $0 }
                                     .environment(\.detailSurfaceEdges, [])
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .clipped()
@@ -456,6 +460,7 @@ private struct BollardStatusText: View {
 
 extension EnvironmentValues {
     @Entry var bollardRailBand = NavigationBarBand()
+    @Entry var streamToolSelection: Binding<StreamTool>? = nil
 }
 
 /// The composer can occupy the free width below the side bar. When it rises to

@@ -65,6 +65,8 @@ Entries reference the pull request that made the change.
 
 ### Fixed
 
+- Returning to a dashboard stream with a pending command shows its confirmation and choices in Questions. A compact Open Questions button replaces the dialog in the message field.
+
 - Usage reports now show the final cached totals and limits when a background refresh finishes during a read.
 
 - Stop pulling down Notification Center or the Lock Screen and swiping it back up from leaving **Chat**'s Composer raised above the bottom of the screen with an empty gap underneath: `TerminalKeyboardInset` now rejects positive keyboard frames when no keyboard responder is active in the window, reconciles stale keyboard layout-guide geometry across scene activation and hide transitions, and restores mismatched heights when returning with an active keyboard. (PR #1020)

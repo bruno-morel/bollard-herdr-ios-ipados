@@ -198,11 +198,31 @@ struct BollardCheckoutInfo: View {
     }
 }
 
+/// The visible composer supplies its already-subscribed dialog, including prompts
+/// discovered from the terminal before the agent inventory reports them.
+struct StreamPendingDialog: Equatable {
+    let agent: ConsoleAgent.ID
+    let store: BlockedCardStore
+    let openTerminal: @MainActor @Sendable () -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.agent == rhs.agent && lhs.store === rhs.store
+    }
+}
+
+struct StreamPendingDialogKey: PreferenceKey {
+    static let defaultValue: StreamPendingDialog? = nil
+    static func reduce(value: inout StreamPendingDialog?, nextValue: () -> StreamPendingDialog?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
 /// Status changes update this shelf through the same inventory as the Conversation button.
 struct BollardRequestsView: View {
     let requests: [BollardConversation.Member]
     let lead: ConsoleAgent.ID
     let console: ConsoleStore
+    let dialog: StreamPendingDialog?
     let close: () -> Void
     private struct Target: Hashable {
         let request: BollardConversation.Member
@@ -220,6 +240,8 @@ struct BollardRequestsView: View {
     }
 
     var body: some View {
+        let currentDialog = dialog.flatMap { $0.store.replacesComposer ? $0 : nil }
+        let reportedRequests = requests.filter { $0.id != currentDialog?.agent.paneID }
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text("Questions").font(.caption.bold())
@@ -230,11 +252,17 @@ struct BollardRequestsView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if requests.isEmpty {
+                    if let dialog = currentDialog {
+                        BlockedCardView(store: dialog.store, maxHeight: 320, openTerminal: {
+                            close()
+                            dialog.openTerminal()
+                        })
+                        .id(ObjectIdentifier(dialog.store))
+                    } else if requests.isEmpty {
                         Text(console.isHostReadyForInput(lead.hostID) && !console.hostsAwaitingSnapshot.contains(lead.hostID)
                              ? "No pending question reported." : "Waiting for connection")
                     }
-                    ForEach(requests) { request in
+                    ForEach(reportedRequests) { request in
                         BollardRequestDetail(request: request, lead: lead, console: console,
                             answering: answering == target(request), answer: { answering = target(request) })
                             .id(request)

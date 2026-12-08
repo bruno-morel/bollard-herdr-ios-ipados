@@ -1,3 +1,4 @@
+import BollardDashboard
 import SwiftUI
 import UIKit
 
@@ -133,6 +134,7 @@ struct AgentChatSurfaceView: View {
     @Environment(\.detailBarRow) private var barRow
     @Environment(\.streamOwnsToolbar) private var ownsToolbar
     @Environment(\.insideStreamPane) private var insideStreamPane
+    @Environment(\.streamToolSelection) private var streamToolSelection
     @Environment(\.detailSurfaceEdges) private var surfaceEdges
     @Environment(WhatsNewStore.self) private var whatsNew: WhatsNewStore?
 
@@ -1531,7 +1533,7 @@ struct AgentChatSurfaceView: View {
     private var composerChromeKey: ComposerChromeKey {
         let showsBlocked = showsBlockedCard
         let blockedAllowance: CGFloat =
-            showsBlocked
+            showsBlocked && streamToolSelection == nil
             ? max(120, (surfaceHeight - composerKeyboardLayout.contentInset) * 0.4 - backgroundWorkHeight)
             : 0
         return ComposerChromeKey(
@@ -2881,6 +2883,17 @@ struct AgentChatSurfaceView: View {
     /// that Chat is reading it (`showsBlockedCard`).
     private var blockedCard: AnyView? {
         guard let chat, showsBlockedCard else { return nil }
+        if let streamToolSelection {
+            return AnyView(
+                Button { streamToolSelection.wrappedValue = .questions } label: {
+                    Label("Open Questions", systemImage: "exclamationmark.bubble")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
+                .accessibilityIdentifier("bollard.openQuestions")
+                .preference(key: StreamPendingDialogKey.self, value: StreamPendingDialog(
+                    agent: agent.id, store: chat.blocked, openTerminal: { showAgentTerminal() })))
+        }
         return AnyView(
             BlockedCardView(
                 store: chat.blocked,
