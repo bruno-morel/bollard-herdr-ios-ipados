@@ -7,7 +7,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     let managesToolbarSpace: Bool
     @ViewBuilder let header: (ID) -> Header
     @ViewBuilder let detail: (ID) -> Detail
-    @ScaledMetric(relativeTo: .subheadline) private var headerHeight: CGFloat = 48
+    @ScaledMetric(relativeTo: .subheadline) private var scaledHeaderHeight: CGFloat = 48
 
     public init(streams: [ID], expanded: ID?, managesToolbarSpace: Bool = true, @ViewBuilder header: @escaping (ID) -> Header,
                 @ViewBuilder detail: @escaping (ID) -> Detail) {
@@ -34,6 +34,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     private var accordion: some View {
         GeometryReader { space in
             let height = space.size.height
+            let headerHeight = max(44, scaledHeaderHeight)
             let conversation = Self.conversationHeight(available: height, count: streams.count, header: headerHeight)
             ScrollViewReader { scroll in
                 ScrollView(.vertical) {
@@ -49,7 +50,10 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
                                 .background(.bar)
                                 .overlay(alignment: .bottom) { Divider() }
                                 if id == expanded {
-                                    detail(id).frame(height: conversation).clipped()
+                                    detail(id)
+                                        .frame(width: space.size.width, height: conversation)
+                                        .clipped()
+                                        .contentShape(.interaction, Rectangle())
                                 }
                             }.id(id)
                         }

@@ -157,24 +157,27 @@ public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
 
     public var body: some View {
         GeometryReader { bounds in
-            let available = max(0, bounds.size.width - railInsets.leading - railInsets.trailing)
+            let available = bounds.size.width
             let beside = available >= 560
-            let width = beside ? min(250, available / 3) : min(280, available * 0.82)
-            ZStack(alignment: .trailing) {
-                content()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                    .padding(.trailing, isPresented && beside ? width : 0)
-                if isPresented {
-                    inspector()
-                        .frame(width: width, height: bounds.size.height, alignment: .topLeading)
-                        .background(.background)
-                        .overlay(alignment: .leading) { Divider() }
+            let width = beside ? min(250, available / 3) : min(available, 280, max(176, available * 0.82))
+            content()
+                .frame(width: isPresented && beside ? available - width : available, height: bounds.size.height)
+                .clipped()
+                .contentShape(.interaction, Rectangle())
+                .frame(width: available, alignment: .leading)
+                .overlay(alignment: .trailing) {
+                    if isPresented {
+                        inspector()
+                            .frame(width: width, height: bounds.size.height, alignment: .topLeading)
+                            .background(.background, ignoresSafeAreaEdges: [])
+                            .overlay(alignment: .leading) { HStack(spacing: 0) { Divider() } }
+                            .clipped()
+                            .contentShape(.interaction, Rectangle())
+                    }
                 }
-            }
-            .environment(\.bollardRailInsets, isPresented ? EdgeInsets() : railInsets)
-            .padding(isPresented ? railInsets : EdgeInsets())
         }
+        .environment(\.bollardRailInsets, isPresented ? EdgeInsets() : railInsets)
+        .padding(isPresented ? railInsets : EdgeInsets())
     }
 }
 
@@ -194,31 +197,47 @@ public struct BollardInfoPane<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
-                Menu {
-                    ForEach(StreamInfo.allCases, id: \.self) { item in
-                        Button { section = item } label: {
-                            Label(LocalizedStringKey(item.rawValue), systemImage: section == item ? "checkmark" : item.icon)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Label(LocalizedStringKey(section.rawValue), systemImage: section.icon)
-                        Image(systemName: "chevron.down").font(.caption2)
-                    }.frame(minHeight: 44)
-                }.accessibilityIdentifier("bollard.info.section")
+                ViewThatFits(in: .horizontal) {
+                    sectionButtons
+                    ScrollView(.horizontal) { sectionButtons }
+                        .scrollIndicators(.hidden)
+                }
                 Spacer(minLength: 0)
                 Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
                     .accessibilityLabel("Close stream info")
-            }.font(.subheadline.weight(.semibold))
+            }
+            .frame(height: 44)
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.plain)
             Divider()
             ScrollView {
                 content().font(.callout)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 6)
+                    .padding(.leading, 10).padding(.trailing, 4)
             }
         }
-        .padding(.leading, 10).padding(.trailing, 4)
-        .background(.regularMaterial)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(.regularMaterial, ignoresSafeAreaEdges: [])
         .accessibilityElement(children: .contain)
+    }
+
+    private var sectionButtons: some View {
+        HStack(spacing: 0) {
+            ForEach(StreamInfo.allCases, id: \.self) { item in
+                Button { section = item } label: {
+                    Label(LocalizedStringKey(item.rawValue), systemImage: item.icon)
+                        .labelStyle(.iconOnly)
+                        .frame(width: 34, height: 30)
+                        .background(section == item ? Color.accentColor.opacity(0.2) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 5))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(section == item ? .isSelected : [])
+                .accessibilityIdentifier("bollard.info.\(item.rawValue)")
+            }
+        }
+        .fixedSize()
     }
 }

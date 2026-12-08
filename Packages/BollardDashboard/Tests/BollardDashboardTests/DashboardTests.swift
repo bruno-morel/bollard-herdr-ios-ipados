@@ -172,27 +172,38 @@ import Testing
 
 #if os(macOS)
 @MainActor @Test func infoFillsOnlyItsAccordionAtPhoneSplitAndTabletSizes() throws {
-    for (width, height) in [(360, 600), (360, 180), (480, 360), (900, 600)] {
-        let view = VStack(spacing: 0) {
-            Color.black.frame(height: 48)
-            BollardInspectorLayout(isPresented: true) {
-                Color.blue
-            } inspector: {
-                Color.red
-            }
-            Color.black.frame(height: 48)
-        }.frame(width: CGFloat(width), height: CGFloat(height + 96))
+    for (width, height) in [(320, 600), (360, 180), (480, 360), (900, 600)] {
+        let size = CGSize(width: width, height: height)
+        let view = HStack(spacing: 0) {
+            Color.green.frame(width: 48)
+            VStack(spacing: 0) {
+                Color.black.frame(height: 48)
+                BollardInspectorLayout(isPresented: true) {
+                    Color.blue
+                } inspector: {
+                    // A fixed-size descendant can draw beyond the frame its parent offers.
+                    Color.red.frame(width: size.width * 2, height: size.height * 2)
+                        .offset(x: -20, y: -20)
+                }
+                Color.black.frame(height: 48)
+            }.frame(width: size.width)
+            Color.green.frame(width: 48)
+        }.frame(width: size.width + 96, height: size.height + 96)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         let bitmap = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
         for y in [50, 48 + height / 2, 48 + height - 2] {
-            let info = try #require(bitmap.colorAt(x: width - 8, y: y)?.usingColorSpace(.sRGB))
-            let chat = try #require(bitmap.colorAt(x: 4, y: y)?.usingColorSpace(.sRGB))
+            let info = try #require(bitmap.colorAt(x: 48 + width - 8, y: y)?.usingColorSpace(.sRGB))
+            let chat = try #require(bitmap.colorAt(x: 52, y: y)?.usingColorSpace(.sRGB))
             #expect(info.redComponent > info.blueComponent)
             #expect(chat.blueComponent > chat.redComponent)
+            for x in [46, 50 + width] {
+                let neighbor = try #require(bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+                #expect(neighbor.greenComponent > neighbor.redComponent)
+            }
         }
-        for y in [24, height + 72] {
-            let header = try #require(bitmap.colorAt(x: width - 8, y: y)?.usingColorSpace(.sRGB))
+        for y in [47, 48 + height] {
+            let header = try #require(bitmap.colorAt(x: 48 + width - 8, y: y)?.usingColorSpace(.sRGB))
             #expect(header.redComponent < 0.1)
         }
     }

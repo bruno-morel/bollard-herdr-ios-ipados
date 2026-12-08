@@ -7,7 +7,7 @@ final class DashboardUITests: XCTestCase {
         let marketing = app.buttons["bollard.marketing"]
         let work = app.buttons["bollard.work"]
         let composer = app.textFields["bollard.composer"]
-        XCTAssertLessThanOrEqual(marketing.frame.maxY, work.frame.minY)
+        XCTAssertLessThanOrEqual(marketing.frame.maxY, work.frame.minY, "Stream headers overlap: \(marketing.frame), \(work.frame)")
         XCTAssertLessThan(work.frame.maxY, composer.frame.midY)
         marketing.tap()
         XCTAssertLessThan(marketing.frame.midY, composer.frame.midY)
@@ -28,18 +28,43 @@ final class DashboardUITests: XCTestCase {
     @MainActor func testStreamInfoOpensSwitchesSectionsAndCloses() {
         let app = XCUIApplication()
         app.launch()
-        let picker = app.buttons["bollard.info.section"]
-        if !picker.exists { app.buttons["bollard.work.info"].tap() }
-        XCTAssertTrue(picker.isHittable)
-        picker.tap()
-        app.buttons["Containers"].tap()
+        let agent = app.buttons["bollard.info.Agent"]
+        let containers = app.buttons["bollard.info.Containers"]
+        let branch = app.buttons["bollard.info.Branch"]
+        if !agent.exists { app.buttons["bollard.work.info"].tap() }
+        XCTAssertTrue(agent.isHittable)
+        containers.tap()
+        XCTAssertTrue(containers.isSelected)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", ":3000")).firstMatch.exists)
-        picker.tap()
-        app.buttons["Branch"].tap()
+        branch.tap()
         XCTAssertTrue(app.staticTexts["release-checks · Clean"].exists)
+        agent.tap()
+        XCTAssertTrue(agent.isSelected)
+        XCTAssertTrue(app.staticTexts["Work · Idle"].exists)
         app.buttons["Close stream info"].tap()
-        XCTAssertFalse(picker.exists)
+        XCTAssertFalse(agent.exists)
         XCTAssertTrue(app.textFields["bollard.composer"].exists)
+    }
+
+    @MainActor func testOpenInspectorLeavesNeighborSelectableAndShowsOnlyItsStreamsBranch() {
+        let app = XCUIApplication()
+        app.launch()
+        let work = app.buttons["bollard.work"]
+        let marketing = app.buttons["bollard.marketing"]
+        let branch = app.buttons["bollard.info.Branch"]
+        marketing.tap()
+        if !branch.exists { app.buttons["bollard.marketing.info"].tap() }
+        branch.tap()
+        XCTAssertTrue(app.staticTexts["launch-copy · 1 changed file"].exists)
+        XCTAssertTrue(work.isHittable)
+        // Tap directly underneath the inspector, on the folded stream's header.
+        let point = CGVector(dx: branch.frame.midX - work.frame.minX, dy: work.frame.height / 2)
+        work.coordinate(withNormalizedOffset: .zero).withOffset(point).tap()
+        XCTAssertTrue(app.buttons["bollard.work.info"].exists)
+        if !branch.exists { app.buttons["bollard.work.info"].tap() }
+        branch.tap()
+        XCTAssertTrue(app.staticTexts["release-checks · Clean"].exists)
+        XCTAssertFalse(app.staticTexts["launch-copy · 1 changed file"].exists)
     }
 
     @MainActor func testAmberConversationOpensItsRequestWithOneTap() {
