@@ -36,6 +36,7 @@ enum ChatRowID: Hashable, Sendable {
 struct ChatPendingEcho: Identifiable, Equatable, Sendable {
     enum State: Equatable, Sendable {
         case sending
+        case queued
         case sent
         /// Sent a while ago, and the transcript still does not show it.
         case unconfirmed
@@ -131,7 +132,7 @@ struct ChatRow: Identifiable, Sendable {
                 minimumLines: Self.minimumLines(in: blocks))
         case .user(let message):
             let chipChrome: CGFloat =
-                (message.imageCount > 0 || !message.attachmentLabels.isEmpty || message.delivery == .queued) ? 22 : 0
+                (message.imageCount > 0 || !message.attachmentLabels.isEmpty) ? 22 : 0
             if message.command == nil {
                 // The bubble's padding, and the room it leaves at the leading edge.
                 return ChatRowExtent(
@@ -145,7 +146,7 @@ struct ChatRow: Identifiable, Sendable {
                     minimumLines: Self.explicitNewlineLines(in: text))
             }
         case .pending(let echo):
-            let statusChrome: CGFloat = echo.state == .sent ? 0 : 22
+            let statusChrome: CGFloat = echo.state == .sent || echo.state == .queued ? 0 : 22
             return ChatRowExtent(
                 textBytes: echo.text.utf8.count, blocks: 1, chrome: topSpacing + 20 + statusChrome, inset: 76,
                 minimumLines: Self.explicitNewlineLines(in: echo.text))

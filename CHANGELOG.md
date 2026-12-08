@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Chat activity summaries, command details and thoughts follow the conversation text size. Appearance offers IBM Plex Mono, Menlo and Courier New where installed. Queued follow-ups appear below the conversation in italics with a ↳ until the agent takes them.
+
 - Split streams stack in equal top and bottom halves in portrait. Rotating preserves both groups, and the split icon, move arrows, and Add stream destinations follow the layout. The information pane uses less height in landscape split mode.
 
 - Stream accordion headers now show the colored activity dot or working animation. The message field has more room for its remaining controls.

@@ -10,6 +10,26 @@ struct CodexDialogParserTests {
         return try #require(result.dialog, "\(stem) parsed as \(result)")
     }
 
+    @Test func readsOnlyMessagesInQueueSections() throws {
+        let queue = """
+            • Working
+              ↳ an unrelated log line
+            • Messages to be submitted at end of
+              turn
+              ↳ First message
+            • Queued follow-up inputs
+              ↳ Next item
+                continued
+              ↳ Next item
+                ctrl+up edit last queued message
+            › Draft in the input box
+            """
+        #expect(CodexQueuedNotice.messages(in: ANSIScreenDecoder.decode(queue)) == ["First message", "Next item\ncontinued", "Next item"])
+        let answer = try ScreenFixture.screen("codex-10-x4-after-digit")
+        #expect(CodexQueuedNotice.messages(in: answer) == ["> Pick a fruit\n\nApple"])
+        #expect(CodexQueuedNotice.messages(in: ANSIScreenDecoder.decode("• Queued follow-up inputs\n  ? 2 questions")) == [])
+    }
+
     @Test("A command approval")
     func exec() throws {
         let dialog = try dialog("codex-01-x1-exec")

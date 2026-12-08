@@ -115,6 +115,7 @@ struct AgentChatStoreTests {
             adapter: ChatTranscriptAdapter? = nil,
             cachedSession: @escaping @Sendable (Agent) async -> AgentSessionInfo? = { _ in nil },
             screen: BlockedScreenIO = .unavailable,
+            readQueueScreen: (@MainActor @Sendable () async throws -> ANSIScreen)? = nil,
             processInfo: (@Sendable () async throws -> PaneProcessInfo)? = nil,
             dismissedLaunchNotices: ChatLaunchNoticeDismissalStore = ChatLaunchNoticeDismissalStore(defaults: nil),
             heldStatus: HeldStatus? = nil,
@@ -142,7 +143,7 @@ struct AgentChatStoreTests {
                     hostID: AgentChatStoreTests.host, socketLocation: .defaultSession,
                     files: hostFiles, agentInfo: { try await server.read() }, cache: cache,
                     adapter: adapter ?? NumberedChatReducer.adapter(limits: limits, wantsFirstLine: program == .codex),
-                    cachedSession: cachedSession, processInfo: processInfo, screen: screen,
+                    cachedSession: cachedSession, processInfo: processInfo, readQueueScreen: readQueueScreen, screen: screen,
                     onRunningBackgroundWorkChanged: onRunningBackgroundWorkChanged),
                 dismissedLaunchNotices: dismissedLaunchNotices,
                 timing: timing, now: { clock.now })
@@ -2332,6 +2333,32 @@ struct AgentChatStoreTests {
                     ChatUserMessage(
                         text: "[Image #3]看看这个报错", imageCount: 1, imagePaths: [third], delivery: .queued)),
             ])
+    }
+
+    @Test func visibleCodexQueueFollowsTheLivePaneAndClearsOnHide() async throws {
+        let thread = "01a10f87-e025-7fb1-8974-8dd09937767a"
+        let file = "/home/dev/.codex/sessions/2026/10/06/rollout-2026-10-06T12-45-25-\(thread).jsonl"
+        let meta = #"{"type":"session_meta","payload":{"id":"\#(thread)"}}"# + "\n"
+        let pane = Pane(ANSIScreenDecoder.decode("• Queued follow-up inputs\n  ↳ From desktop"))
+        let fixture = Fixture(session: thread, program: .codex, readQueueScreen: { await pane.read() })
+        defer { fixture.store.end() }
+        await fixture.files.write(meta + NumberedChatReducer.lines(0..<2), at: file)
+        let working = Self.agent(session: thread, status: .working, program: .codex)
+        await fixture.server.set(working)
+        fixture.store.agentDidChange(working)
+        await fixture.store.step()
+        #expect(fixture.store.queuedPreviews.isEmpty)
+        #expect(await pane.reads == 0)
+        fixture.store.show()
+        try await Self.waitUntil { fixture.store.queuedPreviews.map(\.text) == ["From desktop"] }
+        await pane.show(ANSIScreenDecoder.decode("› Ask anything"))
+        fixture.advance(6)
+        try await Self.waitUntil { fixture.store.queuedPreviews.isEmpty }
+        await pane.show(ANSIScreenDecoder.decode("• Queued follow-up inputs\n  ↳ Another"))
+        fixture.advance(6)
+        try await Self.waitUntil { fixture.store.queuedPreviews.map(\.text) == ["Another"] }
+        fixture.store.hide()
+        #expect(fixture.store.queuedPreviews.isEmpty)
     }
 
     @Test func aCodexUndoIsFollowedOnAStatusChangeAndOnAnOverdueSend() async throws {

@@ -295,6 +295,23 @@ struct ChatTimelineProjectionTests {
         #expect(Self.ids(Self.project(finished, turns: [Self.turn("u1")], signals: Self.working)) == ["u1", "[turn a1]", "a1", "pending"])
     }
 
+    @Test func queuedRowsStayBelowTheAnswerAndOutsideTheFold() {
+        let rows = [Self.user("u1"), Self.tool("c1"), Self.user("q1", delivery: .queued), Self.text("a1")]
+        #expect(Self.ids(Self.project(rows, turns: [Self.turn("u1")])) == ["u1", "[turn a1]", "a1", "q1"])
+    }
+
+    @Test func liveQueueReconcilesRepeatedAndWrappedPreviewsOneAtATime() {
+        let previews = ChatComposerEchoes.queued(["Next\nmessage", "Next\nmessage", "From desktop"], previous: [])
+        #expect(Set(previews.map(\.id)).count == 3)
+        #expect(ChatComposerEchoes.queued(previews.map(\.text), previous: previews) == previews)
+        let sent = ChatPendingEcho(id: UUID(), text: "Next message", state: .sent, stagedImagePaths: ["photo.png"])
+        let rows = ChatComposerEchoes.includingQueue(previews, in: [sent])
+        #expect(rows.map(\.id) == [sent.id, previews[1].id, previews[2].id])
+        #expect(rows.allSatisfy { $0.state == .queued })
+        #expect(rows[0].stagedImagePaths == ["photo.png"])
+        #expect(ChatComposerEchoes.includingQueue([], in: [sent]) == [sent])
+    }
+
     @Test func aQuestionStaysAboveTheFoldOfItsTurn() {
         let rows = [
             Self.user("u1"), Self.tool("c1"), Self.tool("q1", .question, name: "AskUserQuestion"), Self.tool("c2"), Self.text("a1"),

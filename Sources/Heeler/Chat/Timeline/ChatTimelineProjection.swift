@@ -122,6 +122,8 @@ enum ChatTimelineProjection {
             // the turn still running above it. It follows every turn.
             if case .pending = row.content {
                 pending.append(row)
+            } else if case .user(let message) = row.content, message.delivery == .queued {
+                pending.append(row)
             } else if let record = records[row.id] {
                 let isHead = holdsHead(row)
                 segments.append(Segment(head: isHead ? row : nil, body: isHead ? [] : [row], record: record))

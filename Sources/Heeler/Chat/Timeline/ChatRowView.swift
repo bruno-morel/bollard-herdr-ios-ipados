@@ -211,7 +211,7 @@ private struct ChatCommandBubble: View {
             Spacer(minLength: 48)
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(verbatim: prefix)
-                    .font(reading.font(.caption, .caption1).monospaced().weight(.bold))
+                    .font(reading.caption.monospaced().weight(.bold))
                     .foregroundStyle(Color.accentColor)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -248,25 +248,32 @@ private struct ChatUserBubble: View {
         let marked = precomputedMarked ?? markedContent
         ChatBubble {
             VStack(alignment: .trailing, spacing: 6) {
-                if let command = message.command {
-                    if command.arguments.isEmpty {
-                        Text("/\(command.name)").fontDesign(.monospaced).foregroundStyle(.tint)
-                            .font(reading.body)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if message.delivery == .queued {
+                        Text(verbatim: "↳").foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
+                    if let command = message.command {
+                        if command.arguments.isEmpty {
+                            Text("/\(command.name)").fontDesign(.monospaced).foregroundStyle(.tint)
+                                .font(reading.body)
+                        } else {
+                            (Text("/\(command.name)").fontDesign(.monospaced).foregroundStyle(.tint)
+                                + Text(verbatim: " ")
+                                + ChatMarkdownView.text(marked, in: reading.body, opensImages: imageOpener != nil))
+                                .font(reading.body)
+                                .chatMessageLinks(opener: imageOpener)
+                        }
                     } else {
-                        (Text("/\(command.name)").fontDesign(.monospaced).foregroundStyle(.tint)
-                            + Text(verbatim: " ")
-                            + ChatMarkdownView.text(marked, in: reading.body, opensImages: imageOpener != nil))
+                        // Image paths open as in the Agent's messages, and so do
+                        // the placeholders of images pasted from a file.
+                        ChatMarkdownView.text(marked, in: reading.body, opensImages: imageOpener != nil)
                             .font(reading.body)
                             .chatMessageLinks(opener: imageOpener)
                     }
-                } else {
-                    // Image paths open as in the Agent's messages, and so do
-                    // the placeholders of images pasted from a file.
-                    ChatMarkdownView.text(marked, in: reading.body, opensImages: imageOpener != nil)
-                        .font(reading.body)
-                        .chatMessageLinks(opener: imageOpener)
                 }
-                if message.imageCount > 0 || !message.attachmentLabels.isEmpty || message.delivery == .queued {
+                .font(reading.body)
+                .italic(message.delivery == .queued)
+                if message.imageCount > 0 || !message.attachmentLabels.isEmpty {
                     ChatAttachmentChips(message: message)
                 }
             }
@@ -371,6 +378,7 @@ private struct ChatAttachmentFlowLayout: Layout {
 }
 
 private struct ChatAttachmentChips: View {
+    var reading = ChatReadingFonts()
     let message: ChatUserMessage
 
     var body: some View {
@@ -387,12 +395,8 @@ private struct ChatAttachmentChips: View {
                         .lineLimit(1)
                 }
             }
-            if message.delivery == .queued {
-                Label(Self.queuedText, systemImage: "clock")
-                    .lineLimit(1)
-            }
         }
-        .font(.caption)
+        .font(reading.caption)
         .foregroundStyle(.secondary)
     }
 
@@ -412,7 +416,9 @@ private struct ChatPendingBubble: View {
     var body: some View {
         let marked = precomputedMarked ?? ChatImageLink.marking(echo.text, stagedImagePaths: echo.stagedImagePaths)
         VStack(alignment: .trailing, spacing: 4) {
-            if echo.text.hasPrefix("!"), echo.text.count > 1 {
+            if echo.state == .queued {
+                ChatUserBubble(message: ChatUserMessage(text: echo.text, delivery: .queued), precomputedMarked: marked)
+            } else if echo.text.hasPrefix("!"), echo.text.count > 1 {
                 let command = String(echo.text.dropFirst()).trimmingCharacters(in: .whitespaces)
                 let spoken = "! \(command)"
                 ChatCommandBubble(
@@ -432,7 +438,7 @@ private struct ChatPendingBubble: View {
             }
             if let status {
                 Label(status.text, systemImage: status.symbol)
-                    .font(.caption)
+                    .font(reading.caption)
                     .foregroundStyle(status.color)
                     .multilineTextAlignment(.trailing)
             }
@@ -445,7 +451,7 @@ private struct ChatPendingBubble: View {
         switch echo.state {
         case .sending:
             (String(localized: "Sending…"), "arrow.up.circle", .secondary)
-        case .sent:
+        case .sent, .queued:
             nil
         case .unconfirmed:
             (String(localized: "Sent. It hasn't appeared in the conversation yet."), "clock", .secondary)
@@ -466,6 +472,7 @@ private struct ChatPendingBubble: View {
 }
 
 private struct ChatReasoningRow: View {
+    var reading = ChatReadingFonts()
     let reasoning: ChatReasoning
     let isExpanded: Bool
     let toggle: () -> Void
@@ -480,13 +487,13 @@ private struct ChatReasoningRow: View {
                     Text(title)
                     if !reasoning.text.isEmpty {
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(reading.caption2.weight(.semibold))
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isExpanded)
                     }
                     Spacer(minLength: 0)
                 }
-                .font(.subheadline)
+                .font(reading.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(.rect)
@@ -496,7 +503,7 @@ private struct ChatReasoningRow: View {
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             if isExpanded {
                 Text(verbatim: reasoning.text)
-                    .font(.subheadline)
+                    .font(reading.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, ChatTimelineMetrics.inlineDetailLeadingIndent)
@@ -517,6 +524,7 @@ private struct ChatReasoningRow: View {
 /// the cell and never changes the row; "Worked for 35s" over a finished
 /// turn's folded steps. A hairline closes it, as the answer follows.
 private struct ChatTurnHeaderRow: View {
+    var reading = ChatReadingFonts()
     let header: ChatTurnHeader
     let toggle: () -> Void
 
@@ -535,7 +543,7 @@ private struct ChatTurnHeaderRow: View {
                         .accessibilityLabel("Working")
                         .accessibilityValue(Self.spoken(interval))
                 }
-                .font(.subheadline)
+                .font(reading.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .accessibilityAddTraits(.updatesFrequently)
@@ -544,13 +552,13 @@ private struct ChatTurnHeaderRow: View {
                     HStack(spacing: 4) {
                         Text(Self.title(duration))
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(reading.caption2.weight(.semibold))
                             .foregroundStyle(.tertiary)
                             .rotationEffect(.degrees(header.isOpen ? 90 : 0))
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: header.isOpen)
                         Spacer(minLength: 0)
                     }
-                    .font(.subheadline)
+                    .font(reading.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                     .contentShape(.rect)
@@ -606,6 +614,7 @@ private struct ChatTurnHeaderRow: View {
 /// their lines changed, and whether any is running or failed. Opening it
 /// shows each call's own card below it.
 private struct ChatToolGroupRow: View {
+    var reading = ChatReadingFonts()
     let group: ChatToolGroup
     let toggle: () -> Void
 
@@ -617,7 +626,7 @@ private struct ChatToolGroupRow: View {
             HStack(alignment: .firstTextBaseline, spacing: ChatTimelineMetrics.inlineIconSpacing) {
                 ChatToolKindIcon(kind: group.kind)
                 Text(verbatim: group.summary)
-                    .font(.subheadline)
+                    .font(reading.subheadline)
                     // At accessibility sizes two lines hold a word or two.
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 if let added = group.added, let removed = group.removed {
@@ -627,18 +636,18 @@ private struct ChatToolGroupRow: View {
                     ChatRunningSpinner()
                 } else if group.failed > 0 {
                     Label("\(group.failed) failed", systemImage: "xmark.circle")
-                        .font(.caption)
+                        .font(reading.caption)
                         .foregroundStyle(.errorInk)
                         .labelStyle(.titleAndIcon)
                         .fixedSize()
                 }
                 Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
+                    .font(reading.caption2.weight(.semibold))
                     .rotationEffect(.degrees(group.isOpen ? 90 : 0))
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: group.isOpen)
                 Spacer(minLength: 0)
             }
-            .font(.subheadline)
+            .font(reading.subheadline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
             .contentShape(.rect)
@@ -743,6 +752,7 @@ struct ChatSubagentPresentation {
 }
 
 private struct ChatSubagentActivityRow: View {
+    var reading = ChatReadingFonts()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .caption) private var historyIconWidth: CGFloat = 18
@@ -766,13 +776,13 @@ private struct ChatSubagentActivityRow: View {
                         .lineLimit(isExpanded || dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     if hasExpandableContent {
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(reading.caption2.weight(.semibold))
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isExpanded)
                     }
                     Spacer(minLength: 0)
                 }
-                .font(.subheadline)
+                .font(reading.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(.rect)
@@ -795,7 +805,7 @@ private struct ChatSubagentActivityRow: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if let path = activity.agentPath, !path.isEmpty {
                         Text(verbatim: path)
-                            .font(.caption.monospaced())
+                            .font(reading.caption.monospaced())
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -807,7 +817,7 @@ private struct ChatSubagentActivityRow: View {
                                 Image(systemName: ChatSubagentPresentation.symbol(for: event.kind))
                                     .frame(width: historyIconWidth)
                             }
-                            .font(.caption)
+                            .font(reading.caption)
                             .foregroundStyle(.secondary)
                         }
                     }
@@ -819,6 +829,7 @@ private struct ChatSubagentActivityRow: View {
 }
 
 private struct ChatToolRow: View {
+    var reading = ChatReadingFonts()
     struct TextActions {
         var copy: () -> Void
         var selectText: () -> Void
@@ -867,13 +878,13 @@ private struct ChatToolRow: View {
                     }
                     if canExpand {
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(reading.caption2.weight(.semibold))
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isExpanded)
                     }
                     Spacer(minLength: 0)
                 }
-                .font(.subheadline)
+                .font(reading.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(.rect)
@@ -911,7 +922,7 @@ private struct ChatToolRow: View {
     @ViewBuilder
     private var titleText: some View {
         let base = Text(verbatim: tool.title)
-            .font(.subheadline)
+            .font(reading.subheadline)
             .modifier(ChatFontDesign(isCode: titleIsCode))
             .lineLimit(canExpand && isExpanded ? nil : 1)
         if needsTitleTruncationProbe {
@@ -968,7 +979,7 @@ private struct ChatToolRow: View {
         VStack(alignment: .leading, spacing: 8) {
             if let subtitle = tool.subtitle, !subtitle.isEmpty {
                 Text(verbatim: subtitle)
-                    .font(.caption)
+                    .font(reading.caption)
                     .modifier(ChatFontDesign(isCode: subtitleIsCode))
                     .foregroundStyle(.secondary)
             }
@@ -978,7 +989,7 @@ private struct ChatToolRow: View {
                 } icon: {
                     Image(systemName: "text.bubble")
                 }
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
             }
             if !tool.questions.isEmpty {
@@ -997,7 +1008,7 @@ private struct ChatToolRow: View {
                                 precomputedDiff: precomputedDiffs[file.path], actions: files)
                         } else {
                             Text("No lines changed.")
-                                .font(.caption)
+                                .font(reading.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -1010,18 +1021,18 @@ private struct ChatToolRow: View {
                     Label(
                         preview.imageCount == 1 ? "1 image" : "\(preview.imageCount) images",
                         systemImage: "photo")
-                        .font(.caption)
+                        .font(reading.caption)
                         .foregroundStyle(.secondary)
                 }
                 if let continuation = Self.continuation(of: preview, read: tool.outputRead) {
                     Text(continuation)
-                        .font(.caption)
+                        .font(reading.caption)
                         .foregroundStyle(.secondary)
                 }
             } else if let read = tool.outputRead {
                 if let text = Self.missingPreview(read, didRun: tool.ran) {
                     Text(text)
-                        .font(.caption)
+                        .font(reading.caption)
                         .foregroundStyle(.secondary)
                 }
             } else if !tool.ran {
@@ -1029,11 +1040,11 @@ private struct ChatToolRow: View {
                 EmptyView()
             } else if tool.output != nil {
                 Text(missingOutputText)
-                    .font(.caption)
+                    .font(reading.caption)
                     .foregroundStyle(.secondary)
             } else if tool.questions.isEmpty, tool.note == nil {
                 Text(Self.noOutputText(for: tool))
-                    .font(.caption)
+                    .font(reading.caption)
                     .foregroundStyle(.secondary)
             }
         }
@@ -1129,6 +1140,7 @@ private struct ChatToolKindIcon: View {
 /// A tool's output text: as tall as the text up to a limit, then scrolling
 /// inside, so a long output never makes the row a screen tall.
 private struct ChatToolOutputText: View {
+    var reading = ChatReadingFonts()
     @Environment(\.themeColors) private var themeColors
     let text: String
     @ScaledMetric(relativeTo: .caption) private var maximumHeight: CGFloat = 240
@@ -1136,7 +1148,7 @@ private struct ChatToolOutputText: View {
     var body: some View {
         ScrollView {
             Text(verbatim: text)
-                .font(.system(.caption, design: .monospaced))
+                .font(reading.caption.monospaced())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(8)
         }
@@ -1148,6 +1160,7 @@ private struct ChatToolOutputText: View {
 }
 
 struct ChatDiffBadge: View {
+    var reading = ChatReadingFonts()
     let diff: ChatDiffStats
 
     var body: some View {
@@ -1155,7 +1168,7 @@ struct ChatDiffBadge: View {
             Text("+\(diff.added)").foregroundStyle(.green)
             Text("−\(diff.removed)").foregroundStyle(.red)
         }
-        .font(.caption.monospacedDigit())
+        .font(reading.caption.monospacedDigit())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(diff.added) added, \(diff.removed) removed")
     }
@@ -1165,9 +1178,10 @@ struct ChatDiffBadge: View {
 /// aligns it with the title's first line. The spinner's own baseline drops
 /// it below that line.
 private struct ChatRunningSpinner: View {
+    var reading = ChatReadingFonts()
     var body: some View {
         Text(Image(systemName: "circle"))
-            .font(.subheadline)
+            .font(reading.subheadline)
             .hidden()
             .overlay {
                 ProgressView()
@@ -1177,6 +1191,7 @@ private struct ChatRunningSpinner: View {
 }
 
 private struct ChatToolStatusBadge: View {
+    var reading = ChatReadingFonts()
     let status: ChatToolActivity.Status
     let exitCode: Int?
     /// Set only where the status agrees: `allowed` on a call that ran,
@@ -1189,7 +1204,7 @@ private struct ChatToolStatusBadge: View {
         switch status {
         case .running where isNotUpdating:
             Label("Running when last seen", systemImage: "clock")
-                .font(.caption)
+                .font(reading.caption)
                 .foregroundStyle(.secondary)
                 .labelStyle(.titleAndIcon)
         case .running:
@@ -1197,12 +1212,12 @@ private struct ChatToolStatusBadge: View {
                 .accessibilityLabel("Running")
         case .succeeded where cardAnswer != .allowed:
             Image(systemName: "checkmark")
-                .font(.caption.weight(.semibold))
+                .font(reading.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Done")
         default:
             Label(label, systemImage: symbol)
-                .font(.caption)
+                .font(reading.caption)
                 .foregroundStyle(color)
                 .labelStyle(.titleAndIcon)
         }
@@ -1252,6 +1267,7 @@ private struct ChatToolStatusBadge: View {
 }
 
 private struct ChatPlanRow: View {
+    var reading = ChatReadingFonts()
     @Environment(\.themeColors) private var themeColors
     let plan: ChatPlan
     let blocks: [ChatMarkdownBlock]
@@ -1261,7 +1277,7 @@ private struct ChatPlanRow: View {
             HStack(spacing: 6) {
                 Image(systemName: "list.bullet.clipboard")
                 Text("Plan")
-                    .font(.subheadline.weight(.semibold))
+                    .font(reading.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
                 ChatToolStatusBadge(status: plan.status, exitCode: nil, cardAnswer: plan.cardAnswer)
             }
@@ -1273,7 +1289,7 @@ private struct ChatPlanRow: View {
                 } icon: {
                     Image(systemName: "text.bubble")
                 }
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
             }
         }
@@ -1283,6 +1299,7 @@ private struct ChatPlanRow: View {
 }
 
 private struct ChatQuestionsView: View {
+    var reading = ChatReadingFonts()
     let questions: [ChatQuestion]
 
     var body: some View {
@@ -1293,27 +1310,27 @@ private struct ChatQuestionsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if let header = question.header, !header.isEmpty {
                             Text(verbatim: header)
-                                .font(.caption.weight(.semibold))
+                                .font(reading.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }
                         Text(verbatim: question.text)
-                            .font(.subheadline)
+                            .font(reading.subheadline)
                         if let answer = question.answer {
                             Label {
                                 Text(verbatim: answer)
                             } icon: {
                                 Image(systemName: "arrow.turn.down.right")
                             }
-                            .font(.subheadline.weight(.medium))
+                            .font(reading.subheadline.weight(.medium))
                         } else if let answer = question.queuedAnswer {
                             Label {
                                 Text(verbatim: answer)
                             } icon: {
                                 Image(systemName: "clock")
                             }
-                            .font(.subheadline.weight(.medium))
+                            .font(reading.subheadline.weight(.medium))
                             Text("Queued. Codex sends it after its next tool call.")
-                                .font(.caption)
+                                .font(reading.caption)
                                 .foregroundStyle(.secondary)
                         } else if question.isSkipped {
                             // In the answer's place, plain and secondary,
@@ -1323,7 +1340,7 @@ private struct ChatQuestionsView: View {
                             } icon: {
                                 Image(systemName: "arrow.turn.down.right")
                             }
-                            .font(.subheadline)
+                            .font(reading.subheadline)
                             .foregroundStyle(.secondary)
                         }
                     }
@@ -1374,14 +1391,14 @@ private struct ChatNoticeRow: View {
                     Text(verbatim: notice.title)
                     Spacer(minLength: 0)
                 }
-                .font(.footnote)
+                .font(reading.footnote)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: ChatTimelineMetrics.inlineIconSpacing) {
                     ChatInlineRowIcon(image: Image(systemName: symbol))
                     Text(verbatim: notice.title)
                     Spacer(minLength: 0)
                 }
-                .font(.subheadline)
+                .font(reading.subheadline)
             }
             if let detail = notice.detail, !detail.isEmpty {
                 if isShellLikeCommand {
@@ -1411,11 +1428,11 @@ private struct ChatNoticeRow: View {
                 HStack(spacing: 4) {
                     Text(isExpanded ? String(localized: "Collapse") : String(localized: "Expand"))
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(reading.caption2.weight(.semibold))
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isExpanded)
                 }
-                .font(.caption2.weight(.medium))
+                .font(reading.caption2.weight(.medium))
                 .foregroundStyle(.secondary)
             }
         }
@@ -1444,7 +1461,7 @@ private struct ChatNoticeRow: View {
     @ViewBuilder
     private func shellOutputText(_ detail: String, isPlaceholder: Bool, probes: Bool) -> some View {
         let text = Text(verbatim: detail)
-            .font(.caption.monospaced())
+            .font(reading.caption.monospaced())
             .foregroundStyle(isPlaceholder ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary.opacity(0.88)))
             .lineLimit(isExpanded ? nil : Self.collapsedDetailLines)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1467,7 +1484,7 @@ private struct ChatNoticeRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: ChatTimelineMetrics.inlineIconSpacing) {
                     detailText(detail, probes: !hasMoreLines)
                     Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
+                        .font(reading.caption2.weight(.semibold))
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isExpanded)
                 }
@@ -1484,7 +1501,7 @@ private struct ChatNoticeRow: View {
     @ViewBuilder
     private func detailText(_ detail: String, probes: Bool) -> some View {
         let text = Text(verbatim: detail)
-            .font(.caption)
+            .font(reading.caption)
             .lineLimit(isExpanded ? nil : Self.collapsedDetailLines)
             .frame(maxWidth: .infinity, alignment: .leading)
         if probes {
@@ -1545,6 +1562,7 @@ private struct ChatNoticeRow: View {
 }
 
 private struct ChatDividerRow: View {
+    var reading = ChatReadingFonts()
     let divider: ChatDivider
     @Environment(\.displayScale) private var displayScale
 
@@ -1553,14 +1571,14 @@ private struct ChatDividerRow: View {
             HStack(spacing: 10) {
                 line
                 Text(title)
-                    .font(.caption.weight(.medium))
+                    .font(reading.caption.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize()
                 line
             }
             if divider.kind == .compaction, let detail = divider.detail, !detail.isEmpty {
                 Text(verbatim: detail)
-                    .font(.caption)
+                    .font(reading.caption)
                     .foregroundStyle(.tertiary)
                     .lineLimit(ChatDivider.previewLines)
                     .multilineTextAlignment(.center)
@@ -1586,6 +1604,7 @@ private struct ChatDividerRow: View {
 }
 
 private struct ChatOlderHistoryRow: View {
+    var reading = ChatReadingFonts()
     let older: ChatOlderHistory
     let pull: ChatOlderPull.Phase
     let loadOlder: () -> Void
@@ -1608,19 +1627,19 @@ private struct ChatOlderHistoryRow: View {
                         .rotationEffect(.degrees(pull == .armed ? 180 : 0))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: pull)
                 }
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
             case .available:
                 Button("Load Earlier Messages", action: loadOlder)
-                    .font(.footnote)
+                    .font(reading.footnote)
             case .failed(let message):
                 VStack(spacing: 6) {
                     Text(message)
-                        .font(.footnote)
+                        .font(reading.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     Button("Retry", action: loadOlder)
-                        .font(.footnote)
+                        .font(reading.footnote)
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                 }

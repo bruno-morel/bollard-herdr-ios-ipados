@@ -8,6 +8,9 @@ enum ChatFontOption: String, CaseIterable, Identifiable, Sendable {
     case rounded
     case serif
     case monospaced
+    case ibmPlexMono = "ibm-plex-mono"
+    case menlo
+    case courierNew = "courier-new"
 
     var id: Self { self }
 
@@ -17,6 +20,9 @@ enum ChatFontOption: String, CaseIterable, Identifiable, Sendable {
         case .rounded: String(localized: "Rounded")
         case .serif: String(localized: "Serif")
         case .monospaced: String(localized: "Monospaced")
+        case .ibmPlexMono: TerminalFontOption.ibmPlexMono.title
+        case .menlo: TerminalFontOption.menlo.title
+        case .courierNew: TerminalFontOption.courierNew.title
         }
     }
 
@@ -25,8 +31,53 @@ enum ChatFontOption: String, CaseIterable, Identifiable, Sendable {
         case .system: .default
         case .rounded: .rounded
         case .serif: .serif
-        case .monospaced: .monospaced
+        case .monospaced, .ibmPlexMono, .menlo, .courierNew: .monospaced
         }
+    }
+    private var faceName: String? {
+        switch self {
+        case .ibmPlexMono: "IBMPlexMono"
+        case .menlo: "Menlo-Regular"
+        case .courierNew: "CourierNewPSMT"
+        default: nil
+        }
+    }
+
+    var usesNamedFace: Bool { faceName != nil }
+
+    @MainActor private static let installedFaces: [Self: UIFont] = {
+        _ = TerminalFontCatalog.registerBundledFonts()
+        return Dictionary(uniqueKeysWithValues: allCases.compactMap { option in
+            guard let name = option.faceName, let font = UIFont(name: name, size: 17) else { return nil }
+            return (option, font)
+        })
+    }()
+
+    @MainActor static var available: [Self] {
+        allCases.filter { !$0.usesNamedFace || installedFaces[$0] != nil }
+    }
+
+    @MainActor func namedFont(size: CGFloat) -> UIFont? {
+        guard usesNamedFace else { return nil }
+        return Self.installedFaces[self]?.withSize(size)
+    }
+
+    @MainActor func draftFont(from preferred: UIFont, size: CGFloat?) -> UIFont {
+        let points = size ?? preferred.pointSize
+        if let named = namedFont(size: points) { return named }
+        let design: UIFontDescriptor.SystemDesign
+        switch self {
+        case .rounded: design = .rounded
+        case .serif: design = .serif
+        case .system: return size.map { preferred.withSize($0) } ?? preferred
+        default: design = .monospaced
+        }
+        return UIFont(descriptor: preferred.fontDescriptor.withDesign(design) ?? preferred.fontDescriptor, size: points)
+    }
+
+    @MainActor func readingFont(size: CGFloat) -> Font {
+        if usesNamedFace, let font = namedFont(size: size) { return Font(font) }
+        return .system(size: size, design: design)
     }
 }
 
@@ -129,7 +180,7 @@ struct ChatFontDesign: ViewModifier {
     @Environment(\.chatFont) private var font
 
     func body(content: Content) -> some View {
-        content.fontDesign(isCode ? .monospaced : font.design)
+        if font.usesNamedFace { content } else { content.fontDesign(isCode ? .monospaced : font.design) }
     }
 }
 
@@ -143,17 +194,24 @@ extension EnvironmentValues {
     @Entry var chatReadingScale: CGFloat = 1
 }
 
-/// Keeps Markdown's relative styles when the reader chooses a size below the native range.
+/// Resolves prose and activity text against the same reading preferences.
+@MainActor
 struct ChatReadingFonts: DynamicProperty {
     @Environment(\.chatReadingScale) var scale
     @Environment(\.dynamicTypeSize) private var category
 
+    @Environment(\.chatFont) private var face
+    var usesExplicitFont: Bool { scale != 1 || face.usesNamedFace }
+
     func font(_ style: Font.TextStyle, _ uiStyle: UIFont.TextStyle) -> Font {
-        guard scale != 1 else { return .system(style) }
+        guard usesExplicitFont else { return .system(style) }
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(category))
-        return .system(size: UIFont.preferredFont(forTextStyle: uiStyle, compatibleWith: traits).pointSize * scale)
+        return face.readingFont(size: UIFont.preferredFont(forTextStyle: uiStyle, compatibleWith: traits).pointSize * scale)
     }
 
     var body: Font { font(.body, .body) }
+    var caption: Font { font(.caption, .caption1) }
+    var caption2: Font { font(.caption2, .caption2) }
+    var footnote: Font { font(.footnote, .footnote) }
     var subheadline: Font { font(.subheadline, .subheadline) }
 }

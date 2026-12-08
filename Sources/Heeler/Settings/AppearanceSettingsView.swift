@@ -128,7 +128,7 @@ private struct ChatAppearanceSection: View {
     var body: some View {
         Section {
             Picker("Font", selection: $font) {
-                ForEach(ChatFontOption.allCases) { @Sendable option in
+                ForEach(ChatFontOption.available) { @Sendable option in
                     Text(option.title).tag(option)
                 }
             }
@@ -141,7 +141,7 @@ private struct ChatAppearanceSection: View {
             }
             .accessibilityIdentifier("settings.chat.textSize")
             Text("Agents reply here as they would in Chat.")
-                .font(.system(size: bodyPoints, design: font.design))
+                .font(font.readingFont(size: bodyPoints))
                 .padding(.vertical, 4)
                 .accessibilityIdentifier("settings.chat.textSample")
             Toggle("Fold Finished Turns", isOn: $foldsFinishedTurns)

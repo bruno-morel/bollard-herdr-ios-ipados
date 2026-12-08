@@ -242,6 +242,7 @@ struct AgentComposerLinkPresentation: Equatable {
 struct AgentComposerView: View {
     let store: AgentComposerStore
     var bodyPoints: CGFloat? = nil
+    var fontOption: ChatFontOption = .system
     let status: AgentStatus
     /// Read-only projection of the Host's own connection telemetry; nil
     /// whenever there is nothing proven to show.
@@ -645,6 +646,7 @@ struct AgentComposerView: View {
                         lineLimit: isCollapsed ? 1 : 5,
                         isMonospaced: store.isCommandMode,
                         bodyPoints: bodyPoints,
+                        fontOption: fontOption,
                         keyboardHandoffID: keyboardHandoffID,
                         isKeyboardHandoffCurrent: isKeyboardHandoffCurrent,
                         onFirstResponderRequest: onFirstResponderRequest,
@@ -663,7 +665,7 @@ struct AgentComposerView: View {
                         onPasteImage: (actions.canBegin && !store.isCommandMode) ? actions.pasteImage : nil)
                     if store.draft.isEmpty {
                         let _ = dynamicTypeSize
-                        let typography = AgentComposerUITextView.typographyMetrics(for: .current, bodyPoints: bodyPoints)
+                        let typography = AgentComposerUITextView.typographyMetrics(for: .current, bodyPoints: bodyPoints, fontOption: fontOption)
                         Text(
                             store.isCommandMode
                                 ? String(localized: "Run shell command…")
@@ -1632,6 +1634,7 @@ private struct AgentComposerTextEditor: UIViewRepresentable {
     let lineLimit: Int
     var isMonospaced = false
     var bodyPoints: CGFloat? = nil
+    var fontOption: ChatFontOption = .system
     let keyboardHandoffID: UUID?
     let isKeyboardHandoffCurrent: (UUID) -> Bool
     let onFirstResponderRequest: (UUID, Bool) -> Void
@@ -1658,7 +1661,7 @@ private struct AgentComposerTextEditor: UIViewRepresentable {
         textView.backgroundColor = .clear
         textView.adjustsFontForContentSizeCategory = true
         textView.textContainer.lineFragmentPadding = 0
-        textView.updateMonospaced(isMonospaced, bodyPoints: bodyPoints)
+        textView.updateMonospaced(isMonospaced, bodyPoints: bodyPoints, fontOption: fontOption)
         textView.onKeyboardHandoffSettled = onKeyboardHandoffSettled
         textView.onHardwareReturn = onHardwareReturn
         textView.onHardwareEscape = onHardwareEscape
@@ -1669,7 +1672,7 @@ private struct AgentComposerTextEditor: UIViewRepresentable {
     func updateUIView(_ textView: AgentComposerUITextView, context: Context) {
         context.coordinator.onEdit = onEdit
         context.coordinator.onComposingChange = onComposingChange
-        textView.updateMonospaced(isMonospaced, bodyPoints: bodyPoints)
+        textView.updateMonospaced(isMonospaced, bodyPoints: bodyPoints, fontOption: fontOption)
         if textView.text != text {
             textView.text = text
         }
@@ -1868,6 +1871,7 @@ final class AgentComposerUITextView: UITextView {
     private var isMonospaced = false
     private var hasAppliedTypography = false
     private var bodyPoints: CGFloat?
+    private var fontOption: ChatFontOption = .system
 
     private var pastesAttachment: Bool {
         let board = UIPasteboard.general
@@ -2017,9 +2021,9 @@ final class AgentComposerUITextView: UITextView {
 
     private static var cachedTypography: TypographyMetrics?
 
-    static func typographyMetrics(for traitCollection: UITraitCollection, bodyPoints: CGFloat? = nil) -> TypographyMetrics {
+    static func typographyMetrics(for traitCollection: UITraitCollection, bodyPoints: CGFloat? = nil, fontOption: ChatFontOption = .system) -> TypographyMetrics {
         let preferred = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traitCollection)
-        let body = bodyPoints.map { preferred.withSize($0) } ?? preferred
+        let body = fontOption.draftFont(from: preferred, size: bodyPoints)
         let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 2
         if let cached = Self.cachedTypography, cached.bodyFont == body, cached.scale == scale {
             return cached
@@ -2080,15 +2084,16 @@ final class AgentComposerUITextView: UITextView {
     }
 
     private func typographyMetrics() -> TypographyMetrics {
-        Self.typographyMetrics(for: traitCollection, bodyPoints: bodyPoints)
+        Self.typographyMetrics(for: traitCollection, bodyPoints: bodyPoints, fontOption: fontOption)
     }
 
     var bodySingleLineHeight: CGFloat {
         typographyMetrics().bodySingleLineHeight
     }
 
-    func updateMonospaced(_ monospaced: Bool, bodyPoints: CGFloat? = nil) {
-        if hasAppliedTypography, monospaced == isMonospaced, self.bodyPoints == bodyPoints { return }
+    func updateMonospaced(_ monospaced: Bool, bodyPoints: CGFloat? = nil, fontOption: ChatFontOption = .system) {
+        if hasAppliedTypography, monospaced == isMonospaced, self.bodyPoints == bodyPoints, self.fontOption == fontOption { return }
+        self.fontOption = fontOption
         self.bodyPoints = bodyPoints
         isMonospaced = monospaced
         applyTypography()

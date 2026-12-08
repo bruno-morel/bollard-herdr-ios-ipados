@@ -322,7 +322,7 @@ private struct ChatMarkdownBlockView: View {
     }
 
     private func headingFont(_ level: Int) -> Font {
-        guard reading.scale != 1 else { return ChatMarkdownView.headingFont(level) }
+        guard reading.usesExplicitFont else { return ChatMarkdownView.headingFont(level) }
         switch level {
         case 1: return reading.font(.title2, .title2).bold()
         case 2: return reading.font(.title3, .title3).bold()
@@ -358,7 +358,7 @@ private struct ChatMarkdownBlockView: View {
     @ViewBuilder
     private func styledText(in font: Font) -> some View {
         let opensImages = imageOpener != nil && block.hasImageLinks
-        if opensImages || reading.scale != 1 {
+        if opensImages || reading.usesExplicitFont {
             let baseContent = fileOpener != nil && block.hasFileLinks
                 ? ChatFileLink.enabling(in: block.content, enabled: true) : block.content
             ChatMarkdownView.text(baseContent, in: font, opensImages: opensImages)
@@ -431,7 +431,7 @@ struct ChatMarkdownTableView: View {
 
     private func cellText(row: Int, column: Int) -> Text {
         let opensImages = imageOpener != nil && table.hasImageLinks
-        if opensImages || reading.scale != 1 {
+        if opensImages || reading.usesExplicitFont {
             let cell = fileOpener != nil && table.hasFileLinks
                 ? ChatFileLink.enabling(in: table.rows[row][column], enabled: true)
                 : table.rows[row][column]

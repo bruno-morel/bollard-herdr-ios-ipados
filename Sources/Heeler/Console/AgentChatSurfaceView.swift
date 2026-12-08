@@ -1224,7 +1224,8 @@ struct AgentChatSurfaceView: View {
     }
 
     private var pendingEchoes: [ChatPendingEcho] {
-        ChatComposerEchoes.pending(composer.messages, statuses: chat?.sendStatuses ?? [:])
+        let local = ChatComposerEchoes.pending(composer.messages, statuses: chat?.sendStatuses ?? [:])
+        return ChatComposerEchoes.includingQueue(chat?.queuedPreviews ?? [], in: local)
     }
 
     private var sentMessages: [AgentChatStore.SentMessage] {
@@ -1590,6 +1591,7 @@ struct AgentChatSurfaceView: View {
         return AgentComposerView(
             store: composer,
             bodyPoints: ChatTextSettings.points(system: dynamicTypeSize, offset: textSizeOffset),
+            fontOption: chatFont,
             status: composerStatus,
             hostTelemetry: nil,
             hostTelemetryProvider: insideStreamPane ? nil : { [console] in

@@ -1636,6 +1636,15 @@ final class ConsoleStore {
                     guard let self else { throw TransportError.cancelled }
                     try await self.pasteIntoAgent(text, paneID: paneID, on: hostID)
                 }))
+        if program == .codex {
+            let id = agent.id
+            source.readQueueScreen = { [weak self] in
+                guard let self, !self.isSavedChat(id), let live = self.projections[hostID],
+                    live.chatCacheScope == resolvedCoreScope || !live.usesProcessBoundChat
+                else { throw TransportError.cancelled }
+                return try await live.readTerminalScreen(paneID)
+            }
+        }
         source.requiresIndependentInputSession = hostProjection is RexConsoleProjection
         if let typing = hostProjection.checkedChatTyping(at: paneID) {
             source.screen = typing.blockedScreen

@@ -61,6 +61,48 @@ enum CodexPlanPrompt {
 enum CodexQueuedNotice {
     static let heading = "Messages to be submitted after next tool call"
 
+    /// Codex paints these previews before it writes the corresponding transcript entries.
+    /// A questions-only section has a heading but no arrow-prefixed messages.
+    static func messages(in screen: ANSIScreen) -> [String] {
+        let headings = [heading, "Messages to be submitted at end of turn", "Queued follow-up inputs"]
+        let rows = screen.rows
+        var messages: [String] = []
+        var index = 0
+        while index < rows.count {
+            let row = rows[index]
+            index += 1
+            guard row.indent == 0, row.trimmedText.hasPrefix("• ") else { continue }
+            var title = String(row.trimmedText.dropFirst(2))
+            while index < rows.count, rows[index].indent == 2,
+                headings.contains(where: { $0.hasPrefix(title + " ") })
+            {
+                title += " " + rows[index].trimmedText
+                index += 1
+            }
+            guard headings.contains(where: { title == $0 || title.hasPrefix($0 + " (") }) else { continue }
+            // The keyboard hint in the first heading can wrap onto additional rows.
+            while index < rows.count, rows[index].indent == 2, !rows[index].trimmedText.hasPrefix("↳ ") {
+                index += 1
+            }
+            while index < rows.count, rows[index].indent == 2, rows[index].trimmedText.hasPrefix("↳ ") {
+                var lines = [String(rows[index].trimmedText.dropFirst(2))]
+                index += 1
+                var blanks = 0
+                while index < rows.count {
+                    let next = rows[index]
+                    if next.isBlank { blanks += 1; index += 1; continue }
+                    guard (next.indent ?? 0) >= 4, !next.trimmedText.hasSuffix(" edit last queued message") else { break }
+                    lines.append(contentsOf: repeatElement("", count: blanks))
+                    blanks = 0
+                    lines.append(String(next.text.dropFirst(4)).trimmingCharacters(in: .whitespaces))
+                    index += 1
+                }
+                messages.append(lines.joined(separator: "\n"))
+            }
+        }
+        return messages
+    }
+
     /// Whether the notice lists a reply to the question titled `title`.
     static func shows(answerTo title: String, in screen: ANSIScreen) -> Bool {
         guard let heading = screen.rows.lastIndex(where: { $0.text.contains(heading) }) else { return false }

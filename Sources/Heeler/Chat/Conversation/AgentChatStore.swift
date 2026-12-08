@@ -24,6 +24,7 @@ struct AgentChatSource: Sendable {
     /// which say how its program was launched; nil where nothing can read
     /// them.
     var processInfo: (@Sendable () async throws -> PaneProcessInfo)?
+    var readQueueScreen: (@MainActor @Sendable () async throws -> ANSIScreen)?
     var codexThreadHold: (@Sendable () async throws -> CodexThreadHold?)?
     var isSavedChat: (@MainActor @Sendable () -> Bool)? = nil
     var resumedSession: @MainActor @Sendable () -> AgentSessionInfo? = { nil }
@@ -280,6 +281,8 @@ final class AgentChatStore {
     /// The conversation as last read, or why there is none.
     private(set) var conversation: ChatConversationSnapshot
     /// Whether a Chat view is showing this conversation.
+    private(set) var queuedPreviews: [ChatPendingEcho] = []
+    @ObservationIgnored private var lastQueueRead: Date?
     private(set) var isVisible = false
     private(set) var isReadingSavedCopy = true
     /// Changes whenever Chat starts following another conversation, which
@@ -992,6 +995,7 @@ final class AgentChatStore {
         viewers.remove(viewer)
         guard viewers.isEmpty else { return }
         isVisible = false
+        clearQueue()
         stopLoop()
         startLoop(afterPause: true)
         blocked.hide()
@@ -1003,6 +1007,7 @@ final class AgentChatStore {
     /// The app went to the background; Chat keeps its place.
     func suspend() {
         isSuspended = true
+        clearQueue()
         stopLoop()
         blocked.suspend()
     }
@@ -1027,6 +1032,7 @@ final class AgentChatStore {
         switchConfirmTask = nil
         viewers.removeAll()
         isVisible = false
+        clearQueue()
         needsFastInitialOpen = false
         needsDeferredAgentRefresh = false
         warmedPrefetchKey = nil
@@ -1276,6 +1282,7 @@ final class AgentChatStore {
         isHostConnected = isConnected
         refreshBackgroundWork()
         guard isConnected else {
+            clearQueue()
             if isWatchingWhileHidden { stopLoop() }
             return
         }
@@ -1549,6 +1556,7 @@ final class AgentChatStore {
         let statusChanged = next.status != agent.status
         let sessionChanged = next.agentSession != agent.agentSession
         let identityChanged = !sameIdentity(agent, next)
+        if identityChanged || sessionChanged || (statusChanged && next.status != .working && next.status != .blocked) { clearQueue() }
         if identityChanged {
             let previousTerminalID = agent.terminalID
             if previousTerminalID != next.terminalID {
@@ -1901,9 +1909,40 @@ final class AgentChatStore {
         if !backingOff, launchCheckIsDue { await checkLaunch() }
     }
 
+    private var canReadQueue: Bool {
+        guard program == .codex, isVisible, isHostConnected, !isSuspended, !isAwaitingSession,
+            !source.requiresIndependentInputSession, sessionConcern == nil,
+            let followed, resolution == .bound(followed),
+            case .following = conversation.phase, !conversation.isFromCache, conversation.readFailure == nil
+        else { return false }
+        return agent.status == .working || agent.status == .blocked || hasUnsettledSends
+    }
+
+    private func clearQueue() {
+        lastQueueRead = nil
+        if !queuedPreviews.isEmpty { queuedPreviews = [] }
+    }
+
+    /// Piggyback on foreground transcript refreshes. Idle, hidden and saved sessions
+    /// never open an observer. A refreshed preview cannot cross a session switch.
+    private func refreshQueue() async {
+        guard canReadQueue, let readScreen = source.readQueueScreen else { return }
+        let started = now()
+        if let lastQueueRead, started.timeIntervalSince(lastQueueRead) < 5 { return }
+        let generation = conversationGeneration
+        lastQueueRead = started
+        let screen = try? await readScreen()
+        guard !Task.isCancelled, canReadQueue, generation == conversationGeneration, lastQueueRead == started else { return }
+        let updated = ChatComposerEchoes.queued(screen.map(CodexQueuedNotice.messages(in:)) ?? [], previous: queuedPreviews)
+        if updated != queuedPreviews { queuedPreviews = updated }
+    }
+
     private func runSecondaryBackgroundWorkScans(
         engine: ChatConversationEngine, snapshot: ChatConversationSnapshot, polled: Bool, opened: Bool
     ) async {
+        if program == .codex, olderRequest == nil, polled || opened, engine === self.engine {
+            await refreshQueue()
+        }
         if olderRequest == nil, polled, case .following = snapshot.phase, snapshot.readFailure == nil {
             let progress = await engine.followWorkflows()
             if engine === self.engine { workflowProgress = progress }
@@ -2955,6 +2994,7 @@ final class AgentChatStore {
         pickGuardSends = []
         pickGuardTurnEnd = nil
         transcriptReadFailure = nil
+        clearQueue()
         conversationGeneration += 1
         shellCommandPollTask?.cancel()
         shellCommandPollTask = nil
@@ -3681,6 +3721,9 @@ final class AgentChatStore {
         if isAwaitingSession { next.phase = .unavailable(awaitingReason) }
         if olderRequest != nil, next.older == .available { next.older = .loading }
         if next.entriesVersion != conversation.entriesVersion { lastActivity = now() }
+        if !queuedPreviews.isEmpty, next.transcript.latestPromptOffset != conversation.transcript.latestPromptOffset {
+            clearQueue()
+        }
         conversation = next
         // A prompt the transcript recorded since: the terminal is back in
         // this conversation.

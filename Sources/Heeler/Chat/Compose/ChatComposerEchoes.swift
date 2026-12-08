@@ -49,6 +49,38 @@ enum ChatComposerEchoes {
         }
     }
 
+    /// Allocate a stable row per queue occurrence, including repeated identical messages.
+    static func queued(_ texts: [String], previous: [ChatPendingEcho]) -> [ChatPendingEcho] {
+        var remaining = previous
+        return texts.map { text in
+            if let index = remaining.firstIndex(where: { $0.text == text }) { return remaining.remove(at: index) }
+            return ChatPendingEcho(id: UUID(), text: text, state: .queued)
+        }
+    }
+
+    /// A phone send and the terminal's preview can describe the same message. Keep
+    /// its full text and attachments even when Codex has wrapped or shortened it.
+    static func includingQueue(_ queue: [ChatPendingEcho], in echoes: [ChatPendingEcho]) -> [ChatPendingEcho] {
+        guard !queue.isEmpty else { return echoes }
+        func key(_ text: String) -> String { text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ") }
+        var remaining = echoes
+        let ordered = queue.map { preview in
+            let shown = key(preview.text)
+            let eligible = remaining.indices.filter { [.sending, .sent, .unconfirmed, .outcomeUnknown].contains(remaining[$0].state) }
+            var match = eligible.first { key(remaining[$0].text) == shown }
+            if match == nil, shown.hasSuffix("…") {
+                let prefix = shown.dropLast().trimmingCharacters(in: .whitespaces)
+                let candidates = eligible.filter { !prefix.isEmpty && key(remaining[$0].text).hasPrefix(prefix) }
+                if candidates.count == 1 { match = candidates.first }
+            }
+            guard let match else { return preview }
+            var local = remaining.remove(at: match)
+            local.state = .queued
+            return local
+        }
+        return remaining + ordered
+    }
+
     /// The echoes below the transcript. A message the transcript recorded
     /// gives way to its entry, and a failure shows only while it is Chat's
     /// latest message, the one the Composer offers to retry. So does a send

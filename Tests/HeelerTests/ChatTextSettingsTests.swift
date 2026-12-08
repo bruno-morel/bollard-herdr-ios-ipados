@@ -54,6 +54,35 @@ struct ChatTextSettingsTests {
         #expect(editor.bodySingleLineHeight >= 36)
     }
 
+    @MainActor @Test func developerFacesResolveAndApplyToTheDraft() throws {
+        #expect(ChatFontOption.available.contains(.ibmPlexMono))
+        let editor = AgentComposerUITextView()
+        editor.text = "Keep my reply"
+        for option in ChatFontOption.available where option.usesNamedFace {
+            let face = try #require(option.namedFont(size: 9))
+            #expect(face.fontDescriptor.symbolicTraits.contains(.traitMonoSpace))
+            editor.updateMonospaced(false, bodyPoints: 9, fontOption: option)
+            #expect(editor.font?.fontName == face.fontName)
+            #expect(editor.font?.pointSize == 9)
+            #expect(editor.text == "Keep my reply")
+        }
+    }
+
+    @MainActor @Test func compactActivityDetailsReflowWithTheChatSize() throws {
+        let text = String(repeating: "Checking the result of a command. ", count: 16)
+        let row = ChatRow(id: .entry(ChatEntryID("thought")), content: .reasoning(ChatReasoning(text: text)),
+                          revision: 1, topSpacing: 0)
+        func height(_ scale: CGFloat) throws -> Int {
+            let reading = ChatReadingScale()
+            reading.value = scale
+            let actions = ChatRowActions(toggle: { _ in }, loadOlder: {}, copy: { _ in }, selectText: { _ in }, missingOutputText: "")
+            let view = ChatRowView(row: row, isExpanded: true, actions: actions, readingScale: reading)
+                .environment(\.chatFont, .ibmPlexMono).dynamicTypeSize(.xSmall).frame(width: 280)
+            return try #require(ImageRenderer(content: view).cgImage).height
+        }
+        #expect(try height(ChatTextSettings.scale(offset: -9)) < height(1))
+    }
+
     @MainActor @Test func compactMarkdownReflowsAtFoldedAndSplitWidths() throws {
         let blocks = ChatMarkdown.blocks(from: String(repeating: "**Important** and `some code` in this reply. ", count: 18))
         for width in [240, 360, 720] {
