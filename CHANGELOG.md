@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- The iPhone and iPad stream toolbar opens **Conversation** and **Questions** with one tap on the menu. At the newest reply, the scroll buttons give their space back to the transcript. Their shortcuts are also in that menu. A keyboard-down button beside **!** dismisses the keyboard while keeping the draft.
+
 - In the mobile stream information pane, **Containers** shows tappable published port badges and opens HTTP and HTTPS services in the default browser.
 
 - Add stream from the dashboard toolbar to open a running conversation, create a worktree from a branch, or reopen a stream from its checkout or saved branch.
@@ -20,7 +22,7 @@ Entries reference the pull request that made the change.
 - The live mobile stream inspector offers Agent, Containers and Branch. Stream headers follow the rounded screen corners. Hosts, settings, the chat/terminal switch and the agent’s actions use the window toolbar. The accordion and conversation use the available height as the Duo folds and unfolds.
 
 - Expand one live stream and switch using folded status cards from all connected workspaces. Tap a header to expand its conversation in place or fold it again. The vertical order holds across iPhone and iPad orientations. Questions offers the requesting agent’s or helper’s native reply controls above the conversation.
-- On iPhone and iPad, a green Conversation button means the agent is ready. Tap an amber Conversation to read requests from that agent and its helpers above the chat.
+- On iPhone and iPad, a green Conversation button means the agent is ready. Choose **Questions** from the Conversation menu to read requests from that agent and its helpers above the chat.
 
 - Bollard Herdr now opens directly to a two-stream dashboard for live agents. Pick a saved host’s agents, reply in place, and inspect their checkout, logs and checks. The standalone preview still runs with sample streams.
 - Install Bollard Herdr alongside Heeler on iPhone and iPad. Its widgets, shared keys, and deep links belong to the fork.

@@ -381,6 +381,7 @@ private struct BollardLane<Detail: View>: View {
     @State private var info = false
     @State private var section: StreamInfo = .agent
     @State private var pendingDialog: StreamPendingDialog?
+    @State private var timelineMenu: StreamTimelineMenu?
     @State private var composerHeight: CGFloat = 0
     @State private var lastQuestionActivity = BollardQuestionActivity()
 
@@ -434,6 +435,7 @@ private struct BollardLane<Detail: View>: View {
                                     .environment(\.insideStreamPane, true)
                                     .environment(\.streamToolSelection, $tool)
                                     .onPreferenceChange(StreamPendingDialogKey.self) { pendingDialog = $0 }
+                                    .onPreferenceChange(StreamTimelineMenuKey.self) { timelineMenu = $0 }
                                     .onPreferenceChange(BollardComposerHeight.self) { composerHeight = $0 }
                                     .environment(\.detailSurfaceEdges, [])
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -476,7 +478,9 @@ private struct BollardLane<Detail: View>: View {
 
     private func tools(labels: Bool) -> some View {
         BollardToolsBar(tool: tool, showsInfo: info, labels: labels, identity: pin?.pane ?? "stream",
-                        tone: state.tone, select: { tool = $0 }, toggleInfo: { info.toggle() })
+                        tone: state.tone, select: { tool = $0 }, toggleInfo: { info.toggle() }) {
+            if let timelineMenu, timelineMenu.agent == row?.id { timelineMenu }
+        }
     }
 
 }

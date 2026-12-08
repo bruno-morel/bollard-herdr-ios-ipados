@@ -216,6 +216,10 @@ struct AgentChatSurfaceView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
         .preference(key: StreamPendingDialogKey.self, value: pendingStreamDialog)
+        .preference(key: StreamTimelineMenuKey.self,
+                    value: insideStreamPane && presentation == .timeline
+                        ? StreamTimelineMenu(agent: agent.id, controls: floatingControls, bottomEdge: bottomEdge)
+                        : nil)
         .confirmationDialog(
             switchQuestion?.title ?? "", isPresented: switchQuestionShown, titleVisibility: .visible,
             presenting: switchQuestion
@@ -683,6 +687,7 @@ struct AgentChatSurfaceView: View {
             controls: floatingControls,
             timeline: activeTimeline,
             showsTimeline: presentation == .timeline,
+            usesMenuAtEnd: insideStreamPane,
             isHoldingTopJump: isHoldingTopJump,
             onCollapseHeightChange: { collapseControlHeight = $0 },
             collapse: { collapseRequest += 1 },
@@ -724,8 +729,8 @@ struct AgentChatSurfaceView: View {
                 collapseRequest: collapseRequest,
                 topObstruction: topInset + headerObstruction + bannerHeight,
                 bottomEdge: bottomEdge,
-                collapseControlClearance: collapseControlHeight,
-                jumpControlClearance: AgentDetailHeader.controlSize,
+                collapseControlClearance: insideStreamPane ? 0 : collapseControlHeight,
+                jumpControlClearance: insideStreamPane ? 0 : AgentDetailHeader.controlSize,
                 trailingReserve: edgeHandleReserve,
                 textSize: ChatTextSettings.size(system: dynamicTypeSize, offset: textSizeOffset),
                 font: chatFont,
@@ -3325,10 +3330,47 @@ struct AgentChatSurfaceView: View {
 /// `AgentChatSurfaceView.body`.
 @MainActor
 @Observable
-private final class ChatFloatingControlsState {
+final class ChatFloatingControlsState {
     var isFollowing = true
     var canJumpToPreviousMessage = false
     var canCollapseTrajectory = false
+}
+
+/// The expanded stream puts transcript navigation in its existing menu. Reading
+/// the scroll flags here keeps scrolling local to the chat and its menu.
+struct StreamTimelineMenu: View, Equatable {
+    let agent: ConsoleAgent.ID
+    let controls: ChatFloatingControlsState
+    let bottomEdge: ChatTimelineBottomEdge
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.agent == rhs.agent && lhs.controls === rhs.controls && lhs.bottomEdge === rhs.bottomEdge
+    }
+
+    var body: some View {
+        Section {
+            if controls.canJumpToPreviousMessage {
+                Button("Earlier message", systemImage: "chevron.up") { bottomEdge.controller?.jumpToPreviousUserMessage() }
+                Button("Jump to Top", systemImage: "arrow.up.to.line") { bottomEdge.controller?.jumpToTop() }
+            }
+            if !controls.isFollowing {
+                Button("Newer message", systemImage: "chevron.down") { bottomEdge.controller?.jumpToNextUserMessage() }
+                Button("Jump to Latest", systemImage: "arrow.down.to.line") { bottomEdge.controller?.jumpToLatest() }
+            }
+            if controls.canCollapseTrajectory {
+                Button("Collapse Current Trajectory", systemImage: "arrow.down.and.line.horizontal.and.arrow.up") {
+                    bottomEdge.controller?.collapseCurrentTrajectory()
+                }
+            }
+        }
+    }
+}
+
+struct StreamTimelineMenuKey: PreferenceKey {
+    static let defaultValue: StreamTimelineMenu? = nil
+    static func reduce(value: inout StreamTimelineMenu?, nextValue: () -> StreamTimelineMenu?) {
+        if let next = nextValue() { value = next }
+    }
 }
 
 /// Memoizes marked `ChatEntry` overlays (`BlockedHistory` + `ChatToolOutputs`)
@@ -3439,6 +3481,7 @@ private struct ChatFloatingTimelineControlsOverlay: View {
     let controls: ChatFloatingControlsState
     let timeline: ChatTimelineModel
     let showsTimeline: Bool
+    let usesMenuAtEnd: Bool
     let isHoldingTopJump: Bool
     let onCollapseHeightChange: (CGFloat) -> Void
     let collapse: () -> Void
@@ -3449,17 +3492,18 @@ private struct ChatFloatingTimelineControlsOverlay: View {
     let jumpLatest: () -> Void
 
     var body: some View {
-        let isReady = timeline.state.isReady
+        let showsControls = showsTimeline && timeline.state.isReady
+            && (!usesMenuAtEnd || !controls.isFollowing || isHoldingTopJump)
         HStack(alignment: .bottom, spacing: 0) {
             Spacer(minLength: 0)
             ChatCollapseTrajectoryButton(
-                isVisible: showsTimeline && isReady && controls.canCollapseTrajectory,
+                isVisible: showsControls && controls.canCollapseTrajectory,
                 action: collapse)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onCollapseHeightChange($0) }
             ChatMessageJumpControl(
-                showsPrevious: showsTimeline && isReady
+                showsPrevious: showsControls
                     && (controls.canJumpToPreviousMessage || isHoldingTopJump),
-                showsLatest: showsTimeline && isReady && !controls.isFollowing,
+                showsLatest: showsControls && !controls.isFollowing,
                 jumpPrevious: jumpPrevious,
                 jumpTop: jumpTop,
                 jumpTopHoldingChanged: jumpTopHoldingChanged,

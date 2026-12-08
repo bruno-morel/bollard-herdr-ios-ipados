@@ -841,6 +841,20 @@ struct AgentComposerView: View {
         HStack(spacing: 8) {
             if offersAddMenu { addMenu }
             if supportsCommandMode { commandModeButton }
+            if !showsAgentSwitcher && isKeyboardPresented {
+                Button(action: putKeyboardAway) {
+                    Image(systemName: "keyboard.chevron.compact.down")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(secondaryActionTint)
+                        .frame(width: 32, height: 32)
+                        .background(secondaryActionTint.opacity(0.14), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss keyboard")
+                .accessibilityIdentifier("composer.dismissKeyboard")
+            }
 
             if let links = linkPresentation {
                 Button {
@@ -1102,8 +1116,7 @@ struct AgentComposerView: View {
 
     private func dismissOrPresentKeyboard() {
         if isKeyboardPresented {
-            hideKeyboard()
-            keyboardHandoff.keyboardWasPutAway()
+            putKeyboardAway()
         } else {
             setKeyboardPresentation(.system)
             isInputFocused = true
@@ -1119,6 +1132,10 @@ struct AgentComposerView: View {
     private func hideKeyboardFromPull() {
         guard isKeyboardPresented else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        putKeyboardAway()
+    }
+
+    private func putKeyboardAway() {
         hideKeyboard()
         keyboardHandoff.keyboardWasPutAway()
     }

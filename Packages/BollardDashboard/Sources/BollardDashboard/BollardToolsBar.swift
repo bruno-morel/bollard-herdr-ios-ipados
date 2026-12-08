@@ -1,6 +1,6 @@
 import SwiftUI
 
-public struct BollardToolsBar: View {
+public struct BollardToolsBar<ConversationCommands: View>: View {
     let tool: StreamTool
     let tone: BollardConversation.Tone
     let showsInfo: Bool
@@ -8,9 +8,11 @@ public struct BollardToolsBar: View {
     let identity: String
     let select: (StreamTool) -> Void
     let toggleInfo: () -> Void
+    @ViewBuilder let conversationCommands: () -> ConversationCommands
 
     public init(tool: StreamTool, showsInfo: Bool, labels: Bool, identity: String, tone: BollardConversation.Tone = .neutral,
-                select: @escaping (StreamTool) -> Void, toggleInfo: @escaping () -> Void) {
+                select: @escaping (StreamTool) -> Void, toggleInfo: @escaping () -> Void,
+                @ViewBuilder conversationCommands: @escaping () -> ConversationCommands = { EmptyView() }) {
         self.tone = tone
         self.tool = tool
         self.showsInfo = showsInfo
@@ -18,17 +20,22 @@ public struct BollardToolsBar: View {
         self.identity = identity
         self.select = select
         self.toggleInfo = toggleInfo
+        self.conversationCommands = conversationCommands
     }
 
     public var body: some View {
         HStack(spacing: 3) {
             Menu {
-                Button("Conversation") { select(.conversation) }
-                Button("Questions") { select(.questions) }
+                ForEach([StreamTool.conversation, .questions], id: \.self) { option in
+                    Button { select(option) } label: {
+                        Label(LocalizedStringKey(option.rawValue), systemImage: option == tool ? "checkmark" : option.icon)
+                    }
+                    .accessibilityIdentifier("bollard.\(identity).show.\(option.rawValue)")
+                }
+                conversationCommands()
             } label: {
-                BollardConversationButtonLabel(tone: tone, labels: labels, active: [.conversation, .questions].contains(tool))
-            } primaryAction: {
-                select(tone == .attention ? .questions : .conversation)
+                BollardConversationButtonLabel(tone: tone, labels: labels, active: [.conversation, .questions].contains(tool),
+                                               showsQuestions: tool == .questions)
             }
             .accessibilityIdentifier("bollard.\(identity).conversation")
             Button { select(.docker) } label: {
@@ -87,10 +94,13 @@ public struct BollardConversationButtonLabel: View {
     let labels: Bool
     let active: Bool
 
-    public init(tone: BollardConversation.Tone, labels: Bool, active: Bool) {
+    let showsQuestions: Bool
+
+    public init(tone: BollardConversation.Tone, labels: Bool, active: Bool, showsQuestions: Bool = false) {
         self.tone = tone
         self.labels = labels
         self.active = active
+        self.showsQuestions = showsQuestions
     }
 
     public var body: some View {
@@ -108,7 +118,8 @@ public struct BollardConversationButtonLabel: View {
         }
         HStack(spacing: 4) {
             Image(systemName: icon)
-            if labels { Text("Conversation") }
+            if labels { Text(showsQuestions ? "Questions" : "Conversation") }
+            Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.primary)
@@ -116,7 +127,7 @@ public struct BollardConversationButtonLabel: View {
         .background(color.opacity(tone == .neutral && !active ? 0.08 : 0.23), in: RoundedRectangle(cornerRadius: 5))
         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Conversation")
+        .accessibilityLabel("Conversation, Questions")
         .accessibilityValue(value)
     }
 

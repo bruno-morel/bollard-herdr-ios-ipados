@@ -52,6 +52,22 @@ final class DashboardUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bollard.work"].exists)
     }
 
+    @MainActor func testConversationMenuReopensQuestionsAndReturnsToTheSameChat() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["bollard.marketing"].tap()
+        app.buttons["bollard.marketing.closeTool"].tap()
+        let menu = app.buttons["bollard.marketing.conversation"]
+        menu.tap()
+        app.buttons["bollard.marketing.show.Questions"].tap()
+        let question = app.staticTexts["Should the launch note lead with the new feature or the customer story?"]
+        XCTAssertTrue(question.exists)
+        menu.tap()
+        app.buttons["bollard.marketing.show.Conversation"].tap()
+        XCTAssertFalse(app.buttons["bollard.marketing.closeTool"].exists)
+        XCTAssertTrue(menu.exists)
+    }
+
     @MainActor func testDockerOpensAboveItsOwnConversation() {
         let app = XCUIApplication()
         app.launch()

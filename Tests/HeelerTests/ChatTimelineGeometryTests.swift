@@ -322,10 +322,12 @@ struct ChatTimelineGeometryTests {
     @Test("A capped text estimate does not reserve hidden lines")
     func cappedTextEstimate() {
         let extent = ChatRowExtent(textBytes: 4_200, blocks: 11, chrome: 8, lineLimit: 1)
-        #expect(extent.height(textWidth: 358, metrics: .standard) == 8 + 22)
+        let chromeAndOneLine: CGFloat = 8 + 22
+        #expect(extent.height(textWidth: 358, metrics: .standard) == chromeAndOneLine)
 
         let group = ChatRowExtent(textBytes: 4_200, blocks: 1, chrome: 8, lineLimit: 2)
-        #expect(group.height(textWidth: 358, metrics: .standard) == 8 + 44)
+        let chromeAndTwoLines: CGFloat = 8 + 44
+        #expect(group.height(textWidth: 358, metrics: .standard) == chromeAndTwoLines)
     }
 
     @Test("A row's text comes to whole points, whatever the line height")
