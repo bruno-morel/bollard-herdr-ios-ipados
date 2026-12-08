@@ -1590,6 +1590,7 @@ struct AgentChatSurfaceView: View {
                 onTogglePin: { id in
                     console.togglePin(hostID: id.hostID, paneID: id.paneID)
                 }),
+            showsAgentSwitcher: !insideStreamPane,
             switcherProvider: { agentSwitcher },
             keyboardHandoff: keyboardHandoff,
             keyboardHeight: composerKeyboardLayout.availableToolsHeight,

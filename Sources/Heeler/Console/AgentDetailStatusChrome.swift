@@ -20,14 +20,17 @@ struct AgentDetailStatusChrome: View {
     let chromeColorScheme: ColorScheme
     @Environment(\.showAgentStatusExplanation) private var showStatusExplanation
 
+    @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.composerQuestionDestination) private var questions
     @ScaledMetric(relativeTo: .caption2) private var compactWidth: CGFloat = 370
     @State private var compact = true
 
+    private var showsActivity: Bool { !(insideStreamPane && status == .idle) }
+
     private var largeContentSummary: String {
         var parts: [String] = []
         if let title = status.displayTitle {
-            parts.append(title)
+            if showsActivity { parts.append(title) }
         } else if showStatusExplanation != nil {
             parts.append(String(localized: "Unknown"))
         }
@@ -57,13 +60,13 @@ struct AgentDetailStatusChrome: View {
             || (session != nil && sessionControls?.setPermissionMode != nil)
         let summary = largeContentSummary
         let leading = HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if let title = status.displayTitle {
+            if let title = status.displayTitle, showsActivity {
                 statusLabel(title)
                     .lineLimit(1)
                     .fixedSize()
                     .layoutPriority(2)
                 if showsGit || showsSession { StatusLineDivider() }
-            } else if let showStatusExplanation {
+            } else if status.displayTitle == nil, let showStatusExplanation {
                 unknownStatusButton(showStatusExplanation)
                     .lineLimit(1)
                     .fixedSize()

@@ -260,6 +260,7 @@ struct AgentComposerView: View {
     /// into near-black and the row disappears.
     let chromeColorScheme: ColorScheme
     let switcher: TerminalAgentSwitcher
+    var showsAgentSwitcher = true
     /// Optional lazy switcher reader so `chatDisplayAgents` churn across other
     /// Agents redraws only `TerminalAgentSwitcherRow` instead of `AgentComposerView`.
     var switcherProvider: (@MainActor () -> TerminalAgentSwitcher)? = nil
@@ -364,16 +365,18 @@ struct AgentComposerView: View {
                         .modifier(ComposerInputReplacement(replacement: inputReplacement ?? liveVoiceRecorder))
                         .padding(inputAreaInsets)
 
-                    ComposerSwitcherSlot(
-                        fallback: switcher,
-                        provider: switcherProvider,
-                        isInputFocused: isInputFocused,
-                        keyboardHandoff: keyboardHandoff,
-                        isKeyboardUp: isKeyboardPresented,
-                        toggleKeyboard: dismissOrPresentKeyboard,
-                        isToolsKeyboardPresented: isToolsKeyboardPresented,
-                        switchKeyboard: keyboardSwitchAction,
-                        modeControl: modeControl)
+                    if showsAgentSwitcher {
+                        ComposerSwitcherSlot(
+                            fallback: switcher,
+                            provider: switcherProvider,
+                            isInputFocused: isInputFocused,
+                            keyboardHandoff: keyboardHandoff,
+                            isKeyboardUp: isKeyboardPresented,
+                            toggleKeyboard: dismissOrPresentKeyboard,
+                            isToolsKeyboardPresented: isToolsKeyboardPresented,
+                            switchKeyboard: keyboardSwitchAction,
+                            modeControl: modeControl)
+                    }
                 }
                 // What the card holds keeps to its corners; the glass behind
                 // it draws its own edge.
@@ -500,7 +503,7 @@ struct AgentComposerView: View {
 
     /// Pull down to hide the keyboard. It sits in the card's top inset, so
     /// showing it moves nothing, and shows only while there is a keyboard to
-    /// hide. The Switcher row's keyboard button does the same for VoiceOver.
+    /// hide. In the accordion the grabber also offers dismissal to VoiceOver.
     private var keyboardGrabber: some View {
         Capsule()
             .fill(keyboardPull > 0 ? HierarchicalShapeStyle.secondary : .tertiary)
@@ -540,7 +543,10 @@ struct AgentComposerView: View {
                         hideKeyboardFromPull()
                     }
             )
-            .accessibilityHidden(true)
+            .accessibilityLabel("Dismiss keyboard")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { dismissOrPresentKeyboard() }
+            .accessibilityHidden(showsAgentSwitcher || !isKeyboardPresented)
     }
 
     /// The input with its suggestions, notices and actions; a card in its
@@ -905,6 +911,15 @@ struct AgentComposerView: View {
             AgentActionMenuContent(
                 actions: actions,
                 sections: AgentActionMenuPolicy.composerAddSections)
+            if !showsAgentSwitcher, isKeyboardPresented, let keyboardSwitchAction {
+                Button(action: keyboardSwitchAction) {
+                    if isToolsKeyboardPresented {
+                        Label("Show iOS keyboard", systemImage: "keyboard")
+                    } else {
+                        Label("Show tools keyboard", systemImage: "wrench.and.screwdriver")
+                    }
+                }
+            }
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 15, weight: .semibold))

@@ -44,6 +44,8 @@ Entries reference the pull request that made the change.
 
 ### Changed
 
+- The accordion chat composer leaves agent switching and Idle status to the stream headers. Tap the message field to type.
+
 - Separate **Model** and **Effort** into sibling menus under the **Chat** header title pill, allow selecting model and effort anytime (queuing changes while an Agent is working or switching settings and applying them automatically once idle), and keep the open header menu from refreshing, jumping back to the top, or closing on background Agent updates. (PR #1015)
 - Widen the keyboard-dismissal grabber along the top edge of the **Composer** card so it is easier to see and pull down. (PR #1014)
 - Match the **Usage** tab's header spacing and scroll-to-inline bar transition to the **GitHub** tab, so its status subtitle (such as **Refreshing** or **Updated**) sits cleanly below the **Usage** title and crossfades into the navigation bar on scroll. (PR #1012)
