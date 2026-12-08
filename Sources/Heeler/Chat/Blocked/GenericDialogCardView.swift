@@ -7,6 +7,7 @@ struct GenericDialogCard: View {
     let store: BlockedCardStore
     let maxHeight: CGFloat
     let openTerminal: (() -> Void)?
+    @Environment(\.presentsDialogInQuestions) private var inQuestions
     @State private var showsKeys = false
 
     private var numbers: [Int] { excerpt.numbered.keys.sorted() }
@@ -20,7 +21,8 @@ struct GenericDialogCard: View {
             if !excerpt.reason.isEmpty {
                 BlockedCardText(excerpt.reason)
             }
-            // The options stay in view below the rows, which scroll.
+            if inQuestions { optionButtons }
+            // The terminal excerpt scrolls independently of the answer buttons.
             // The box holds still and its rows scroll inside it, so a long
             // excerpt keeps its corners.
             ChatTerminalBlock {
@@ -28,20 +30,7 @@ struct GenericDialogCard: View {
                     GenericExcerptView(texts: excerpt.displayLines ?? excerpt.rows.map(\.text))
                 }
             }
-            // Heeler can't tell which answer goes on, so none leads.
-            if !numbers.isEmpty {
-                BlockedOptionGroup {
-                    ForEach(Array(numbers.enumerated()), id: \.element) { @Sendable index, number in
-                        MainActorContent {
-                            BlockedOptionRow(label: "\(number). \(excerpt.numbered[number] ?? "")") {
-                                Task { await store.press(number: number) }
-                            }
-                            .divided(index > 0)
-                        }
-                    }
-                }
-                .disabled(!isReady)
-            }
+            if !inQuestions { optionButtons }
             // Without options to press, the keys are the way through.
             if numbers.isEmpty || showsKeys {
                 BlockedKeyPad(store: store)
@@ -50,6 +39,24 @@ struct GenericDialogCard: View {
             BlockedCardFooter(
                 notice: store.notice == excerpt.reason ? nil : store.notice, isReady: isReady,
                 keys: numbers.isEmpty ? nil : $showsKeys, openTerminal: openTerminal)
+        }
+    }
+
+    @ViewBuilder
+    private var optionButtons: some View {
+        // Heeler can't tell which answer goes on, so none leads.
+        if !numbers.isEmpty {
+            BlockedOptionGroup {
+                ForEach(Array(numbers.enumerated()), id: \.element) { @Sendable index, number in
+                    MainActorContent {
+                        BlockedOptionRow(label: "\(number). \(excerpt.numbered[number] ?? "")") {
+                            Task { await store.press(number: number) }
+                        }
+                        .divided(index > 0)
+                    }
+                }
+            }
+            .disabled(!isReady)
         }
     }
 }

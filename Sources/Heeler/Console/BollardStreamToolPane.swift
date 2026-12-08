@@ -324,7 +324,8 @@ struct BollardRequestsView: View {
                     }
                     ForEach(reportedRequests) { request in
                         BollardRequestDetail(request: request, lead: lead, console: console,
-                            answering: request.id == lead.paneID || answering == target(request),
+                            answering: request.id == lead.paneID || (reportedRequests.count == 1 && currentDialog == nil)
+                                || answering == target(request),
                             answer: { answering = target(request) })
                             .id(request)
                     }

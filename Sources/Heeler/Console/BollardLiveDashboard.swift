@@ -382,6 +382,21 @@ private struct BollardLane<Detail: View>: View {
     @State private var section: StreamInfo = .agent
     @State private var pendingDialog: StreamPendingDialog?
     @State private var composerHeight: CGFloat = 0
+    @State private var lastQuestionActivity = BollardQuestionActivity()
+
+    private var questionActivity: BollardQuestionActivity {
+        var generation: Int?
+        var panes = Set(state.requests.map(\.id))
+        if let dialog = pendingDialog, dialog.agent == row?.id {
+            switch dialog.store.content {
+            case .card, .generic:
+                panes.insert(dialog.agent.paneID)
+                generation = dialog.store.dialogGeneration
+            case .unreadable, .none: break
+            }
+        }
+        return BollardQuestionActivity(requesters: panes, nativeGeneration: generation)
+    }
 
     var body: some View {
         GeometryReader { frame in
@@ -457,6 +472,11 @@ private struct BollardLane<Detail: View>: View {
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+        }
+        .onChange(of: questionActivity, initial: true) { _, activity in
+            let nextTool = activity.tool(after: lastQuestionActivity, current: tool)
+            if tool != nextTool { tool = nextTool }
+            lastQuestionActivity = activity
         }
     }
 

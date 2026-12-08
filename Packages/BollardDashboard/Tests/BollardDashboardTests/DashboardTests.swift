@@ -129,3 +129,20 @@ import Testing
         #expect(StreamRailPadding.margins(rail: EdgeInsets(), corners: corner) == corner)
     }
 }
+
+@Test func nativeAnswersAppearOncePerQuestionAndRespectTheSelectedTool() {
+    let idle = BollardQuestionActivity()
+    let reported = BollardQuestionActivity(requesters: ["lead"])
+    let parsed = BollardQuestionActivity(requesters: ["lead"], nativeGeneration: 1)
+    let next = BollardQuestionActivity(requesters: ["lead"], nativeGeneration: 2)
+    let helper = BollardQuestionActivity(requesters: ["helper"])
+    #expect(reported.tool(after: idle, current: .conversation) == .questions)
+    #expect(parsed.tool(after: idle, current: .conversation) == .questions)
+    // Dismissing a request sticks through the next read of the same dialog.
+    #expect(parsed.tool(after: reported, current: .conversation) == .conversation)
+    #expect(parsed.tool(after: parsed, current: .conversation) == .conversation)
+    #expect(next.tool(after: parsed, current: .conversation) == .questions)
+    #expect(helper.tool(after: parsed, current: .conversation) == .questions)
+    #expect(helper.tool(after: idle, current: .docs) == .docs)
+    #expect(idle.tool(after: helper, current: .questions) == .conversation)
+}

@@ -72,3 +72,27 @@ public struct BollardConversation {
         else { tone = .neutral }
     }
 }
+
+/// One expanded stream's pending requests, from inventory and the native answer card.
+/// The native reader can identify a question before or after the inventory catches up.
+public struct BollardQuestionActivity: Equatable {
+    public let requesters: Set<String>
+    public let nativeGeneration: Int?
+
+    public init(requesters: Set<String> = [], nativeGeneration: Int? = nil) {
+        self.requesters = requesters
+        self.nativeGeneration = nativeGeneration
+    }
+
+    public func tool(after previous: Self, current: StreamTool) -> StreamTool {
+        let newCard = previous.nativeGeneration != nil && nativeGeneration != nil
+            && previous.nativeGeneration != nativeGeneration
+        if current == .conversation && (newCard || !requesters.isSubset(of: previous.requesters)) {
+            return .questions
+        }
+        if current == .questions && requesters.isEmpty && !previous.requesters.isEmpty {
+            return .conversation
+        }
+        return current
+    }
+}
