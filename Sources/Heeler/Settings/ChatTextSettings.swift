@@ -101,6 +101,12 @@ enum ChatTextSettings {
         return CGFloat(compactPoints) / bodyPointSize(at: .xSmall)
     }
 
+    /// At 12 pt, use half the original vertical space. Larger accessibility
+    /// sizes retain the full gaps, and the text itself can grow beyond them.
+    static func verticalSpacingScale(bodyPoints: CGFloat) -> CGFloat {
+        min(1, bodyPoints / 24)
+    }
+
     static func points(system: DynamicTypeSize, offset: Int) -> CGFloat {
         bodyPointSize(at: size(system: system, offset: offset)) * scale(offset: offset)
     }
@@ -192,6 +198,7 @@ final class ChatReadingScale {
 
 extension EnvironmentValues {
     @Entry var chatReadingScale: CGFloat = 1
+    @Entry var chatVerticalSpacingScale: CGFloat? = nil
 }
 
 /// Resolves prose and activity text against the same reading preferences.
@@ -208,6 +215,10 @@ struct ChatReadingFonts: DynamicProperty {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(category))
         return face.readingFont(size: UIFont.preferredFont(forTextStyle: uiStyle, compatibleWith: traits).pointSize * scale)
     }
+
+    @Environment(\.chatVerticalSpacingScale) private var verticalSpacingScale
+
+    func spacing(_ points: CGFloat) -> CGFloat { points * (verticalSpacingScale ?? 1) }
 
     var body: Font { font(.body, .body) }
     var caption: Font { font(.caption, .caption1) }

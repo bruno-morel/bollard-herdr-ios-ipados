@@ -119,16 +119,17 @@ struct ChatRow: Identifiable, Sendable {
         estimatedExtent()
     }
 
-    func estimatedExtent(groupLineLimit: Int? = 2) -> ChatRowExtent? {
+    func estimatedExtent(groupLineLimit: Int? = 2, spacingScale: CGFloat = 1) -> ChatRowExtent? {
+        let gap = topSpacing * spacingScale
         switch content {
         case .assistant(let source, let blocks):
             return ChatRowExtent(
-                textBytes: source.utf8.count, blocks: blocks.count, chrome: topSpacing,
+                textBytes: source.utf8.count, blocks: blocks.count, chrome: gap,
                 minimumLines: Self.minimumLines(in: blocks))
         case .plan(let plan, let blocks):
             // The card's padding and its title line.
             return ChatRowExtent(
-                textBytes: plan.text.utf8.count, blocks: blocks.count, chrome: topSpacing + 56, inset: 24,
+                textBytes: plan.text.utf8.count, blocks: blocks.count, chrome: gap + 56, inset: 24,
                 minimumLines: Self.minimumLines(in: blocks))
         case .user(let message):
             let chipChrome: CGFloat =
@@ -137,18 +138,18 @@ struct ChatRow: Identifiable, Sendable {
                 // The bubble's padding, and the room it leaves at the leading edge.
                 return ChatRowExtent(
                     textBytes: ChatImageLink.displayedByteCount(of: message.text, imagePaths: message.imagePaths),
-                    blocks: 1, chrome: topSpacing + 20 + chipChrome, inset: 76,
+                    blocks: 1, chrome: gap + 20 * spacingScale + chipChrome, inset: 76,
                     minimumLines: Self.explicitNewlineLines(in: message.text))
             } else {
                 let text = message.displayText
                 return ChatRowExtent(
-                    textBytes: text.utf8.count, blocks: 1, chrome: topSpacing + 20 + chipChrome, inset: 76,
+                    textBytes: text.utf8.count, blocks: 1, chrome: gap + 20 * spacingScale + chipChrome, inset: 76,
                     minimumLines: Self.explicitNewlineLines(in: text))
             }
         case .pending(let echo):
             let statusChrome: CGFloat = echo.state == .sent || echo.state == .queued ? 0 : 22
             return ChatRowExtent(
-                textBytes: echo.text.utf8.count, blocks: 1, chrome: topSpacing + 20 + statusChrome, inset: 76,
+                textBytes: echo.text.utf8.count, blocks: 1, chrome: gap + 20 * spacingScale + statusChrome, inset: 76,
                 minimumLines: Self.explicitNewlineLines(in: echo.text))
         case .tool(let tool):
             let inlineFileRows: Int
@@ -159,37 +160,37 @@ struct ChatRow: Identifiable, Sendable {
             }
             if tool.imagePath != nil {
                 return ChatRowExtent(
-                    textBytes: 0, blocks: 1, chrome: topSpacing + 186 + CGFloat(inlineFileRows) * 24)
+                    textBytes: 0, blocks: 1, chrome: gap + 186 + CGFloat(inlineFileRows) * 24)
             }
             if inlineFileRows > 0 {
-                return ChatRowExtent(textBytes: 0, blocks: 1, chrome: topSpacing + 6 + CGFloat(inlineFileRows) * 24)
+                return ChatRowExtent(textBytes: 0, blocks: 1, chrome: gap + 6 + CGFloat(inlineFileRows) * 24)
             }
-            return ChatRowExtent(textBytes: 0, blocks: 1, chrome: topSpacing)
+            return ChatRowExtent(textBytes: 0, blocks: 1, chrome: gap)
         case .toolGroup(let group):
             // The group row caps its summary at two lines outside accessibility sizes.
             return ChatRowExtent(
-                textBytes: group.summary.utf8.count, blocks: 1, chrome: topSpacing, lineLimit: groupLineLimit)
+                textBytes: group.summary.utf8.count, blocks: 1, chrome: gap, lineLimit: groupLineLimit)
         case .questions(let questions) where !questions.isEmpty:
             let bytes = questions.reduce(0) { $0 + $1.text.utf8.count + ($1.answer?.utf8.count ?? 0) }
             return ChatRowExtent(
-                textBytes: bytes, blocks: questions.count, chrome: topSpacing + CGFloat(questions.count) * 18)
+                textBytes: bytes, blocks: questions.count, chrome: gap + CGFloat(questions.count) * 18)
         case .notice(let notice):
             if let command = notice.userCommandText {
                 let detailChrome: CGFloat = (notice.detail?.isEmpty == false) ? 36 : 0
                 return ChatRowExtent(
-                    textBytes: command.utf8.count, blocks: 1, chrome: topSpacing + 20 + detailChrome, inset: 76)
+                    textBytes: command.utf8.count, blocks: 1, chrome: gap + 18 * spacingScale + detailChrome, inset: 76)
             }
             if (notice.detail?.isEmpty == false) || !notice.questions.isEmpty {
                 let detailBytes = min(notice.detail?.utf8.count ?? 0, 360)
                 let questionBytes = notice.questions.reduce(0) { $0 + $1.text.utf8.count }
                 return ChatRowExtent(
                     textBytes: detailBytes + questionBytes,
-                    blocks: max(1, 1 + notice.questions.count), chrome: topSpacing + 18, inset: 24)
+                    blocks: max(1, 1 + notice.questions.count), chrome: gap + 18, inset: 24)
             }
             return nil
         case .divider(let divider):
             if divider.kind == .compaction, let detail = divider.detail, !detail.isEmpty {
-                return ChatRowExtent(textBytes: min(detail.utf8.count, 220), blocks: 1, chrome: topSpacing + 20)
+                return ChatRowExtent(textBytes: min(detail.utf8.count, 220), blocks: 1, chrome: gap + 20)
             }
             return nil
         default:

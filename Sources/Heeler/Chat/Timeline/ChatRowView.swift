@@ -22,6 +22,7 @@ extension View {
 /// One timeline row. The user's messages sit in bubbles; everything the
 /// Agent did runs full width.
 struct ChatRowView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let row: ChatRow
     let isExpanded: Bool
     /// The changed files whose diffs are open, by recorded path.
@@ -31,7 +32,9 @@ struct ChatRowView: View {
 
     var body: some View {
         let _ = PerfTrace.count("ChatRowView.body")
-        content
+        let points = ChatTextSettings.bodyPointSize(at: textSize) * readingScale.value
+        let spacingScale = ChatTextSettings.verticalSpacingScale(bodyPoints: points)
+        return content
             // The cell, measured to fit the row, offers exactly that height
             // as a limit. A stack held to a limit shares it out by
             // flexibility and can cut a line from one text even though the
@@ -39,7 +42,7 @@ struct ChatRowView: View {
             .fixedSize(horizontal: false, vertical: true)
             // Under its group's header, as its member.
             .padding(.leading, row.isNested ? 20 : 0)
-            .padding(.top, row.topSpacing)
+            .padding(.top, row.topSpacing * spacingScale)
             .overlay(alignment: .leading) {
                 if row.isNested {
                     Rectangle()
@@ -52,6 +55,7 @@ struct ChatRowView: View {
             .chatContentColumn()
             .modifier(ChatRowAccessibility(row: row, actions: actions))
             .environment(\.chatReadingScale, readingScale.value)
+            .environment(\.chatVerticalSpacingScale, spacingScale)
             .environment(\.chatImageOpener, imageOpener)
             .environment(\.chatFileOpener, actions.previewFile)
             .environment(\.chatHostLinkOpener, ChatHostLinkOpener(open: actions.openHostLink))
@@ -183,6 +187,7 @@ private struct ChatRowAccessibility: ViewModifier {
 }
 
 private struct ChatBubble<Content: View>: View {
+    private var reading = ChatReadingFonts()
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -194,7 +199,7 @@ private struct ChatBubble<Content: View>: View {
             Spacer(minLength: 48)
             content
                 .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.vertical, reading.spacing(10))
                 .background(Color(uiColor: .secondarySystemFill), in: .rect(cornerRadius: 18))
         }
     }
@@ -224,7 +229,7 @@ private struct ChatCommandBubble: View {
                     .multilineTextAlignment(.leading)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .padding(.vertical, reading.spacing(9))
             .background(
                 Color(uiColor: .secondarySystemFill),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -247,7 +252,7 @@ private struct ChatUserBubble: View {
     var body: some View {
         let marked = precomputedMarked ?? markedContent
         ChatBubble {
-            VStack(alignment: .trailing, spacing: 6) {
+            VStack(alignment: .trailing, spacing: reading.spacing(6)) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     if message.delivery == .queued {
                         Text(verbatim: "↳").foregroundStyle(.secondary).accessibilityHidden(true)
@@ -415,7 +420,7 @@ private struct ChatPendingBubble: View {
 
     var body: some View {
         let marked = precomputedMarked ?? ChatImageLink.marking(echo.text, stagedImagePaths: echo.stagedImagePaths)
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .trailing, spacing: reading.spacing(4)) {
             if echo.state == .queued {
                 ChatUserBubble(message: ChatUserMessage(text: echo.text, delivery: .queued), precomputedMarked: marked)
             } else if echo.text.hasPrefix("!"), echo.text.count > 1 {
@@ -480,7 +485,7 @@ private struct ChatReasoningRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: reading.spacing(6)) {
             Button(action: toggle) {
                 HStack(alignment: .firstTextBaseline, spacing: ChatTimelineMetrics.inlineIconSpacing) {
                     ChatInlineRowIcon(image: Image(systemName: "brain"))
@@ -532,7 +537,7 @@ private struct ChatTurnHeaderRow: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: reading.spacing(4)) {
             switch header.state {
             case .working(let since):
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -767,7 +772,7 @@ private struct ChatSubagentActivityRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: reading.spacing(6)) {
             Button(action: toggle) {
                 HStack(alignment: .firstTextBaseline, spacing: ChatTimelineMetrics.inlineIconSpacing) {
                     ChatToolKindIcon(kind: .agent)
@@ -802,7 +807,7 @@ private struct ChatSubagentActivityRow: View {
                     ? (isExpanded ? String(localized: "Hides activity history") : String(localized: "Shows activity history"))
                     : "")
             if isExpanded, hasExpandableContent {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: reading.spacing(8)) {
                     if let path = activity.agentPath, !path.isEmpty {
                         Text(verbatim: path)
                             .font(reading.caption.monospaced())
@@ -862,7 +867,7 @@ private struct ChatToolRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: reading.spacing(6)) {
             Button(action: toggle) {
                 HStack(alignment: .firstTextBaseline, spacing: ChatTimelineMetrics.inlineIconSpacing) {
                     // A read that showed an image reads as one.
@@ -976,7 +981,7 @@ private struct ChatToolRow: View {
 
     @ViewBuilder
     private var details: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: reading.spacing(8)) {
             if let subtitle = tool.subtitle, !subtitle.isEmpty {
                 Text(verbatim: subtitle)
                     .font(reading.caption)
@@ -1303,7 +1308,7 @@ private struct ChatQuestionsView: View {
     let questions: [ChatQuestion]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: reading.spacing(8)) {
             ForEach(questions.indices, id: \.self) { @Sendable index in
                 MainActorContent {
                     let question = questions[index]
@@ -1422,7 +1427,7 @@ private struct ChatNoticeRow: View {
         let hasMoreLines = Self.exceedsCollapsedLines(detail)
         let isRunningPlaceholder = detail == String(localized: "Running…")
         let isCollapsible = isExpanded || hasMoreLines || detailIsTruncated
-        let card = VStack(alignment: .leading, spacing: 6) {
+        let card = VStack(alignment: .leading, spacing: reading.spacing(6)) {
             shellOutputText(detail, isPlaceholder: isRunningPlaceholder, probes: !hasMoreLines)
             if isCollapsible {
                 HStack(spacing: 4) {
@@ -1437,7 +1442,7 @@ private struct ChatNoticeRow: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, reading.spacing(10))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(themeColors.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {

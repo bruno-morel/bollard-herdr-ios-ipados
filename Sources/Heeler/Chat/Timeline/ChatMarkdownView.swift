@@ -14,10 +14,8 @@ struct ChatMarkdownView: View {
     /// Text that reads as the process rather than the answer, in the
     /// secondary color as quotes are.
     var isMuted = false
-    @ScaledMetric(relativeTo: .body) private var nextLineGap: CGFloat = 4
-    @ScaledMetric(relativeTo: .body) private var blankLineGap: CGFloat = 16
-    @ScaledMetric(relativeTo: .body) private var aboveHeadingGap: CGFloat = 24
-    @ScaledMetric(relativeTo: .body) private var belowHeadingGap: CGFloat = 12
+    @Environment(\.chatVerticalSpacingScale) private var chatSpacing
+    @ScaledMetric(relativeTo: .body) private var systemSpacing: CGFloat = 1
     @Environment(\.chatImageOpener) private var imageOpener
 
     var body: some View {
@@ -27,7 +25,7 @@ struct ChatMarkdownView: View {
             ForEach(blocks.indices, id: \.self) { @Sendable index in
                 MainActorContent {
                     ChatMarkdownBlockView(block: blocks[index], isMuted: isMuted)
-                        .padding(.top, gap(before: index))
+                        .padding(.top, gap(before: index) * (chatSpacing ?? systemSpacing))
                 }
             }
         }
@@ -38,14 +36,14 @@ struct ChatMarkdownView: View {
     private func gap(before index: Int) -> CGFloat {
         guard index > 0 else { return 0 }
         let block = blocks[index]
-        guard block.blankLineBefore else { return nextLineGap }
+        guard block.blankLineBefore else { return 4 }
         if case .heading = blocks[index - 1].kind {
-            return belowHeadingGap
+            return 12
         }
         if case .heading = block.kind {
-            return aboveHeadingGap
+            return 24
         }
-        return blankLineGap
+        return 16
     }
 
     /// The content with its strong emphasis bold in `font`.

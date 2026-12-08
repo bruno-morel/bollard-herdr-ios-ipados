@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Smaller chat text also brings paragraphs, command details and queued follow-ups closer together on iPhone and iPad.
+
 - Chat activity summaries, command details and thoughts follow the conversation text size. Appearance offers IBM Plex Mono, Menlo and Courier New where installed. Queued follow-ups appear below the conversation in italics with a ↳ until the agent takes them.
 
 - Split streams stack in equal top and bottom halves in portrait. Rotating preserves both groups, and the split icon, move arrows, and Add stream destinations follow the layout. The information pane uses less height in landscape split mode.

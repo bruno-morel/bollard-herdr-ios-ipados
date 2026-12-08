@@ -193,27 +193,7 @@ actor ChatRowBuilder {
     }
 
     private static func spacing(before source: Source, after previous: ChatRow.Content?) -> CGFloat {
-        guard let previous else { return 8 }
-        switch source {
-        case .entry(.user), .pending:
-            return 24
-        case .entry(.notice(let notice)) where notice.userCommandText != nil:
-            return 24
-        case .entry(.notice(let notice)) where notice.kind == .information:
-            if case .notice(let earlier) = previous, earlier.kind == .information { return 4 }
-            return 12
-        case .entry(.tool), .entry(.reasoning):
-            switch previous {
-            case .tool, .reasoning, .toolGroup: return 4
-            default: return 10
-            }
-        case .entry(.divider):
-            return 20
-        case .older:
-            return 0
-        case .entry(.assistant), .entry(.plan), .entry(.questions), .entry(.notice):
-            return 12
-        }
+        spacing(before: content(for: source, blocks: []), after: previous)
     }
 
     private static func markdownSource(of source: Source) -> String? {
@@ -253,6 +233,10 @@ actor ChatRowBuilder {
     static func spacing(before content: ChatRow.Content, after previous: ChatRow.Content?) -> CGFloat {
         guard let previous else { return 8 }
         switch content {
+        case .user(let message) where message.delivery == .queued:
+            return 10
+        case .pending(let echo) where echo.state == .queued:
+            return 10
         case .user, .pending:
             return 24
         case .notice(let notice) where notice.userCommandText != nil:

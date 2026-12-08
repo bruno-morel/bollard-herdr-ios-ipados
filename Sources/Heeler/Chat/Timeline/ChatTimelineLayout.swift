@@ -61,7 +61,7 @@ final class ChatTimelineLayout: UICollectionViewLayout {
     /// width and the body text's size.
     private var textWidth: CGFloat = 0
     let readingScale = ChatReadingScale()
-    private var textMetrics = ChatTextMetrics.standard
+    private(set) var textMetrics = ChatTextMetrics.standard
 
     func index(of id: ChatRowID) -> Int? {
         indexByID[id]

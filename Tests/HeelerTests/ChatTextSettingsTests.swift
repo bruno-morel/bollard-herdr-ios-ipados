@@ -83,6 +83,29 @@ struct ChatTextSettingsTests {
         #expect(try height(ChatTextSettings.scale(offset: -9)) < height(1))
     }
 
+    @MainActor @Test func aQueuedFollowUpScalesItsGapIndependentlyOfTextWrapping() throws {
+        let echo = ChatPendingEcho(id: UUID(), text: "Next", state: .queued)
+        let content = ChatRow.Content.pending(echo)
+        let command = ChatRow.Content.tool(ChatToolActivity(kind: .command, name: "Shell", title: "pwd", status: .succeeded))
+        let gap = ChatRowBuilder.spacing(before: content, after: command)
+        #expect(gap == ChatRowBuilder.spacing(before: .user(ChatUserMessage(text: "Next", delivery: .queued)), after: command))
+        #expect(gap < ChatRowBuilder.spacing(before: .user(ChatUserMessage(text: "Next")), after: command))
+
+        let actions = ChatRowActions(toggle: { _ in }, loadOlder: {}, copy: { _ in }, selectText: { _ in }, missingOutputText: "")
+        for size in [CGFloat(8), 12, 24] {
+            let reading = ChatReadingScale()
+            reading.value = size / ChatTextSettings.bodyPointSize(at: .large)
+            func height(gap: CGFloat) throws -> Int {
+                let row = ChatRow(id: .pending(echo.id), content: content, revision: 1, topSpacing: gap)
+                let view = ChatRowView(row: row, isExpanded: false, actions: actions, readingScale: reading)
+                    .dynamicTypeSize(.large).frame(width: 240)
+                return try #require(ImageRenderer(content: view).cgImage).height
+            }
+            let renderedGap = try height(gap: gap) - height(gap: 0)
+            #expect(abs(CGFloat(renderedGap) - gap * min(1, size / 24)) <= 1)
+        }
+    }
+
     @MainActor @Test func compactMarkdownReflowsAtFoldedAndSplitWidths() throws {
         let blocks = ChatMarkdown.blocks(from: String(repeating: "**Important** and `some code` in this reply. ", count: 18))
         for width in [240, 360, 720] {
