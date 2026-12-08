@@ -83,7 +83,7 @@ const { tmux: TMUX, skip, pathWithTmux, requireTmux } = resolveTestTmux();
  */
 const DRIVER = `
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 const [stepsFile, go, done, tmux, socket] = process.argv.slice(2);
 // The Pane this stand-in runs in, whatever its environment says: its own, or its shell's.
 const pane = execFileSync(tmux, ["-N", "-S", socket, "list-panes", "-a", "-F", "#{pane_pid} #{pane_id}"], { encoding: "utf8" })
@@ -112,7 +112,8 @@ for (const step of JSON.parse(readFileSync(stepsFile, "utf8"))) {
   const ran = await runHook(step.command, JSON.stringify(step.payload), step.child);
   results.push({ ...ran, status: option("@heeler-status"), ask: option("@heeler-ask") });
 }
-writeFileSync(done, JSON.stringify({ pid: process.pid, results }));
+writeFileSync(done + ".tmp", JSON.stringify({ pid: process.pid, results }));
+renameSync(done + ".tmp", done);
 setInterval(() => {}, 60000);
 `;
 
@@ -559,7 +560,7 @@ suite("the script in a tmux Pane", { skip }, () => {
     ].map((event) => JSON.stringify({ session_id: "s", transcript_path: "/t.jsonl", ...event }));
     const runner = `
       import { spawn } from "node:child_process";
-      import { existsSync, readFileSync, writeFileSync } from "node:fs";
+      import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
       const [command, payloadsFile, go, done] = process.argv.slice(2);
       while (!existsSync(go)) await new Promise((resolve) => setTimeout(resolve, 20));
       const codes = await Promise.all(JSON.parse(readFileSync(payloadsFile, "utf8")).map((payload, index) => new Promise((resolve) => {
@@ -570,7 +571,8 @@ suite("the script in a tmux Pane", { skip }, () => {
           hook.stdin.end(payload);
         }, index === 0 ? 0 : 5);
       })));
-      writeFileSync(done, JSON.stringify(codes));
+      writeFileSync(done + ".tmp", JSON.stringify(codes));
+      renameSync(done + ".tmp", done);
       setInterval(() => {}, 60000);
     `;
     writeFileSync(join(root, "parallel.mjs"), runner);
