@@ -132,6 +132,7 @@ private struct BollardReadError: LocalizedError {
 struct BollardCheckoutInfo: View {
     let section: StreamInfo
     let pin: BollardPin
+    let host: Host?
     let console: ConsoleStore
     @State private var revision = 0
     @State private var reading: Reading = .loading
@@ -156,11 +157,7 @@ struct BollardCheckoutInfo: View {
                 }
                 ForEach(snapshot.services.indices, id: \.self) { index in
                     let service = snapshot.services[index]
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: service.service ?? service.name ?? String(localized: "Container")).bold()
-                        Text(verbatim: [service.status ?? service.state, service.publishedPorts, service.metrics?.memory]
-                            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption)
-                    }
+                    BollardContainerRow(service: service, hostAddress: hostAddress)
                 }
             }
             Button { revision += 1 } label: { Label("Refresh", systemImage: "arrow.clockwise") }
@@ -168,6 +165,11 @@ struct BollardCheckoutInfo: View {
         }
         .task(id: revision) { await refresh() }
         .onChange(of: console.hostConnectionGenerations[pin.host]) { revision += 1 }
+    }
+
+    private var hostAddress: String? {
+        guard let host else { return nil }
+        return host.routes.first { $0.id == console.hostRouteIDs[pin.host] }?.address ?? host.address
     }
 
     private func refresh() async {
@@ -195,6 +197,64 @@ struct BollardCheckoutInfo: View {
         } catch {
             if !Task.isCancelled { reading = .message(error.localizedDescription) }
         }
+    }
+}
+
+private struct BollardContainerRow: View {
+    let service: BollardContainers.Service
+    let hostAddress: String?
+
+    var body: some View {
+        let endpoints = service.endpoints(host: hostAddress)
+        VStack(alignment: .leading, spacing: 2) {
+            if let first = endpoints.first {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        name.fixedSize()
+                        Spacer(minLength: 4)
+                        controls(first)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        name
+                        controls(first)
+                    }
+                }
+                ForEach(endpoints.dropFirst(), id: \.self) { controls($0) }
+            } else {
+                name
+            }
+            Text(verbatim: [service.status ?? service.state, service.metrics?.memory]
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var name: some View {
+        Text(verbatim: service.service ?? service.name ?? String(localized: "Container")).bold()
+    }
+
+    private func controls(_ endpoint: BollardContainers.Endpoint) -> some View {
+        HStack(spacing: 0) {
+            if let address = endpoint.address {
+                Button { UIPasteboard.general.string = address } label: {
+                    HStack(spacing: 4) {
+                        Text(verbatim: endpoint.label).monospacedDigit()
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .font(.caption).padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(.quaternary, in: .capsule)
+                    .frame(minWidth: 44, minHeight: 44)
+                }.accessibilityLabel("Copy address").accessibilityValue(Text(verbatim: address))
+            } else {
+                Text(verbatim: endpoint.label).font(.caption.monospacedDigit())
+            }
+            if let url = endpoint.browserURL {
+                Link(destination: url) {
+                    Image(systemName: "arrow.up.right.square").frame(width: 44, height: 44)
+                }.accessibilityLabel("Open in Browser").accessibilityValue(Text(verbatim: url.absoluteString))
+            }
+        }
+        .buttonStyle(.borderless)
     }
 }
 

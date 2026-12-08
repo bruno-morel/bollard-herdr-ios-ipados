@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 struct DashboardMessage: Identifiable, Equatable {
     let id: Int
@@ -127,18 +128,71 @@ public struct BollardContainers: Decodable {
         }
 
         public var publishedPorts: String {
-            let values = (publishers ?? []).compactMap { port -> String? in
-                guard let number = port.published, number > 0 else { return nil }
-                return port.transport == "udp" ? ":\(number)/udp" : ":\(number)"
+            Set(endpoints(host: nil).map(\.label)).sorted().joined(separator: ", ")
+        }
+
+        public func endpoints(host: String?) -> [Endpoint] {
+            var seen = Set<Endpoint>()
+            return (publishers ?? []).compactMap { port in
+                guard let endpoint = port.endpoint(host: host), seen.insert(endpoint).inserted else { return nil }
+                return endpoint
             }
-            return Set(values).sorted().joined(separator: ", ")
         }
 
         private struct Port: Decodable {
-            let published: Int?
-            let transport: String?
-            enum CodingKeys: String, CodingKey { case published = "PublishedPort", transport = "Protocol" }
+            let published, target: Int?
+            let transport, bind, appProtocol, composeAppProtocol: String?
+            enum CodingKeys: String, CodingKey {
+                case published = "PublishedPort", target = "TargetPort", transport = "Protocol", bind = "URL"
+                case appProtocol = "AppProtocol", composeAppProtocol = "app_protocol"
+            }
+
+            func endpoint(host: String?) -> Endpoint? {
+                guard let number = published, (1...65535).contains(number) else { return nil }
+                let proto = transport?.lowercased() ?? "tcp"
+                let binding = (bind ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+                let wildcard = binding.isEmpty || binding == "0.0.0.0" || IPv6Address(binding)?.isAny == true
+                let name = (wildcard ? host ?? "" : binding).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+                let ipv6 = IPv6Address(name)
+                let address: String?
+                if ipv6 != nil {
+                    address = "[\(name)]:\(number)"
+                } else if name.range(of: #"^[a-zA-Z0-9._-]+$"#, options: .regularExpression) != nil {
+                    address = "\(name):\(number)"
+                } else {
+                    address = nil
+                }
+                let loopback = name.lowercased() == "localhost" || name.lowercased().hasSuffix(".localhost")
+                    || IPv4Address(name)?.isLoopback == true || ipv6?.isLoopback == true || ipv6?.asIPv4?.isLoopback == true
+                let url: URL?
+                if proto == "tcp", !loopback, let scheme = webScheme, let address {
+                    url = URL(string: "\(scheme)://\(address)", encodingInvalidCharacters: false)
+                } else {
+                    url = nil
+                }
+                return Endpoint(label: proto == "tcp" ? ":\(number)" : ":\(number)/\(proto)", address: address, browserURL: url)
+            }
+
+            private var webScheme: String? {
+                switch (appProtocol ?? composeAppProtocol)?.lowercased() {
+                case "http": "http"
+                case "https": "https"
+                case nil, "":
+                    switch target {
+                    case 443, 8443: "https"
+                    case 80, 8080, 8000, 3000, 5173, 5174, 5175: "http"
+                    default: nil
+                    }
+                default: nil
+                }
+            }
         }
+    }
+
+    public struct Endpoint: Hashable {
+        public let label: String
+        public let address: String?
+        public let browserURL: URL?
     }
 
     public struct Metrics: Decodable {

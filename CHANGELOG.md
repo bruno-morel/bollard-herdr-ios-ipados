@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- In the mobile stream information pane, **Containers** shows tappable published port badges and opens HTTP and HTTPS services in the default browser.
+
 - Add stream from the dashboard toolbar to open a running conversation, create a worktree from a branch, or reopen a stream from its checkout or saved branch.
 
 - On an unfolded iPhone Duo or regular-width iPad, split the dashboard into two columns and move streams between them with the arrows on their headers.

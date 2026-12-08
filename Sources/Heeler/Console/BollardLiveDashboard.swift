@@ -265,7 +265,7 @@ struct BollardLiveDashboard: View {
                 }
             } detail: { pin in
                 let row = rows[pin]
-                BollardLane(pin: pin, row: row, console: app.console, tool: paneTool,
+                BollardLane(pin: pin, row: row, host: app.hostStore.consoleHosts.first { $0.id == pin.host }, console: app.console, tool: paneTool,
                             state: row.flatMap { states[$0.id] } ?? BollardConversation(lead: nil, members: []),
                             manageHosts: openHosts) {
                     if let row {
@@ -366,6 +366,7 @@ struct BollardLiveDashboard: View {
 private struct BollardLane<Detail: View>: View {
     let pin: BollardPin?
     let row: ConsoleAgent?
+    let host: Host?
     let console: ConsoleStore
     @Binding var tool: StreamTool
     let state: BollardConversation
@@ -427,7 +428,7 @@ private struct BollardLane<Detail: View>: View {
                                                         }
                                                     }
                                                 } else {
-                                                    BollardCheckoutInfo(section: section, pin: pin, console: console)
+                                                    BollardCheckoutInfo(section: section, pin: pin, host: host, console: console)
                                                         .id(section)
                                                 }
                                             }.frame(width: beside ? width : nil, height: beside ? nil : height)

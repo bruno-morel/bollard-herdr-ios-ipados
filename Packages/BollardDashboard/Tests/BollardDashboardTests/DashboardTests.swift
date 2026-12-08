@@ -93,6 +93,31 @@ import Testing
     #expect(empty.state == "unprepared" && empty.services.isEmpty)
 }
 
+@Test func dockerWebLinksUseThePublishedPortAndSelectedHostsAddress() throws {
+    let json = #"""
+    {"state":"active","services":[{"Service":"web","Publishers":[
+        {"URL":"0.0.0.0","TargetPort":5173,"PublishedPort":6873,"Protocol":"tcp"},
+        {"URL":"::","TargetPort":5173,"PublishedPort":6873,"Protocol":"tcp"},
+        {"URL":"2001:db8::5","TargetPort":9001,"PublishedPort":7443,"AppProtocol":"https"},
+        {"URL":"127.0.0.1","TargetPort":8080,"PublishedPort":8081},
+        {"URL":"::1","TargetPort":80,"PublishedPort":8082},
+        {"TargetPort":80,"PublishedPort":8090,"Protocol":"udp"},
+        {"TargetPort":5432,"PublishedPort":7132},
+        {"TargetPort":443,"PublishedPort":8443,"app_protocol":"grpc"},
+        {"TargetPort":80,"PublishedPort":0},{"TargetPort":80,"PublishedPort":65536}
+    ]}]}
+    """#
+    let snapshot = try JSONDecoder().decode(BollardContainers.self, from: Data(json.utf8))
+    let service = try #require(snapshot.services.first)
+    let endpoints = service.endpoints(host: "192.168.1.35")
+    #expect(endpoints.map(\.label) == [":6873", ":7443", ":8081", ":8082", ":8090/udp", ":7132", ":8443"])
+    #expect(endpoints.compactMap { $0.browserURL?.absoluteString } == ["http://192.168.1.35:6873", "https://[2001:db8::5]:7443"])
+    #expect(endpoints[5].address == "192.168.1.35:7132")
+    #expect(service.endpoints(host: "[2001:db8::8]").first?.browserURL?.absoluteString == "http://[2001:db8::8]:6873")
+    #expect(service.endpoints(host: nil).first?.browserURL == nil)
+    #expect(service.endpoints(host: "wrong/path").first?.address == nil)
+}
+
 @MainActor @Test func statusColumnUsesTheRailOnceOnEitherDisplay() {
     let corner = EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18)
     for rail in [EdgeInsets(top: 0, leading: 76, bottom: 0, trailing: 0),
