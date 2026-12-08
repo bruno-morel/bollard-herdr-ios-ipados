@@ -130,6 +130,7 @@ private struct BollardReadError: LocalizedError {
 }
 
 struct BollardCheckoutInfo: View {
+    @Environment(\.bollardCompactInfo) private var compact
     let section: StreamInfo
     let pin: BollardPin
     let host: Host?
@@ -142,7 +143,7 @@ struct BollardCheckoutInfo: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: compact ? 2 : 6) {
             switch reading {
             case .loading: ProgressView()
             case .message(let message): Text(verbatim: message)
@@ -202,21 +203,26 @@ struct BollardCheckoutInfo: View {
 
 private struct BollardContainerRow: View {
     @Environment(\.bollardInfoDetailFont) private var detailFont
+    @Environment(\.bollardCompactInfo) private var compact
     let service: BollardContainers.Service
     let hostAddress: String?
 
     var body: some View {
         let endpoints = service.endpoints(host: hostAddress)
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: compact ? 0 : 2) {
             if let first = endpoints.first {
                 ViewThatFits(in: .horizontal) {
-                    HStack {
-                        name.fixedSize()
-                        Spacer(minLength: 4)
+                    HStack(spacing: 4) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            name.fixedSize()
+                            if compact { metrics }
+                        }
+                        Spacer(minLength: 0)
                         controls(first)
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         name
+                        if compact { metrics }
                         controls(first)
                     }
                 }
@@ -224,10 +230,14 @@ private struct BollardContainerRow: View {
             } else {
                 name
             }
-            Text(verbatim: [service.status ?? service.state, service.metrics?.memory]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(detailFont)
+            if !compact || endpoints.isEmpty { metrics }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var metrics: some View {
+        Text(verbatim: [service.status ?? service.state, service.metrics?.memory]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(detailFont)
     }
 
     private var name: some View {

@@ -8,6 +8,7 @@ struct BollardStreamPicker: View {
     let initialPin: BollardPin?
     let console: ConsoleStore
     let split: Bool
+    let stacked: Bool
     let open: (BollardPin, BollardSplitStreams.Side?) -> Void
     let manageHosts: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -36,8 +37,8 @@ struct BollardStreamPicker: View {
                 if split {
                     Picker("Open in", selection: $side) {
                         Text("Current arrangement").tag(nil as BollardSplitStreams.Side?)
-                        Text("Left column").tag(Optional(BollardSplitStreams.Side.left))
-                        Text("Right column").tag(Optional(BollardSplitStreams.Side.right))
+                        Text(stacked ? "Top half" : "Left column").tag(Optional(BollardSplitStreams.Side.left))
+                        Text(stacked ? "Bottom half" : "Right column").tag(Optional(BollardSplitStreams.Side.right))
                     }.disabled(submitting)
                 }
                 if let host, console.isHostReadyForInput(host.id), !console.hostsAwaitingSnapshot.contains(host.id) {

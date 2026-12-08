@@ -171,6 +171,50 @@ import Testing
 }
 
 #if os(macOS)
+@MainActor @Test func rotatingTheSplitPlacesTheSameGroupsAcrossTheMidpoint() throws {
+    for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+        for stacked in [false, true] {
+            let width = stacked ? 670 : 901
+            let height = stacked ? 901 : 670
+            let view = BollardSplitDeck(stacked: stacked) { side in
+                side == .left ? Color.red : Color.blue
+            }
+            .environment(\.displayScale, 1)
+            .environment(\.layoutDirection, direction)
+            .frame(width: CGFloat(width), height: CGFloat(height))
+            let bitmap = NSBitmapImageRep(cgImage: try #require(ImageRenderer(content: view).cgImage))
+            let first = try #require(bitmap.colorAt(x: width / 2 - (stacked ? 0 : 1),
+                                                    y: height / 2 - (stacked ? 1 : 0))?.usingColorSpace(.sRGB))
+            let second = try #require(bitmap.colorAt(x: width / 2 + (stacked ? 0 : 1),
+                                                     y: height / 2 + (stacked ? 1 : 0))?.usingColorSpace(.sRGB))
+            #expect(first.redComponent > first.blueComponent)
+            #expect(second.blueComponent > second.redComponent)
+            #expect(BollardStreamMove(from: .left, stacked: stacked).symbol == (stacked ? "arrow.down" : "arrow.right"))
+            #expect(BollardStreamMove(from: .right, stacked: stacked).symbol == (stacked ? "arrow.up" : "arrow.left"))
+        }
+    }
+}
+
+@MainActor @Test func landscapeSplitInfoFitsShortReadingsAndLeavesChatVisibleBelowLongOnes() throws {
+    for width in [360, 620] {
+        for height in [80, 1200] {
+            let view = BollardInspectorLayout(isPresented: true) {
+                Color.blue
+            } inspector: {
+                Color.red.frame(height: CGFloat(height))
+            }
+            .environment(\.bollardCompactInfo, true)
+            .frame(width: CGFloat(width), height: 400)
+            let bitmap = NSBitmapImageRep(cgImage: try #require(ImageRenderer(content: view).cgImage))
+            let boundary = min(height, 240)
+            let panel = try #require(bitmap.colorAt(x: width - 8, y: boundary - 2)?.usingColorSpace(.sRGB))
+            let chat = try #require(bitmap.colorAt(x: width - 8, y: boundary + 2)?.usingColorSpace(.sRGB))
+            #expect(panel.redComponent > panel.blueComponent)
+            #expect(chat.blueComponent > chat.redComponent)
+        }
+    }
+}
+
 @MainActor @Test func infoTextSizeChangesTheReadingAreaIndependently() throws {
     let suite = "bollard-info-test-" + UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: suite))

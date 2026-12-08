@@ -146,6 +146,7 @@ public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
     let isPresented: Bool
     @ViewBuilder let content: () -> Content
     @ViewBuilder let inspector: () -> Inspector
+    @Environment(\.bollardCompactInfo) private var compact
     @Environment(\.bollardRailInsets) private var railInsets
 
     public init(isPresented: Bool, @ViewBuilder content: @escaping () -> Content,
@@ -158,21 +159,24 @@ public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
     public var body: some View {
         GeometryReader { bounds in
             let available = bounds.size.width
-            let beside = available >= 560
+            let beside = !compact && available >= 560
             let width = beside ? min(250, available / 3) : min(available, 280, max(176, available * 0.82))
             content()
                 .frame(width: isPresented && beside ? available - width : available, height: bounds.size.height)
                 .clipped()
                 .contentShape(.interaction, Rectangle())
                 .frame(width: available, alignment: .leading)
-                .overlay(alignment: .trailing) {
+                .overlay(alignment: .topTrailing) {
                     if isPresented {
                         inspector()
-                            .frame(width: width, height: bounds.size.height, alignment: .topLeading)
+                            .frame(width: width, height: compact ? nil : bounds.size.height, alignment: .topLeading)
                             .background(.background, ignoresSafeAreaEdges: [])
                             .overlay(alignment: .leading) { HStack(spacing: 0) { Divider() } }
                             .clipped()
                             .contentShape(.interaction, Rectangle())
+                            .frame(maxHeight: compact ? min(bounds.size.height, max(88, bounds.size.height * 0.6)) : nil,
+                                   alignment: .top)
+                            .clipped()
                     }
                 }
         }
@@ -194,6 +198,7 @@ public enum BollardInfoTextSize {
 
 public extension EnvironmentValues {
     @Entry var bollardInfoDetailFont: Font = .caption
+    @Entry var bollardCompactInfo = false
 }
 
 /// Apply to readings and their Settings preview. Toolbar buttons keep their system sizing.
@@ -214,6 +219,8 @@ public struct BollardInfoTypography: ViewModifier {
 /// Common navigation for the sample and live stream inspectors.
 public struct BollardInfoPane<Content: View>: View {
     @Binding var section: StreamInfo
+    @Environment(\.bollardCompactInfo) private var compact
+    @State private var contentHeight: CGFloat?
     let close: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -244,11 +251,16 @@ public struct BollardInfoPane<Content: View>: View {
                 content()
                     .modifier(BollardInfoTypography())
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, compact ? 2 : 6)
                     .padding(.leading, 10).padding(.trailing, 4)
+                    .onGeometryChange(for: CGFloat?.self) { [compact] bounds in
+                        compact ? ceil(bounds.size.height) : nil
+                    } action: { contentHeight = $0 }
             }
+            .frame(maxHeight: compact ? contentHeight : nil)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity, alignment: .topLeading)
         .background(.regularMaterial, ignoresSafeAreaEdges: [])
         .accessibilityElement(children: .contain)
     }

@@ -13,7 +13,6 @@ struct BollardLiveDashboard: View {
     @SceneStorage("bollard.lanes.v1") private var oldLanes = Data()
     @SceneStorage("bollard.focus.v1") private var oldFocus = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.layoutDirection) private var direction
     @SceneStorage("bollard.split.enabled") private var wantsSplit = false
     @SceneStorage("bollard.split.arrangement") private var savedArrangement: Data?
     @State private var arrangement = BollardSplitStreams()
@@ -56,7 +55,7 @@ struct BollardLiveDashboard: View {
     }
 
     private var offersSplit: Bool {
-        sizeClass == .regular && (UIDevice.current.userInterfaceIdiom == .pad || onInnerDisplay)
+        onInnerDisplay || (UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular)
     }
 
     private var isSplit: Bool { offersSplit && wantsSplit }
@@ -76,8 +75,12 @@ struct BollardLiveDashboard: View {
                             Button {
                                 wantsSplit.toggle()
                             } label: {
-                                Label(wantsSplit ? "Use one column" : "Split streams",
-                                      systemImage: wantsSplit ? "rectangle" : "rectangle.split.2x1")
+                                Label {
+                                    Text(wantsSplit ? "Use one screen" : "Split streams")
+                                } icon: {
+                                    Image(systemName: wantsSplit ? "rectangle" : "rectangle.split.2x1")
+                                        .rotationEffect(.degrees(railBand.portraitWindow ? 90 : 0))
+                                }
                             }
                             .accessibilityIdentifier("bollard.split")
                             .accessibilityValue(wantsSplit ? Text("On") : Text("Off"))
@@ -133,16 +136,9 @@ struct BollardLiveDashboard: View {
                     Spacer()
                 }
             } else if isSplit {
-                HStack(spacing: 0) {
-                    column(direction == .leftToRight ? .left : .right, pins: pins, rows: liveRows, states: states)
-                        .frame(minWidth: 0, maxWidth: .infinity)
-                        .modifier(BollardColumnRail(.leading))
-                    Divider()
-                    column(direction == .leftToRight ? .right : .left, pins: pins, rows: liveRows, states: states)
-                        .frame(minWidth: 0, maxWidth: .infinity)
-                        .modifier(BollardColumnRail(.trailing))
+                BollardSplitDeck(stacked: railBand.portraitWindow) { side in
+                    column(side, pins: pins, rows: liveRows, states: states)
                 }
-                .bollardStreamRailLayout()
             } else {
                 column(nil, pins: pins, rows: liveRows, states: states)
             }
@@ -179,7 +175,7 @@ struct BollardLiveDashboard: View {
             switch item {
             case .addStream:
                 BollardStreamPicker(hosts: app.hostStore.consoleHosts.filter { $0.serverKind == .herdrCore },
-                    pins: choices, initialPin: selectedPin, console: app.console, split: isSplit,
+                    pins: choices, initialPin: selectedPin, console: app.console, split: isSplit, stacked: railBand.portraitWindow,
                     open: { requested, side in
                         guard let pin = candidates().first(where: requested.matches) else { return }
                         if isSplit, let side, arrangement.side(of: pin) != side {
@@ -247,7 +243,7 @@ struct BollardLiveDashboard: View {
                         }
                     }.accessibilityIdentifier("bollard.stream.\(pin.pane)")
                     if let side {
-                        let movingRight = side == .left
+                        let move = BollardStreamMove(from: side, stacked: railBand.portraitWindow)
                         Button {
                             let movedTool: StreamTool = expanded == pin ? paneTool.wrappedValue : .conversation
                             arrangement.move(pin, among: pins)
@@ -255,11 +251,11 @@ struct BollardLiveDashboard: View {
                             activate(pin)
                             toolBinding(for: arrangement.side(of: pin)).wrappedValue = movedTool
                         } label: {
-                            Image(systemName: movingRight ? "arrow.right" : "arrow.left")
+                            Image(systemName: move.symbol)
                                 .font(.caption.weight(.semibold)).frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
-                        .accessibilityLabel(movingRight ? Text("Move \(pin.name) right") : Text("Move \(pin.name) left"))
+                        .accessibilityLabel(move.label(for: pin.name))
                         .accessibilityIdentifier("bollard.move.\(pin.pane)")
                     }
                 }

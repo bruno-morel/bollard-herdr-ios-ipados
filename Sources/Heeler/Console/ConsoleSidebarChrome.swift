@@ -561,6 +561,7 @@ extension EnvironmentValues {
 }
 
 struct NavigationBarBand: Equatable {
+    var portraitWindow = false
     var top: CGFloat = 0
     var bottom: CGFloat = 0
 }
@@ -607,12 +608,13 @@ struct NavigationBarTopReader: UIViewRepresentable {
         }
 
         func report() {
-            guard window != nil, let navigation = enclosingNavigationController() else {
+            guard let window, let navigation = enclosingNavigationController() else {
                 return
             }
             let bar = navigation.navigationBar
             let frame = bar.convert(bar.bounds, to: inWindow ? window : navigation.view)
-            let band = NavigationBarBand(top: frame.minY, bottom: frame.maxY)
+            let band = NavigationBarBand(portraitWindow: window.bounds.height > window.bounds.width,
+                                         top: frame.minY, bottom: frame.maxY)
             guard band != reported else { return }
             reported = band
             let onChange = onChange

@@ -91,17 +91,80 @@ public extension View {
     }
 }
 
+public enum BollardStreamMove {
+    case left, right, up, down
+
+    public init(from side: BollardSplitStreams.Side, stacked: Bool) {
+        if stacked { self = side == .left ? .down : .up }
+        else { self = side == .left ? .right : .left }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .left: "arrow.left"
+        case .right: "arrow.right"
+        case .up: "arrow.up"
+        case .down: "arrow.down"
+        }
+    }
+
+    public func label(for name: String) -> Text {
+        switch self {
+        case .left: Text("Move \(name) left")
+        case .right: Text("Move \(name) right")
+        case .up: Text("Move \(name) up")
+        case .down: Text("Move \(name) down")
+        }
+    }
+}
+
+/// The two saved groups keep the same view identities as their layout rotates.
+public struct BollardSplitDeck<Pane: View>: View {
+    let stacked: Bool
+    @ViewBuilder let pane: (BollardSplitStreams.Side) -> Pane
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.displayScale) private var scale
+
+    public init(stacked: Bool, @ViewBuilder pane: @escaping (BollardSplitStreams.Side) -> Pane) {
+        self.stacked = stacked
+        self.pane = pane
+    }
+
+    public var body: some View {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let line = 1 / scale
+        layout {
+            group(.left, edge: direction == .leftToRight ? .leading : .trailing)
+            Rectangle().fill(.separator)
+                .frame(width: stacked ? nil : line, height: stacked ? line : nil)
+                .accessibilityHidden(true)
+            group(.right, edge: direction == .leftToRight ? .trailing : .leading)
+        }
+        // These are physical left/right assignments, including in right-to-left languages.
+        .environment(\.layoutDirection, .leftToRight)
+        .environment(\.bollardCompactInfo, !stacked)
+        .bollardStreamRailLayout()
+    }
+
+    private func group(_ side: BollardSplitStreams.Side, edge: HorizontalEdge) -> some View {
+        pane(side)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .modifier(BollardColumnRail(stacked ? nil : edge))
+            .environment(\.layoutDirection, direction)
+    }
+}
+
 /// Only the column touching a system edge needs its toolbar clearance.
 public struct BollardColumnRail: ViewModifier {
     @Environment(\.bollardRailInsets) private var insets
-    let edge: HorizontalEdge
+    let edge: HorizontalEdge?
 
-    public init(_ edge: HorizontalEdge) { self.edge = edge }
+    public init(_ edge: HorizontalEdge?) { self.edge = edge }
 
     public func body(content: Content) -> some View {
         content.environment(\.bollardRailInsets,
-            EdgeInsets(top: 0, leading: edge == .leading ? insets.leading : 0,
-                       bottom: 0, trailing: edge == .trailing ? insets.trailing : 0))
+            EdgeInsets(top: 0, leading: edge != .trailing ? insets.leading : 0,
+                       bottom: 0, trailing: edge != .leading ? insets.trailing : 0))
     }
 }
 

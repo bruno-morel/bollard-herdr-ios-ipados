@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Split streams stack in equal top and bottom halves in portrait. Rotating preserves both groups, and the split icon, move arrows, and Add stream destinations follow the layout. The information pane uses less height in landscape split mode.
+
 - Stream accordion headers now show the colored activity dot or working animation. The message field has more room for its remaining controls.
 
 - Chat offers six smaller text sizes for messages, agent replies and the draft field. The stream information pane has its own text size, starting at 12 pt. Both are in Settings → Appearance.
