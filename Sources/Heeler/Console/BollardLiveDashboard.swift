@@ -363,6 +363,11 @@ struct BollardLiveDashboard: View {
     }
 }
 
+struct BollardComposerHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 private struct BollardLane<Detail: View>: View {
     let pin: BollardPin?
     let row: ConsoleAgent?
@@ -376,6 +381,7 @@ private struct BollardLane<Detail: View>: View {
     @State private var info = false
     @State private var section: StreamInfo = .agent
     @State private var pendingDialog: StreamPendingDialog?
+    @State private var composerHeight: CGFloat = 0
 
     var body: some View {
         GeometryReader { frame in
@@ -398,7 +404,12 @@ private struct BollardLane<Detail: View>: View {
                                     } else {
                                         BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
                                     }
-                                }.padding(info ? EdgeInsets() : railInsets).id(tool).frame(height: body.size.height * (tool == .questions ? 0.58 : 0.4))
+                                }
+                                .padding(info ? EdgeInsets() : railInsets)
+                                .id(tool)
+                                .frame(height: tool == .questions
+                                    ? min(body.size.height * 0.58, max(44, body.size.height - composerHeight - 44))
+                                    : body.size.height * 0.4)
                                 Divider()
                             }
                             GeometryReader { remaining in
@@ -410,6 +421,7 @@ private struct BollardLane<Detail: View>: View {
                                     .environment(\.insideStreamPane, true)
                                     .environment(\.streamToolSelection, $tool)
                                     .onPreferenceChange(StreamPendingDialogKey.self) { pendingDialog = $0 }
+                                    .onPreferenceChange(BollardComposerHeight.self) { composerHeight = $0 }
                                     .environment(\.detailSurfaceEdges, [])
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .clipped()

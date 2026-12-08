@@ -113,6 +113,7 @@ final class AgentComposerStore: ComposerDraftOperations {
     /// the tools keyboard so the user can Enter or Esc themselves.
     enum SendResult: Equatable {
         case ignored
+        case waitingForQuestion
         case deliveredViaPrompt
         case deliveredViaAttach
         /// A checked Send pasted and pressed the submit key after its checks.
@@ -799,6 +800,7 @@ final class AgentComposerStore: ComposerDraftOperations {
         }
         let promptText = composedDraft
         if let refusal = policy.validate(promptText) { return .refused(refusal) }
+        if !commandMode, policy.holdForQuestion?(promptText) == true { return .waitingForQuestion }
         let message = Message(
             id: UUID(),
             text: promptText,

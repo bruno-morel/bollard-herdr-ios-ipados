@@ -151,6 +151,8 @@ struct ComposerDeliveryPolicy: Sendable {
     /// once Chat follows another.
     var conversation: (@MainActor () -> Int)?
     var shownDraftOwner: (@MainActor () -> String?)?
+    /// The dashboard may hold a validated message while its Questions pane owns terminal input.
+    var holdForQuestion: (@MainActor (String) -> Bool)?
     var opensPicker: (@MainActor (String) -> Bool)?
 
     static let terminal = ComposerDeliveryPolicy(

@@ -9,6 +9,25 @@ import UniformTypeIdentifiers
 @MainActor
 @Suite("Agent Composer store")
 struct AgentComposerStoreTests {
+    @Test func sendingWithAnOpenQuestionKeepsTheDraftUntilChatCanReceiveIt() async throws {
+        let transport = ScriptedTransport()
+        let store = AgentComposerStore(target: "w1:p1") { try await transport.promptAgent($0) }
+        var waiting = ComposerDeliveryPolicy.terminal
+        waiting.route = .chat
+        waiting.insertsIntoAttachWhenBlocked = false
+        waiting.holdForQuestion = { _ in true }
+        store.replaceDraft(with: "Why does that command need approval?")
+        #expect(await store.send(policy: waiting) == .waitingForQuestion)
+        #expect(store.messages.isEmpty)
+        #expect(store.draft == "Why does that command need approval?")
+        #expect(await transport.agentPromptParams.isEmpty)
+
+        waiting.holdForQuestion = nil
+        #expect(await store.send(policy: waiting) == .deliveredViaPrompt)
+        #expect(store.draft.isEmpty)
+        #expect(await transport.agentPromptParams.map(\.text) == ["Why does that command need approval?"])
+    }
+
     @Test func typingStaysLocalAndSendUsesOnePromptRPC() async throws {
         let transport = ScriptedTransport()
         let promptGate = ScriptedTransportCallGate()

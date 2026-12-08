@@ -38,6 +38,7 @@ struct AgentChatSurfaceView: View {
     @State private var closer: ClosePaneStore
     /// This view's token with the Chat store, which follows the
     /// conversation while any window shows it.
+    @State private var messageAfterQuestion: QuestionMessage?
     @State private var viewerID = UUID()
     /// Waits, after a disappear, for the router to say Chat left.
     @State private var stageExit: Task<Void, Never>?
@@ -377,6 +378,7 @@ struct AgentChatSurfaceView: View {
             if presentation != .timeline { detailCrossfade?.contentDidAppear() }
         }
         .onDisappear {
+            messageAfterQuestion = nil
             closer.didLeaveScreen(
                 reportingTo: console.outcomeReporter(
                     on: agent.hostID, title: String(localized: "Couldn't Close Agent")))
@@ -444,7 +446,7 @@ struct AgentChatSurfaceView: View {
             if isSwitching { whatsNew?.chatResumeTipDidFinish() }
         }
         .onChange(of: showsBlockedCard) { _, isReplaced in
-            if isReplaced {
+            if isReplaced && streamToolSelection == nil {
                 composer.voice.cancel()
                 composer.setCommandMode(false)
             }
@@ -531,9 +533,12 @@ struct AgentChatSurfaceView: View {
             backgroundWorkStrip
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ComposerStagingStatusBar(staging: session.staging)
-                .frame(maxWidth: ChatTimelineMetrics.maximumContentWidth)
-                .frame(maxWidth: .infinity)
+            VStack(spacing: 0) {
+                if let pending = messageAfterQuestion { waitingMessageBar(pending) }
+                ComposerStagingStatusBar(staging: session.staging)
+            }
+            .frame(maxWidth: ChatTimelineMetrics.maximumContentWidth)
+            .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // On the chrome alone: the list keeps its frame and follows through
@@ -556,6 +561,13 @@ struct AgentChatSurfaceView: View {
                             .ignoresSafeArea(.container, edges: .horizontal)
                     }
                     .modifier(BollardComposerClearance(keyboardVisible: composerKeyboardPresentation != .hidden))
+                    .background {
+                        if insideStreamPane {
+                            GeometryReader { bounds in
+                                Color.clear.preference(key: BollardComposerHeight.self, value: bounds.size.height)
+                            }
+                        }
+                    }
                     .keyboardLiftPadding(
                         keyboardInset, restingInset: composerKeyboardLayout.contentInset,
                         isEnabled: composerRidesKeyboard)
@@ -1282,6 +1294,14 @@ struct AgentChatSurfaceView: View {
             policy.prependingPreflight { _ in
                 hasFiles ? .inputNotReady(String(localized: "Send attachments from the Amp terminal.")) : nil
             }
+        }
+        if streamToolSelection != nil {
+            policy.holdForQuestion = { text in
+                guard self.questionOwnsInput, let pending = self.questionMessage(for: text) else { return false }
+                self.messageAfterQuestion = pending
+                return true
+            }
+            policy.prependingPreflight { _ in self.questionOwnsInput ? .agentBlocked : nil }
         }
         return wrapSendPolicy(policy)
     }
@@ -2887,11 +2907,9 @@ struct AgentChatSurfaceView: View {
         return StreamPendingDialog(agent: agent.id, store: chat.blocked, openTerminal: { showAgentTerminal() })
     }
 
-    /// A Blocked Agent's dialog, answered in the Composer's place, or a sign
-    /// that Chat is reading it (`showsBlockedCard`).
+    /// Outside the dashboard, the native dialog takes the input’s place.
     private var blockedCard: AnyView? {
-        guard let chat, showsBlockedCard else { return nil }
-        if streamToolSelection != nil { return AnyView(EmptyView()) }
+        guard streamToolSelection == nil, let chat, showsBlockedCard else { return nil }
         return AnyView(
             BlockedCardView(
                 store: chat.blocked,
@@ -2900,6 +2918,86 @@ struct AgentChatSurfaceView: View {
                 maxHeight: max(
                     120, (surfaceHeight - composerKeyboardLayout.contentInset) * 0.4 - backgroundWorkHeight),
                 openTerminal: { showAgentTerminal() }))
+    }
+
+    // Only this stream’s own modal can hold a message. A helper may need
+    // input while the parent conversation can still accept ordinary chat.
+    private var questionOwnsInput: Bool {
+        showsBlockedCard || agentActivity() == .blocked
+    }
+
+    private struct QuestionMessage: Equatable {
+        let text: String
+        let agent: ConsoleAgent.ID
+        let conversation: String
+        let generation: Int
+        let connection: UInt64?
+    }
+
+    private func questionMessage(for text: String) -> QuestionMessage? {
+        guard let chat, let id = chat.currentConversationID, chatDeparture == nil,
+              console.isHostReadyForInput(agent.hostID), !console.hostsAwaitingSnapshot.contains(agent.hostID),
+              !composer.isCommandMode else { return nil }
+        return QuestionMessage(text: text, agent: agent.id, conversation: id,
+                               generation: chat.followGeneration, connection: console.hostConnectionGenerations[agent.hostID])
+    }
+
+    private enum WaitingMessageState: Equatable { case cancelled, waiting, ready }
+
+    private func waitingMessageState(_ pending: QuestionMessage) -> WaitingMessageState {
+        guard composer.canSend, questionMessage(for: composer.composedDraft) == pending else { return .cancelled }
+        return questionOwnsInput ? .waiting : .ready
+    }
+
+    private func waitingMessageBar(_ pending: QuestionMessage) -> some View {
+        HStack {
+            Text("Sending after the question is answered").font(.caption)
+            Spacer(minLength: 4)
+            if let blocked = chat?.blocked, case .card(let card) = blocked.content,
+               let handback = messageHandback(for: card) {
+                Button(handback.label) {
+                    Task {
+                        guard messageAfterQuestion == pending, waitingMessageState(pending) == .waiting,
+                              blocked.content == .card(card) else { return }
+                        await blocked.perform(handback.action, shownCard: card)
+                    }
+                }
+                .disabled(blocked.progress != .ready)
+            }
+            Button("Cancel") { messageAfterQuestion = nil }
+        }
+        .font(.caption.weight(.semibold))
+        .padding(.horizontal)
+        .frame(maxWidth: ChatTimelineMetrics.maximumContentWidth)
+        .onChange(of: waitingMessageState(pending), initial: true) { _, state in
+            guard messageAfterQuestion == pending else { return }
+            switch state {
+            case .cancelled: messageAfterQuestion = nil
+            case .waiting: break
+            case .ready:
+                Task {
+                    guard messageAfterQuestion == pending, waitingMessageState(pending) == .ready else { return }
+                    messageAfterQuestion = nil
+                    _ = await composer.send(policy: chatSendPolicy)
+                }
+            }
+        }
+    }
+
+    /// Only present actions the program exposes for returning to chat.
+    private func messageHandback(for card: BlockedCard) -> (label: LocalizedStringKey, action: DialogAction)? {
+        if let option = card.dialog.options.first(where: { $0.role == .chat }) {
+            return ("Chat about this", .choose(ordinal: option.ordinal))
+        }
+        switch card.dialog.kind {
+        case .codexExec, .codexPatch, .codexNetwork:
+            guard let no = card.dialog.options.first(where: { $0.role == .decline }) else { return nil }
+            return ("Decline & send", .choose(ordinal: no.ordinal))
+        case .codexQuestion, .codexAsyncCollapsed:
+            guard card.dialog.focus.notesText == nil else { return nil }
+            return ("Interrupt & send", .dismiss)
+        default: return nil
+        }
     }
 
     // MARK: Background Work
@@ -2943,7 +3041,7 @@ struct AgentChatSurfaceView: View {
             keyboardPresentation: composerKeyboardPresentation,
             inheritsKeyboard: keyboardHandoff.mode(for: agent.id) != nil
                 || (isOpening && keyboardHandoff.opensFocused),
-            hasInputReplacement: showsBlockedCard,
+            hasInputReplacement: showsBlockedCard && streamToolSelection == nil,
             keyboardIsLeaving: keyboardIsLeaving)
     }
 
