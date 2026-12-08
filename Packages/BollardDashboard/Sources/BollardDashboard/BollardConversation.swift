@@ -79,18 +79,26 @@ public struct BollardQuestionActivity: Equatable {
     public let requesters: Set<String>
     public let nativeGeneration: Int?
 
-    public init(requesters: Set<String> = [], nativeGeneration: Int? = nil) {
+    private let hasNativePanel: Bool
+    private let hasCurrentInventory: Bool
+
+    public var hasPendingContent: Bool { !requesters.isEmpty || hasNativePanel || nativeGeneration != nil }
+
+    public init(requesters: Set<String> = [], nativeGeneration: Int? = nil,
+                hasNativePanel: Bool = false, hasCurrentInventory: Bool = true) {
         self.requesters = requesters
         self.nativeGeneration = nativeGeneration
+        self.hasNativePanel = hasNativePanel
+        self.hasCurrentInventory = hasCurrentInventory
     }
 
-    public func tool(after previous: Self, current: StreamTool) -> StreamTool {
+    public func tool(after previous: Self, current: StreamTool, inspectingEmptyQuestions: Bool = false) -> StreamTool {
         let newCard = previous.nativeGeneration != nil && nativeGeneration != nil
             && previous.nativeGeneration != nativeGeneration
         if current == .conversation && (newCard || !requesters.isSubset(of: previous.requesters)) {
             return .questions
         }
-        if current == .questions && requesters.isEmpty && !previous.requesters.isEmpty {
+        if current == .questions && hasCurrentInventory && !hasPendingContent && !inspectingEmptyQuestions {
             return .conversation
         }
         return current

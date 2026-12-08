@@ -384,11 +384,23 @@ private struct BollardLane<Detail: View>: View {
     @State private var timelineMenu: StreamTimelineMenu?
     @State private var composerHeight: CGFloat = 0
     @State private var lastQuestionActivity = BollardQuestionActivity()
+    @State private var inspectingEmptyQuestions = false
+
+    private struct QuestionSelection: Equatable {
+        let activity: BollardQuestionActivity
+        let tool: StreamTool
+    }
+
+    private var visibleDialog: StreamPendingDialog? {
+        guard let dialog = pendingDialog, dialog.agent == row?.id, dialog.store.replacesComposer else { return nil }
+        return dialog
+    }
 
     private var questionActivity: BollardQuestionActivity {
         var generation: Int?
         var panes = Set(state.requests.map(\.id))
-        if let dialog = pendingDialog, dialog.agent == row?.id {
+        let dialog = visibleDialog
+        if let dialog {
             switch dialog.store.content {
             case .card, .generic:
                 panes.insert(dialog.agent.paneID)
@@ -396,7 +408,9 @@ private struct BollardLane<Detail: View>: View {
             case .unreadable, .none: break
             }
         }
-        return BollardQuestionActivity(requesters: panes, nativeGeneration: generation)
+        let current = row.map { console.isHostReadyForInput($0.hostID) && !console.hostsAwaitingSnapshot.contains($0.hostID) } ?? false
+        return BollardQuestionActivity(requesters: panes, nativeGeneration: generation,
+                                      hasNativePanel: dialog != nil, hasCurrentInventory: current)
     }
 
     var body: some View {
@@ -418,7 +432,7 @@ private struct BollardLane<Detail: View>: View {
                                     Group {
                                         if tool == .questions {
                                             BollardRequestsView(requests: state.requests, lead: row.id, console: console,
-                                                                dialog: pendingDialog.flatMap { $0.agent == row.id ? $0 : nil },
+                                                                dialog: visibleDialog,
                                                                 close: { tool = .conversation })
                                         } else {
                                             BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
@@ -469,16 +483,22 @@ private struct BollardLane<Detail: View>: View {
                 }
             }
         }
-        .onChange(of: questionActivity, initial: true) { _, activity in
-            let nextTool = activity.tool(after: lastQuestionActivity, current: tool)
-            if tool != nextTool { tool = nextTool }
+        .onChange(of: QuestionSelection(activity: questionActivity, tool: tool), initial: true) { _, selection in
+            let activity = selection.activity
+            if activity.hasPendingContent || selection.tool != .questions { inspectingEmptyQuestions = false }
+            let next = activity.tool(after: lastQuestionActivity, current: selection.tool,
+                                     inspectingEmptyQuestions: inspectingEmptyQuestions)
             lastQuestionActivity = activity
+            if tool != next { tool = next }
         }
     }
 
     private func tools(labels: Bool) -> some View {
         BollardToolsBar(tool: tool, showsInfo: info, labels: labels, identity: pin?.pane ?? "stream",
-                        tone: state.tone, select: { tool = $0 }, toggleInfo: { info.toggle() }) {
+                        tone: state.tone, select: { selected in
+            inspectingEmptyQuestions = selected == .questions && !questionActivity.hasPendingContent
+            tool = selected
+        }, toggleInfo: { info.toggle() }) {
             if let timelineMenu, timelineMenu.agent == row?.id { timelineMenu }
         }
     }

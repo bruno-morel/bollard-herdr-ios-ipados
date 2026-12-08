@@ -11,10 +11,12 @@ import Testing
     board.work.draft = "Keep the tablet result."
     let earlierWork = board.work.messages
     board.selected = .marketing
+    board.marketing.tool = .questions
     board.marketing.draft = "Lead with the story"
     board.connected = false
     board.marketing.submit(connected: board.connected)
     #expect(board.marketing.question != nil)
+    #expect(board.marketing.tool == .questions)
     #expect(board.marketing.messages.count == 1)
     #expect(board.marketing.draft == "Lead with the story")
     board.connected = true
@@ -25,6 +27,7 @@ import Testing
     #expect(board.marketing.messages.last?.text == "Lead with the story")
     #expect(board.marketing.draft.isEmpty)
     #expect(board.marketing.question == nil)
+    #expect(board.marketing.tool == .conversation)
     #expect(board.work.messages == earlierWork)
     #expect(board.work.scrollAnchor == 3)
     #expect(board.work.draft == "Keep the tablet result.")
@@ -148,6 +151,23 @@ import Testing
     #expect(helper.tool(after: parsed, current: .conversation) == .questions)
     #expect(helper.tool(after: idle, current: .docs) == .docs)
     #expect(idle.tool(after: helper, current: .questions) == .conversation)
+}
+
+@Test func questionsReturnToChatOnlyAfterTheStreamIsClear() {
+    let both = BollardQuestionActivity(requesters: ["lead", "helper"], nativeGeneration: 1)
+    let helper = BollardQuestionActivity(requesters: ["helper"])
+    let reading = BollardQuestionActivity(hasNativePanel: true)
+    let offline = BollardQuestionActivity(hasCurrentInventory: false)
+    let clear = BollardQuestionActivity()
+
+    #expect(helper.tool(after: both, current: .questions) == .questions)
+    #expect(reading.tool(after: helper, current: .questions) == .questions)
+    #expect(reading.tool(after: clear, current: .conversation) == .conversation)
+    #expect(offline.tool(after: reading, current: .questions) == .questions)
+    #expect(clear.tool(after: offline, current: .questions) == .conversation)
+    #expect(clear.tool(after: clear, current: .questions) == .conversation)
+    #expect(clear.tool(after: clear, current: .questions, inspectingEmptyQuestions: true) == .questions)
+    #expect(clear.tool(after: both, current: .tests) == .tests)
 }
 
 #if os(macOS)

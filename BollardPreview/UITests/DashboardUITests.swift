@@ -92,6 +92,7 @@ final class DashboardUITests: XCTestCase {
         let composer = app.textFields["bollard.composer"]
         composer.tap()
         composer.typeText("Keep the release draft")
+        XCTAssertEqual(composer.value as? String, "Keep the release draft")
         marketing.tap()
         composer.tap()
         composer.typeText("Lead with the customer story")
@@ -103,8 +104,11 @@ final class DashboardUITests: XCTestCase {
         XCTAssertEqual(composer.value as? String, "Lead with the customer story")
         app.buttons["bollard.send"].tap()
         XCTAssertTrue(app.staticTexts["Lead with the customer story"].exists)
+        XCTAssertFalse(app.buttons["bollard.marketing.closeTool"].exists)
+        XCTAssertTrue(composer.isHittable)
         work.tap()
         XCTAssertFalse(marketing.label.contains("Needs you"))
-        XCTAssertEqual(composer.value as? String, "Keep the release draft")
+        let restoredDraft = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Keep the release draft"), object: composer)
+        XCTAssertEqual(XCTWaiter.wait(for: [restoredDraft], timeout: 5), .completed, app.debugDescription)
     }
 }

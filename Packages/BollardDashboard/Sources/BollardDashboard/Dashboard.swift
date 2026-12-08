@@ -62,6 +62,7 @@ struct Stream: Identifiable {
         let reply = DashboardMessage(id: (messages.last?.id ?? 0) + 1, text: draft, isReply: true)
         messages.append(reply)
         scrollAnchor = reply.id
+        if question != nil && tool == .questions { tool = .conversation }
         question = nil
         draft = ""
     }

@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- On iPhone and iPad, answering the last pending request returns that stream to its conversation. Questions stays open for remaining agent or helper requests.
+
 - The iPhone and iPad stream toolbar opens **Conversation** and **Questions** with one tap on the menu. At the newest reply, the scroll buttons give their space back to the transcript. Their shortcuts are also in that menu. A keyboard-down button beside **!** dismisses the keyboard while keeping the draft.
 
 - In the mobile stream information pane, **Containers** shows tappable published port badges and opens HTTP and HTTPS services in the default browser.
