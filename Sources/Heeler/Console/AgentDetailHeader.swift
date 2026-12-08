@@ -123,7 +123,7 @@ struct AgentDetailHeader: View {
 
     @ViewBuilder
     private var leadingSlot: some View {
-        if controlPlacement != .verticalToolbar {
+        if controlPlacement.reservesHorizontalControlWidth {
             if let onBack {
                 AgentDetailHeaderButton("Back", systemImage: "chevron.left", action: onBack)
                     .headerGlass(in: .circle)
@@ -150,7 +150,7 @@ struct AgentDetailHeader: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
                 trailingWidth = $0
             }
-        case .verticalToolbar:
+        case .inactiveStream, .verticalToolbar:
             EmptyView()
         }
     }
@@ -416,6 +416,7 @@ private struct TitlePillMenuKey: Equatable, Sendable {
 /// detail also has a measured horizontal bar: the system has already moved
 /// that bar to the display's side.
 enum AgentDetailHeaderControlPlacement: Equatable {
+    case inactiveStream
     case floating
     case horizontalToolbar
     case verticalToolbar
@@ -430,7 +431,7 @@ enum AgentDetailHeaderControlPlacement: Equatable {
         }
     }
 
-    var reservesHorizontalControlWidth: Bool { self != .verticalToolbar }
+    var reservesHorizontalControlWidth: Bool { self == .horizontalToolbar || self == .floating }
 }
 
 /// `AgentDetailHeader`'s trailing controls as an item of a horizontal detail
@@ -842,6 +843,7 @@ extension EnvironmentValues {
 
     /// A bounded conversation in the dashboard sits below the window's navigation.
     @Entry var insideStreamPane = false
+    @Entry var streamOwnsToolbar = true
 }
 
 #if compiler(>=6.4)

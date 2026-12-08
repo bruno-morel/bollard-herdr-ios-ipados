@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- On an unfolded iPhone Duo or regular-width iPad, split the dashboard into two columns and move streams between them with the arrows on their headers.
+
 - With the iPhone Duo toolbar on the side, the stream stack fills the screen from top to bottom. Stream statuses line up beside the toolbar on both displays. Opening the system keyboard keeps the message field next to the following stream header. An expanded conversation and its message field use the space beneath the side toolbar. Stream controls keep clear of the toolbar buttons.
 
 - The live mobile stream inspector offers Agent, Containers and Branch. Stream headers follow the rounded screen corners. Hosts, settings, the chat/terminal switch and the agent’s actions use the window toolbar. The accordion and conversation use the available height as the Duo folds and unfolds.

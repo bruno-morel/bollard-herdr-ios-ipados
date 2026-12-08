@@ -309,6 +309,7 @@ struct AgentTerminalView: View {
     @State private var mountedWindow = WindowReference()
     @Environment(\.detailTopChromeInset) private var topChromeInset
     @Environment(\.detailBarRow) private var barRow
+    @Environment(\.streamOwnsToolbar) private var ownsToolbar
     @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.detailSurfaceEdges) private var surfaceEdges
     /// The window's own controls over this screen's top-leading corner, on
@@ -1239,7 +1240,8 @@ struct AgentTerminalView: View {
     private var headerSharesBar: Bool { insideStreamPane || AgentDetailHeader.levelsWithBar(barRow) }
 
     private var headerControlPlacement: AgentDetailHeaderControlPlacement {
-        AgentDetailHeaderControlPlacement(
+        guard ownsToolbar else { return .inactiveStream }
+        return AgentDetailHeaderControlPlacement(
             headerSharesBar: headerSharesBar, usesVerticalToolbar: usesVerticalToolbar)
     }
 

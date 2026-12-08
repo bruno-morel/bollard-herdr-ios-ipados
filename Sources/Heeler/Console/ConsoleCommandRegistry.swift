@@ -244,6 +244,14 @@ struct ConsoleDetailPresentationRegistration: ViewModifier {
 }
 
 /// These hooks observe existing focus signals; they never participate in key dispatch.
+struct StreamInputFocusKey: PreferenceKey {
+    static let defaultValue: ConsoleAgent.ID? = nil
+
+    static func reduce(value: inout ConsoleAgent.ID?, nextValue: () -> ConsoleAgent.ID?) {
+        if let focused = nextValue() { value = focused }
+    }
+}
+
 struct ConsoleTerminalCommandRegistration: ViewModifier {
     let agentID: ConsoleAgent.ID
     let isFocused: Bool
@@ -252,13 +260,20 @@ struct ConsoleTerminalCommandRegistration: ViewModifier {
     let toggleInputMode: (@MainActor () -> Void)?
     var inputMode: AgentInputMode? = nil
     @Environment(\.consoleCommandRegistry) private var registry
+    @Environment(\.streamOwnsToolbar) private var ownsToolbar
     @State private var token = UUID()
 
     func body(content: Content) -> some View {
         content
             .environment(\.consoleCommandTerminalToken, token)
-            .onAppear { register() }
-            .onChange(of: isFocused) { _, _ in update() }
+            .onAppear { if ownsToolbar { register() } }
+            .onChange(of: ownsToolbar) { _, owns in
+                if owns { register() } else { registry?.removeTerminal(token) }
+            }
+            .preference(key: StreamInputFocusKey.self, value: isFocused ? agentID : nil)
+            .onChange(of: isFocused) { _, _ in
+                update()
+            }
             .onChange(of: isPresenting) { _, _ in update() }
             .onDisappear { registry?.removeTerminal(token) }
     }
@@ -288,11 +303,16 @@ struct ConsoleComposerCommandRegistration: ViewModifier {
     let send: @MainActor () async -> Void
     @Environment(\.consoleCommandRegistry) private var registry
     @Environment(\.consoleCommandTerminalToken) private var terminalToken
+    @Environment(\.streamOwnsToolbar) private var ownsToolbar
     @State private var token = UUID()
 
     func body(content: Content) -> some View {
         content
-            .onAppear { register() }
+            .onAppear { if ownsToolbar { register() } }
+            .onChange(of: ownsToolbar) { _, owns in
+                if owns { register() } else { registry?.removeComposer(token) }
+            }
+            .preference(key: StreamInputFocusKey.self, value: isFocused ? agentID : nil)
             .onChange(of: isFocused) { _, _ in
                 guard registry?.composer?.token == token else { return }
                 register()

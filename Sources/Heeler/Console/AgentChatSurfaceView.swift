@@ -131,6 +131,7 @@ struct AgentChatSurfaceView: View {
     @Environment(\.usesVerticalToolbar) private var usesVerticalToolbar
     @Environment(\.detailTopChromeInset) private var topChromeInset
     @Environment(\.detailBarRow) private var barRow
+    @Environment(\.streamOwnsToolbar) private var ownsToolbar
     @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.detailSurfaceEdges) private var surfaceEdges
     @Environment(WhatsNewStore.self) private var whatsNew: WhatsNewStore?
@@ -3115,7 +3116,8 @@ struct AgentChatSurfaceView: View {
     private var headerSharesBar: Bool { insideStreamPane || AgentDetailHeader.levelsWithBar(barRow) }
 
     private var headerControlPlacement: AgentDetailHeaderControlPlacement {
-        AgentDetailHeaderControlPlacement(
+        guard ownsToolbar else { return .inactiveStream }
+        return AgentDetailHeaderControlPlacement(
             headerSharesBar: headerSharesBar, usesVerticalToolbar: usesVerticalToolbar)
     }
 

@@ -33,3 +33,60 @@ public struct BollardPin: Codable, Hashable, Sendable {
             && checkout == other.checkout && role == other.role && (role == nil || name == other.name)
     }
 }
+
+/// A scene's split arrangement. Membership follows the terminal incarnation
+/// so a reused address cannot inherit a previous stream's open conversation.
+public struct BollardSplitStreams: Codable, Equatable {
+    public enum Side: String, Codable { case left, right }
+    private var rightMembers: [BollardPin] = []
+    public private(set) var left: BollardPin?
+    public private(set) var right: BollardPin?
+    private var initialized = false
+
+    public init() {}
+
+    public func side(of pin: BollardPin) -> Side {
+        rightMembers.contains(where: pin.matches) ? .right : .left
+    }
+
+    public func expanded(on side: Side) -> BollardPin? { side == .left ? left : right }
+
+    public mutating func open(_ pin: BollardPin) {
+        if side(of: pin) == .left { left = pin } else { right = pin }
+    }
+
+    public mutating func collapse(_ side: Side) {
+        if side == .left { left = nil } else { right = nil }
+    }
+
+    public mutating func seedIfNeeded(with pins: [BollardPin], focus: BollardPin?) {
+        if !initialized { enter(with: pins, focus: focus) }
+    }
+
+    public mutating func enter(with pins: [BollardPin], focus: BollardPin?) {
+        guard let current = focus ?? pins.first else { return }
+        if !initialized {
+            guard let other = pins.first(where: { !current.matches($0) }) else {
+                open(current)
+                return
+            }
+            rightMembers = [other]
+            right = other
+            initialized = true
+        }
+        open(current)
+    }
+
+    public mutating func move(_ pin: BollardPin, among pins: [BollardPin]) {
+        initialized = true
+        let source = side(of: pin)
+        let wasOpen = expanded(on: source)?.matches(pin) == true
+        if source == .left { rightMembers.append(pin) }
+        else { rightMembers.removeAll(where: pin.matches) }
+        if wasOpen {
+            collapse(source)
+            if let replacement = pins.first(where: { side(of: $0) == source }) { open(replacement) }
+        }
+        open(pin)
+    }
+}

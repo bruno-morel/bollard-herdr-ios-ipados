@@ -29,3 +29,30 @@ import Testing
     #expect(BollardPin.restore(selection: current, previousLanes: old, focus: 1) == pin("another window"))
     #expect(BollardPin.restore(selection: Data(), previousLanes: old, focus: 1) == nil)
 }
+
+@Test func splitKeepsOneCopyPerAgentAndRemembersBothColumns() throws {
+    let host = UUID()
+    func pin(_ pane: String, created: Int = 1) -> BollardPin {
+        .init(host: host, pane: pane, core: "core", created: created, checkout: nil, name: pane, role: nil)
+    }
+    let a = pin("a"), b = pin("b"), c = pin("c")
+    let all = [a, b, c]
+    var split = BollardSplitStreams()
+    split.enter(with: [b], focus: b)
+    split.seedIfNeeded(with: all, focus: b)
+    #expect(split.left == b && split.right == a)
+    split.move(c, among: all)
+    #expect(split.left == b && split.right == c)
+    #expect(all.filter { split.side(of: $0) == .right } == [a, c])
+    split.move(b, among: all)
+    #expect(split.left == nil && split.right == b)
+    split.move(b, among: all)
+    #expect(split.left == b && split.right == a)
+    split.collapse(.left)
+    split.seedIfNeeded(with: all, focus: b)
+    #expect(split.left == nil)
+    split = try JSONDecoder().decode(BollardSplitStreams.self, from: JSONEncoder().encode(split))
+    split.enter(with: all, focus: b)
+    #expect(split.left == b && split.right == a)
+    #expect(split.side(of: pin("a", created: 2)) == .left)
+}

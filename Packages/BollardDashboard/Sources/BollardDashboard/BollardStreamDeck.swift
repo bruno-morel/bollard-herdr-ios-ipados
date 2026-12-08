@@ -4,13 +4,15 @@ import SwiftUI
 public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: View {
     let streams: [ID]
     let expanded: ID?
+    let managesToolbarSpace: Bool
     @ViewBuilder let header: (ID) -> Header
     @ViewBuilder let detail: (ID) -> Detail
     @ScaledMetric(relativeTo: .subheadline) private var headerHeight: CGFloat = 48
 
-    public init(streams: [ID], expanded: ID?, @ViewBuilder header: @escaping (ID) -> Header,
+    public init(streams: [ID], expanded: ID?, managesToolbarSpace: Bool = true, @ViewBuilder header: @escaping (ID) -> Header,
                 @ViewBuilder detail: @escaping (ID) -> Detail) {
         self.streams = streams
+        self.managesToolbarSpace = managesToolbarSpace
         self.expanded = expanded
         self.header = header
         self.detail = detail
@@ -22,15 +24,11 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     }
 
     public var body: some View {
-        #if os(iOS) && compiler(>=6.4)
-        if #available(iOS 27.1, *) {
-            accordion.modifier(StreamRailLayout())
+        if managesToolbarSpace {
+            accordion.bollardStreamRailLayout()
         } else {
             accordion
         }
-        #else
-        accordion
-        #endif
     }
 
     private var accordion: some View {
@@ -72,6 +70,34 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
             return EdgeInsets().inset(by: bounds.containerCornerInsets, edges: .horizontal)
         }
         return EdgeInsets()
+    }
+}
+
+public extension View {
+    @ViewBuilder func bollardStreamRailLayout() -> some View {
+        #if os(iOS) && compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+            modifier(StreamRailLayout())
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+}
+
+/// Only the column touching a system edge needs its toolbar clearance.
+public struct BollardColumnRail: ViewModifier {
+    @Environment(\.bollardRailInsets) private var insets
+    let edge: HorizontalEdge
+
+    public init(_ edge: HorizontalEdge) { self.edge = edge }
+
+    public func body(content: Content) -> some View {
+        content.environment(\.bollardRailInsets,
+            EdgeInsets(top: 0, leading: edge == .leading ? insets.leading : 0,
+                       bottom: 0, trailing: edge == .trailing ? insets.trailing : 0))
     }
 }
 

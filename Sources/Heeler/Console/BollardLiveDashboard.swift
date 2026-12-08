@@ -12,6 +12,17 @@ struct BollardLiveDashboard: View {
     @SceneStorage("bollard.selected.v2") private var saved: Data?
     @SceneStorage("bollard.lanes.v1") private var oldLanes = Data()
     @SceneStorage("bollard.focus.v1") private var oldFocus = 0
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.layoutDirection) private var direction
+    @SceneStorage("bollard.split.enabled") private var wantsSplit = false
+    @SceneStorage("bollard.split.arrangement") private var savedArrangement: Data?
+    @State private var arrangement = BollardSplitStreams()
+    @State private var onInnerDisplay = false
+    @State private var leftLandings = 0
+    @State private var rightLandings = 0
+    @State private var rightTool: StreamTool = .conversation
+    @State private var rightKeyboard = TerminalKeyboardHandoff(hardwareKeyboard: .system)
+    @State private var rightInset = TerminalKeyboardInset()
     @State private var keyboard = TerminalKeyboardHandoff(hardwareKeyboard: .system)
     @State private var inset = TerminalKeyboardInset()
     @State private var railBand = NavigationBarBand()
@@ -44,16 +55,50 @@ struct BollardLiveDashboard: View {
         }
     }
 
+    private var offersSplit: Bool {
+        sizeClass == .regular && (UIDevice.current.userInterfaceIdiom == .pad || onInnerDisplay)
+    }
+
+    private var isSplit: Bool { offersSplit && wantsSplit }
+
     var body: some View {
         NavigationStack {
             streams
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .primaryAction) { hostMenu } }
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) { hostMenu }
+                    if offersSplit {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button {
+                                wantsSplit.toggle()
+                            } label: {
+                                Label(wantsSplit ? "Use one column" : "Split streams",
+                                      systemImage: wantsSplit ? "rectangle" : "rectangle.split.2x1")
+                            }
+                            .accessibilityIdentifier("bollard.split")
+                            .accessibilityValue(wantsSplit ? Text("On") : Text("Off"))
+                        }
+                    }
+                }
                 .background { NavigationBarTopReader(inWindow: true) { railBand = $0 }.allowsHitTesting(false) }
                 .environment(\.bollardRailBand, railBand)
                 .prioritizesVerticalDetailToolbar()
                 .readsVerticalToolbar()
         }
+        .onGeometryChange(for: Bool.self) { proxy in
+            #if compiler(>=6.4)
+            if #available(iOS 27.1, *) {
+                return !proxy.reservedRegions(kind: .division, options: .includeInactive).isEmpty
+            }
+            #endif
+            return false
+        } action: { onInnerDisplay = $0 }
+        .onAppear {
+            if let savedArrangement, let restored = try? JSONDecoder().decode(BollardSplitStreams.self, from: savedArrangement) {
+                arrangement = restored
+            }
+        }
+        .onChange(of: arrangement) { _, value in savedArrangement = try? JSONEncoder().encode(value) }
     }
 
     private var streams: some View {
@@ -62,14 +107,19 @@ struct BollardLiveDashboard: View {
         let live = selected.flatMap { pin in choices.first(where: pin.matches) }
         let rows = Dictionary(uniqueKeysWithValues: app.console.agents.map { ($0.id, $0) })
         let states = conversationStates(choices, rows: rows)
+        let liveRows = Dictionary(uniqueKeysWithValues: choices.compactMap { pin in rows[pin.agentID].map { (pin, $0) } })
         let focused = live ?? selected
         // Console ordering can change with activity. Keep headers in terminal order.
-        let pins = (choices + (live == nil ? [selected].compactMap { $0 } : [])).sorted { a, b in
+        var roster = choices
+        let remembered = isSplit ? [selected, arrangement.left, arrangement.right] : [selected]
+        for pin in remembered.compactMap({ $0 }) where !roster.contains(where: pin.matches) {
+            roster.append(pin)
+        }
+        let pins = roster.sorted { a, b in
             if a.host != b.host { return a.host.uuidString < b.host.uuidString }
             if a.pane != b.pane { return a.pane.localizedStandardCompare(b.pane) == .orderedAscending }
             return (a.created ?? 0) < (b.created ?? 0)
         }
-        let expanded = folded ? nil : focused
         return Group {
             if pins.isEmpty {
                 VStack {
@@ -78,60 +128,31 @@ struct BollardLiveDashboard: View {
                     Button("Manage hosts", action: openHosts).foregroundStyle(.tint)
                     Spacer()
                 }
-            } else {
-                BollardStreamAccordion(streams: pins, expanded: expanded) { pin in
-                    let row = live == nil && selected == pin ? nil : rows[pin.agentID]
-                    let state = row.flatMap { states[$0.id] }
-                    let hint = state?.requests.first.map { request in
-                        [request.name, request.title.isEmpty ? request.message : request.title]
-                            .filter { !$0.isEmpty }.joined(separator: " · ")
-                    } ?? [pin.role, row?.hostName].compactMap { $0 }.joined(separator: " · ")
-                    BollardStreamHeader(name: pin.name, detail: hint, expanded: expanded == pin) {
-                        if expanded == pin {
-                            folded = true
-                        } else {
-                            select(pin)
-                            folded = false
-                            tool = state?.tone == .attention ? .questions : .conversation
-                        }
-                    } status: {
-                        if let row, let state {
-                            BollardStatusText(tone: state.tone, status: row.agent.status,
-                                              connected: app.console.isHostReadyForInput(row.hostID))
-                        } else {
-                            Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
-                        }
-                    }.accessibilityIdentifier("bollard.stream.\(pin.pane)")
-                } detail: { pin in
-                    let row = live == pin ? rows[pin.agentID] : nil
-                    BollardLane(pin: pin, row: row, console: app.console, tool: $tool,
-                                state: row.flatMap { states[$0.id] } ?? BollardConversation(lead: nil, members: []),
-                                manageHosts: openHosts) {
-                        if let row, let live {
-                            AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
-                                inputMode: app.inputMode, detailSurface: app.detailSurface,
-                                hosts: app.hostStore.consoleHosts, activity: app.activity,
-                                keyboardHandoff: keyboard, keyboardInset: inset,
-                                stage: AgentDetailStage(isVisible: {
-                                    selectedPin?.matches(live) == true && app.console.detailAgent(for: row.id) != nil
-                                }, hostID: row.hostID, console: app.console, sceneRouting: routing),
-                                onSwitch: { id in land(id, choices: candidates()) },
-                                onClosed: {
-                                    guard selectedPin?.matches(live) == true else { return }
-                                    saved = Data()
-                                    router.path = []
-                                    if let other = candidates().first(where: { !$0.matches(live) }) {
-                                        select(other)
-                                    }
-                                }, repeatLandings: router.repeatLandings)
-                        }
-                    }
+            } else if isSplit {
+                HStack(spacing: 0) {
+                    column(direction == .leftToRight ? .left : .right, pins: pins, rows: liveRows, states: states)
+                        .frame(minWidth: 0, maxWidth: .infinity)
+                        .modifier(BollardColumnRail(.leading))
+                    Divider()
+                    column(direction == .leftToRight ? .right : .left, pins: pins, rows: liveRows, states: states)
+                        .frame(minWidth: 0, maxWidth: .infinity)
+                        .modifier(BollardColumnRail(.trailing))
                 }
+                .bollardStreamRailLayout()
+            } else {
+                column(nil, pins: pins, rows: liveRows, states: states)
             }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea(.container))
         .buttonStyle(.plain)
+        .onChange(of: isSplit, initial: true) { _, splitting in
+            if splitting {
+                arrangement.enter(with: pins, focus: focused)
+            }
+            folded = false
+        }
         .onChange(of: choices, initial: true) { _, current in
+            if isSplit { arrangement.seedIfNeeded(with: pins, focus: focused) }
             if let id = router.path.last {
                 if selectedPin?.agentID != id { land(id, choices: current) }
             } else if router.pendingTarget == nil,
@@ -140,10 +161,15 @@ struct BollardLiveDashboard: View {
             }
         }
         .onChange(of: router.path.last, initial: true) { _, id in
-            if let id { land(id, choices: choices) }
+            if let id, selectedPin?.agentID != id { land(id, choices: choices) }
         }
         .onChange(of: router.repeatLandings) {
-            if let id = router.path.last { land(id, choices: choices) }
+            if let id = router.path.last {
+                land(id, choices: choices)
+                if isSplit, let selectedPin {
+                    if arrangement.side(of: selectedPin) == .left { leftLandings += 1 } else { rightLandings += 1 }
+                }
+            }
         }
         .sheet(item: $sheet) { item in
             switch item {
@@ -163,6 +189,112 @@ struct BollardLiveDashboard: View {
                     onDone: { sheet = nil })
             }
         }
+    }
+
+    private func toolBinding(for side: BollardSplitStreams.Side?) -> Binding<StreamTool> {
+        side == .right ? $rightTool : $tool
+    }
+
+    @ViewBuilder
+    private func column(_ side: BollardSplitStreams.Side?, pins: [BollardPin],
+                        rows: [BollardPin: ConsoleAgent], states: [ConsoleAgent.ID: BollardConversation]) -> some View {
+        let members = side.map { target in pins.filter { arrangement.side(of: $0) == target } } ?? pins
+        let openPin = side.map { arrangement.expanded(on: $0) } ?? (folded ? nil : selectedPin)
+        let expanded = openPin.flatMap { open in members.first(where: open.matches) }
+        let paneTool = toolBinding(for: side)
+        if members.isEmpty {
+            Text("Move a stream here").font(.callout).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            BollardStreamAccordion(streams: members, expanded: expanded, managesToolbarSpace: side == nil) { pin in
+                let row = rows[pin]
+                let state = row.flatMap { states[$0.id] }
+                let hint = state?.requests.first.map { request in
+                    [request.name, request.title.isEmpty ? request.message : request.title]
+                        .filter { !$0.isEmpty }.joined(separator: " · ")
+                } ?? [pin.role, row?.hostName].compactMap { $0 }.joined(separator: " · ")
+                HStack(spacing: 0) {
+                    BollardStreamHeader(name: pin.name, detail: hint, expanded: expanded == pin) {
+                        if expanded == pin {
+                            if let side { arrangement.collapse(side) } else { folded = true }
+                        } else {
+                            activate(pin)
+                            paneTool.wrappedValue = state?.tone == .attention ? .questions : .conversation
+                        }
+                    } status: {
+                        if let row, let state {
+                            BollardStatusText(tone: state.tone, status: row.agent.status,
+                                              connected: app.console.isHostReadyForInput(row.hostID))
+                        } else {
+                            Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
+                        }
+                    }.accessibilityIdentifier("bollard.stream.\(pin.pane)")
+                    if let side {
+                        let movingRight = side == .left
+                        Button {
+                            let movedTool: StreamTool = expanded == pin ? paneTool.wrappedValue : .conversation
+                            arrangement.move(pin, among: pins)
+                            if expanded == pin { paneTool.wrappedValue = .conversation }
+                            activate(pin)
+                            toolBinding(for: arrangement.side(of: pin)).wrappedValue = movedTool
+                        } label: {
+                            Image(systemName: movingRight ? "arrow.right" : "arrow.left")
+                                .font(.caption.weight(.semibold)).frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(movingRight ? Text("Move \(pin.name) right") : Text("Move \(pin.name) left"))
+                        .accessibilityIdentifier("bollard.move.\(pin.pane)")
+                    }
+                }
+            } detail: { pin in
+                let row = rows[pin]
+                BollardLane(pin: pin, row: row, console: app.console, tool: paneTool,
+                            state: row.flatMap { states[$0.id] } ?? BollardConversation(lead: nil, members: []),
+                            manageHosts: openHosts) {
+                    if let row {
+                        AgentDetailView(agent: row, console: app.console, terminal: app.terminal,
+                            inputMode: app.inputMode, detailSurface: app.detailSurface,
+                            hosts: app.hostStore.consoleHosts, activity: app.activity,
+                            keyboardHandoff: side == .right ? rightKeyboard : keyboard,
+                            keyboardInset: side == .right ? rightInset : inset,
+                            stage: AgentDetailStage(isVisible: {
+                                isExpanded(pin) && app.console.detailAgent(for: row.id) != nil
+                            }, hostID: row.hostID, console: app.console, sceneRouting: routing),
+                            onSwitch: { id in land(id, choices: candidates()) },
+                            onClosed: { closed(pin) },
+                            repeatLandings: side == nil ? router.repeatLandings : (side == .right ? rightLandings : leftLandings))
+                    }
+                }
+                .environment(\.streamOwnsToolbar, side == nil || selectedPin?.matches(pin) == true)
+                .onPreferenceChange(StreamInputFocusKey.self) { id in
+                    if side != nil, id == pin.agentID { focus(pin) }
+                }
+                .simultaneousGesture(TapGesture().onEnded { if side != nil { focus(pin) } })
+            }
+        }
+    }
+
+    private func isExpanded(_ pin: BollardPin) -> Bool {
+        if isSplit { return arrangement.expanded(on: arrangement.side(of: pin))?.matches(pin) == true }
+        return !folded && selectedPin?.matches(pin) == true
+    }
+
+    private func focus(_ pin: BollardPin) {
+        if isExpanded(pin), selectedPin?.matches(pin) != true { select(pin) }
+    }
+
+    private func activate(_ pin: BollardPin) {
+        if isSplit { arrangement.open(pin) }
+        folded = false
+        select(pin)
+    }
+
+    private func closed(_ pin: BollardPin) {
+        if isSplit, isExpanded(pin) { arrangement.collapse(arrangement.side(of: pin)) }
+        guard selectedPin?.matches(pin) == true else { return }
+        saved = Data()
+        router.path = []
+        if let other = candidates().first(where: { !$0.matches(pin) }) { activate(other) }
     }
 
     private func conversationStates(_ choices: [BollardPin], rows: [ConsoleAgent.ID: ConsoleAgent])
@@ -200,7 +332,7 @@ struct BollardLiveDashboard: View {
     }
 
     private func select(_ pin: BollardPin) {
-        if selectedPin?.matches(pin) != true { tool = .conversation }
+        if !isSplit && selectedPin?.matches(pin) != true { tool = .conversation }
         if saved == nil || selectedPin != pin { saved = try? JSONEncoder().encode(pin) }
         if router.path.last != pin.agentID { router.path = [pin.agentID] }
     }
@@ -210,8 +342,7 @@ struct BollardLiveDashboard: View {
         // Restoring a scene route must not override a pin protecting a recycled address.
         if let selectedPin, selectedPin.agentID == id && !selectedPin.matches(pin) { return }
         sheet = nil
-        folded = false
-        select(pin)
+        activate(pin)
     }
 }
 
