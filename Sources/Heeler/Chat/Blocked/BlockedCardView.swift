@@ -1,5 +1,11 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Questions has its own scroll view. Put the native approval controls
+    /// within reach even when the command preview spans several screens.
+    @Entry var presentsDialogInQuestions = false
+}
+
 /// A Blocked Agent's dialog in the Composer's place (ADR 0024): the
 /// program's own choices as native buttons, answered with keys. Labels are
 /// the program's text. The first plain way to go on is the card's one
@@ -61,6 +67,7 @@ private struct BlockedDialogCard: View {
     let card: BlockedCard
     let store: BlockedCardStore
     let maxHeight: CGFloat
+    @Environment(\.presentsDialogInQuestions) private var inQuestions
     @State private var text = ""
     @State private var isAddingNote = false
     /// Whether the answers past the decision show (`moreAnswers`).
@@ -107,6 +114,9 @@ private struct BlockedDialogCard: View {
                 symbol: dialog.symbol, title: dialog.cardTitle, detail: headerDetail,
                 isActing: store.progress == .acting,
                 lineLimit: dialog.asksInTitle ? nil : 2, collapse: { store.isCollapsed = true })
+            if leadsWithApprovalChoices {
+                choices.disabled(!isReady)
+            }
             BlockedScrollingContent(maxHeight: scrollingMaxHeight) {
                 VStack(alignment: .leading, spacing: 10) {
                     if let source {
@@ -121,7 +131,7 @@ private struct BlockedDialogCard: View {
                     content
                     // A note takes the answers' place: its buttons send
                     // the same answers with it.
-                    if !isAddingNote {
+                    if !isAddingNote && !leadsWithApprovalChoices {
                         choices
                     }
                 }
@@ -164,6 +174,10 @@ private struct BlockedDialogCard: View {
     /// share. The text gives up their room, so the card stays as tall.
     private var pinsChoices: Bool {
         [.claudeWorkspaceTrust, .codexWorkspaceTrust, .agyWorkspaceTrust, .devinWorkspaceTrust, .droidWorkspaceTrust].contains(dialog.kind)
+    }
+
+    private var leadsWithApprovalChoices: Bool {
+        inQuestions && !isAddingNote && dialog.options.contains { $0.role == .approve }
     }
 
     private var scrollingMaxHeight: CGFloat {

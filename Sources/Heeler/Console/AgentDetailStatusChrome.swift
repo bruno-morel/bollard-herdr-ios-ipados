@@ -1,4 +1,9 @@
+import BollardDashboard
 import SwiftUI
+
+extension EnvironmentValues {
+    @Entry var composerQuestionDestination: Binding<StreamTool>? = nil
+}
 
 /// Shared Agent Status + Tide git item + Checkout totals + Host telemetry
 /// caption used by Composer and Direct Input. One presentation keeps
@@ -14,6 +19,10 @@ struct AgentDetailStatusChrome: View {
     var sessionControls: AgentSessionControls? = nil
     let chromeColorScheme: ColorScheme
     @Environment(\.showAgentStatusExplanation) private var showStatusExplanation
+
+    @Environment(\.composerQuestionDestination) private var questions
+    @ScaledMetric(relativeTo: .caption2) private var compactWidth: CGFloat = 370
+    @State private var compact = true
 
     private var largeContentSummary: String {
         var parts: [String] = []
@@ -47,7 +56,7 @@ struct AgentDetailStatusChrome: View {
         let showsSession = session?.notablePermissionMode != nil
             || (session != nil && sessionControls?.setPermissionMode != nil)
         let summary = largeContentSummary
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
+        let leading = HStack(alignment: .firstTextBaseline, spacing: 0) {
             if let title = status.displayTitle {
                 statusLabel(title)
                     .lineLimit(1)
@@ -70,19 +79,16 @@ struct AgentDetailStatusChrome: View {
                     .layoutPriority(1)
                 if showsGit { StatusLineDivider() }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if let store {
-                    TideGitPrompt(store: store)
-                        .modifier(OpensChanges(open: open))
-                        .layoutPriority(-1)
-                }
-                Spacer(minLength: 8)
-                if let store {
-                    ChangesRowTotals(
-                        store: store, font: .caption2,
-                        identifier: "agent-status-changes")
+            if let store {
+                TideGitPrompt(store: store)
                     .modifier(OpensChanges(open: open))
-                }
+                    .layoutPriority(-1)
+            }
+        }
+        let trailing = HStack(alignment: .firstTextBaseline, spacing: 0) {
+            if let store {
+                ChangesRowTotals(store: store, font: .caption2, identifier: "agent-status-changes")
+                    .modifier(OpensChanges(open: open))
             }
             if let hostTelemetry {
                 if showsTotals { StatusLineDivider() }
@@ -92,6 +98,30 @@ struct AgentDetailStatusChrome: View {
                     .layoutPriority(1)
             }
         }
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            if let questions {
+                leading.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                Button { questions.wrappedValue = .questions } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.bubble")
+                        if !compact { Text("Questions") }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 32)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
+                .accessibilityLabel("Open Questions")
+                .accessibilityIdentifier("bollard.openQuestions")
+                trailing.frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
+            } else {
+                leading
+                Spacer(minLength: 8)
+                trailing
+            }
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width < compactWidth } action: { compact = $0 }
         .dynamicTypeSize(.xSmall ... .xxLarge)
         .padding(.horizontal, 16)
         .environment(\.colorScheme, chromeColorScheme)

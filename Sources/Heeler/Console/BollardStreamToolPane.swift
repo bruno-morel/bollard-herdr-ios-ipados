@@ -264,12 +264,14 @@ struct BollardRequestsView: View {
                     }
                     ForEach(reportedRequests) { request in
                         BollardRequestDetail(request: request, lead: lead, console: console,
-                            answering: answering == target(request), answer: { answering = target(request) })
+                            answering: request.id == lead.paneID || answering == target(request),
+                            answer: { answering = target(request) })
                             .id(request)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }.font(.callout).padding(6)
+        .environment(\.presentsDialogInQuestions, true)
         .onChange(of: requests) {
             if let answering, !requests.contains(answering.request) { self.answering = nil }
         }
@@ -299,8 +301,6 @@ private struct BollardRequestDetail: View {
             Text(request.id == lead.paneID ? "Agent · \(request.name)" : "Helper · \(request.name)")
                 .font(.caption.bold())
             Text(verbatim: kind).font(.caption)
-            if !request.title.isEmpty && request.title != request.message { Text(verbatim: request.title) }
-            if !request.message.isEmpty { Text(verbatim: request.message) }
             if answering {
                 let id = ConsoleAgent.ID(hostID: lead.hostID, paneID: request.id)
                 if console.isHostReadyForInput(lead.hostID), !console.hostsAwaitingSnapshot.contains(lead.hostID),
@@ -315,6 +315,8 @@ private struct BollardRequestDetail: View {
                 Button("Answer here", action: answer).buttonStyle(.bordered)
                     .accessibilityHint("Show this agent’s available answers")
             }
+            if !request.title.isEmpty && request.title != request.message { Text(verbatim: request.title) }
+            if !request.message.isEmpty { Text(verbatim: request.message) }
             if (request.message.isEmpty && !answering) || showScreen {
                 if let screen { Text(verbatim: screen).font(.caption.monospaced()) }
                 else { ProgressView() }

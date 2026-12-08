@@ -67,7 +67,7 @@ Entries reference the pull request that made the change.
 
 ### Fixed
 
-- Returning to a dashboard stream with a pending command shows its confirmation and choices in Questions. A compact Open Questions button replaces the dialog in the message field.
+- Returning to a dashboard stream with a pending command shows its confirmation and choices in Questions. The native approval choices appear above long command previews. The amber Questions shortcut sits between the worktree and change counts in the composer header.
 
 - Usage reports now show the final cached totals and limits when a background refresh finishes during a read.
 

@@ -212,6 +212,7 @@ struct AgentChatSurfaceView: View {
             presentedSurface
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
+        .preference(key: StreamPendingDialogKey.self, value: pendingStreamDialog)
         .confirmationDialog(
             switchQuestion?.title ?? "", isPresented: switchQuestionShown, titleVisibility: .visible,
             presenting: switchQuestion
@@ -1612,6 +1613,7 @@ struct AgentChatSurfaceView: View {
             floatsOverConversation: true,
             interrupt: stopInterrupt,
             supportsCommandMode: supportsCommandMode)
+        .environment(\.composerQuestionDestination, showsBlockedCard ? streamToolSelection : nil)
         .frame(maxWidth: ChatTimelineMetrics.maximumContentWidth)
         .frame(maxWidth: .infinity)
     }
@@ -2879,21 +2881,16 @@ struct AgentChatSurfaceView: View {
         showsChatInput && chat?.blocked.replacesComposer == true && chatDeparture == nil
     }
 
+    private var pendingStreamDialog: StreamPendingDialog? {
+        guard streamToolSelection != nil, showsBlockedCard, let chat else { return nil }
+        return StreamPendingDialog(agent: agent.id, store: chat.blocked, openTerminal: { showAgentTerminal() })
+    }
+
     /// A Blocked Agent's dialog, answered in the Composer's place, or a sign
     /// that Chat is reading it (`showsBlockedCard`).
     private var blockedCard: AnyView? {
         guard let chat, showsBlockedCard else { return nil }
-        if let streamToolSelection {
-            return AnyView(
-                Button { streamToolSelection.wrappedValue = .questions } label: {
-                    Label("Open Questions", systemImage: "exclamationmark.bubble")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
-                .accessibilityIdentifier("bollard.openQuestions")
-                .preference(key: StreamPendingDialogKey.self, value: StreamPendingDialog(
-                    agent: agent.id, store: chat.blocked, openTerminal: { showAgentTerminal() })))
-        }
+        if streamToolSelection != nil { return AnyView(EmptyView()) }
         return AnyView(
             BlockedCardView(
                 store: chat.blocked,
