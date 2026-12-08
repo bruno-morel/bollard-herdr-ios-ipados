@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Stream accordion headers now show the colored activity dot or working animation. The message field has more room for its remaining controls.
+
 - Chat offers six smaller text sizes for messages, agent replies and the draft field. The stream information pane has its own text size, starting at 12 pt. Both are in Settings → Appearance.
 
 - Each expanded stream keeps its information pane inside its accordion. Tap the person, box or branch icon to switch sections directly.

@@ -25,14 +25,14 @@ struct AgentDetailStatusChrome: View {
     @ScaledMetric(relativeTo: .caption2) private var compactWidth: CGFloat = 370
     @State private var compact = true
 
-    private var showsActivity: Bool { !(insideStreamPane && status == .idle) }
-
     private var largeContentSummary: String {
         var parts: [String] = []
-        if let title = status.displayTitle {
-            if showsActivity { parts.append(title) }
-        } else if showStatusExplanation != nil {
-            parts.append(String(localized: "Unknown"))
+        if !insideStreamPane {
+            if let title = status.displayTitle {
+                parts.append(title)
+            } else if showStatusExplanation != nil {
+                parts.append(String(localized: "Unknown"))
+            }
         }
         if let session,
             let mode = session.notablePermissionMode
@@ -60,22 +60,24 @@ struct AgentDetailStatusChrome: View {
             || (session != nil && sessionControls?.setPermissionMode != nil)
         let summary = largeContentSummary
         let leading = HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if let title = status.displayTitle, showsActivity {
-                statusLabel(title)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .layoutPriority(2)
-                if showsGit || showsSession { StatusLineDivider() }
-            } else if status.displayTitle == nil, let showStatusExplanation {
-                unknownStatusButton(showStatusExplanation)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .layoutPriority(2)
-                if showsGit || showsSession { StatusLineDivider() }
-            } else {
-                Text(verbatim: "\u{200B}")
-                    .font(.caption2.weight(.medium))
-                    .accessibilityHidden(true)
+            if !insideStreamPane {
+                if let title = status.displayTitle {
+                    AgentActivityLabel(status: status, title: title)
+                        .font(.caption2.weight(.medium))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Agent status")
+                        .accessibilityValue(title)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .layoutPriority(2)
+                    if showsGit || showsSession { StatusLineDivider() }
+                } else if let showStatusExplanation {
+                    UnknownAgentStatusButton(show: showStatusExplanation)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .layoutPriority(2)
+                    if showsGit || showsSession { StatusLineDivider() }
+                }
             }
             if let session, showsSession {
                 AgentPermissionModeLabel(settings: session, controls: sessionControls)
@@ -193,46 +195,6 @@ struct AgentDetailStatusChrome: View {
         .contentShape(.rect)
     }
 
-    private func statusLabel(_ title: String) -> some View {
-        HStack(spacing: 4) {
-            if status == .working {
-                SolvingOrbView(size: 10)
-                    .accessibilityHidden(true)
-            } else {
-                Circle()
-                    .fill(Color(status.inkUIColor))
-                    .frame(width: 7, height: 7)
-                    .accessibilityHidden(true)
-            }
-            Text(title)
-        }
-        .font(.caption2.weight(.medium))
-        .foregroundStyle(Color(status.inkUIColor))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Agent status")
-        .accessibilityValue(title)
-    }
-
-    /// Reads as the status line's status, with room around it for a finger.
-    private func unknownStatusButton(_ show: @escaping @MainActor @Sendable () -> Void) -> some View {
-        Button(action: show) {
-            HStack(spacing: 4) {
-                Text("Unknown")
-                Image(systemName: "info.circle")
-            }
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(.secondary)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-            .padding(.vertical, -10)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Agent status")
-        .accessibilityValue("Unknown")
-        .accessibilityHint("Explains why")
-        .accessibilityIdentifier("agent-status-explanation")
-    }
-
     /// Deliberately quieter than Agent Status: it never changes color with the
     /// value and never animates, so a number that moves on its own cadence
     /// cannot pull attention away from the Agent the user came here for.
@@ -250,6 +212,50 @@ struct AgentDetailStatusChrome: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(telemetry.accessibilityLabel)
             .accessibilityValue(telemetry.accessibilityValue)
+    }
+}
+
+struct AgentActivityLabel: View {
+    let status: AgentStatus
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if status == .working {
+                SolvingOrbView(size: 10)
+                    .accessibilityHidden(true)
+            } else {
+                Circle()
+                    .fill(Color(status.inkUIColor))
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+        }
+        .foregroundStyle(Color(status.inkUIColor))
+    }
+}
+
+struct UnknownAgentStatusButton: View {
+    let show: @MainActor @Sendable () -> Void
+
+    var body: some View {
+        Button(action: show) {
+            HStack(spacing: 4) {
+                Text("Unknown")
+                Image(systemName: "info.circle")
+            }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+            .padding(.vertical, -10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Agent status")
+        .accessibilityValue("Unknown")
+        .accessibilityHint("Explains why")
+        .accessibilityIdentifier("agent-status-explanation")
     }
 }
 

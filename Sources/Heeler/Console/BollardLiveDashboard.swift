@@ -243,7 +243,7 @@ struct BollardLiveDashboard: View {
                             BollardStatusText(tone: state.tone, status: row.agent.status,
                                               connected: app.console.isHostReadyForInput(row.hostID))
                         } else {
-                            Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
+                            AgentActivityLabel(status: .unknown, title: String(localized: "Offline"))
                         }
                     }.accessibilityIdentifier("bollard.stream.\(pin.pane)")
                     if let side {
@@ -471,7 +471,8 @@ private struct BollardLane<Detail: View>: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: row.agent.displayName).fontWeight(.medium)
                             BollardStatusText(tone: state.tone, status: row.agent.status,
-                                             connected: console.isHostReadyForInput(row.hostID))
+                                              connected: console.isHostReadyForInput(row.hostID))
+                                .modifier(AgentStatusExplanationPresenter(console: console, agentID: row.id))
                             if let path = pin.checkout {
                                 Text(verbatim: path).foregroundStyle(.secondary).textSelection(.enabled)
                             }
@@ -508,20 +509,30 @@ private struct BollardLane<Detail: View>: View {
 private struct BollardStatusText: View {
     let tone: BollardConversation.Tone
     let status: AgentStatus
-    var connected = true
+    let connected: Bool
+    @Environment(\.showAgentStatusExplanation) private var showExplanation
 
     var body: some View {
-        if connected {
+        if !connected {
+            AgentActivityLabel(status: .unknown, title: String(localized: "Offline"))
+        } else {
             switch tone {
             case .attention:
-                Label("Needs you", systemImage: "exclamationmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.yellowInk))
+                AgentActivityLabel(status: .blocked, title: status == .blocked
+                    ? String(localized: "Blocked") : String(localized: "Needs you"))
             case .ready:
-                Label("Ready", systemImage: "checkmark.bubble").foregroundStyle(Color(uiColor: AgentStatusPalette.greenInk))
-            case .failure: Text("Error").foregroundStyle(.red)
-            case .neutral: Text(status == .working ? "Working" : "Status unavailable").foregroundStyle(.secondary)
+                AgentActivityLabel(status: .done, title: String(localized: "Ready"))
+            case .failure:
+                AgentActivityLabel(status: .error, title: String(localized: "Error"))
+            case .neutral:
+                if status == .working {
+                    AgentActivityLabel(status: .working, title: String(localized: "Working"))
+                } else if status == .unknown, let showExplanation {
+                    UnknownAgentStatusButton(show: showExplanation)
+                } else {
+                    AgentActivityLabel(status: .unknown, title: String(localized: "Status unavailable"))
+                }
             }
-        } else {
-            Label("Offline", systemImage: "wifi.slash").foregroundStyle(.secondary)
         }
     }
 }
