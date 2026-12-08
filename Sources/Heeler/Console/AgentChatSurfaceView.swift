@@ -110,7 +110,9 @@ struct AgentChatSurfaceView: View {
     @State private var checkAgain: ChatCheckAgainHold?
     @State private var checkAgainTask: Task<Void, Never>?
     /// Shared with the terminal: one reading preference across surfaces.
-    @AppStorage("agent.back-header-expanded") private var isBackHeaderExpanded = false
+    @AppStorage("agent.back-header-expanded") private var prefersExpandedHeader = false
+    private var headerExpansion: Binding<Bool>? { insideStreamPane ? nil : $prefersExpandedHeader }
+    private var isBackHeaderExpanded: Bool { headerExpansion?.wrappedValue == true }
     @AppStorage(ChatFoldSettings.defaultsKey) private var foldsFinishedTurns = true
     @AppStorage(ChatBackgroundWorkStyle.foldedDefaultsKey) private var foldsBackgroundWork = false
     @AppStorage(ChatStepsStyle.foldedDefaultsKey) private var foldsSteps = false
@@ -613,7 +615,7 @@ struct AgentChatSurfaceView: View {
             KeyedContent(key: headerChromeKey) {
                 AgentDetailHeader(
                     palette: themePalette,
-                    isExpanded: $isBackHeaderExpanded,
+                    isExpanded: headerExpansion,
                     onBack: showsBackButton && !usesVerticalToolbar ? { dismiss() } : nil,
                     actions: backHeaderActions,
                     agentActions: composerActions,
@@ -666,7 +668,7 @@ struct AgentChatSurfaceView: View {
         .detailHeaderBarControls(
             headerControlPlacement,
             palette: themePalette,
-            isExpanded: $isBackHeaderExpanded,
+            isExpanded: headerExpansion,
             actions: backHeaderActions,
             agentActions: composerActions,
             surfaceSwitch: terminalSurfaceSwitch,
@@ -1508,13 +1510,6 @@ struct AgentChatSurfaceView: View {
         let palette = themePalette
         let settings = sessionSettings
         let controls = sessionControls
-        let modelChoices = (controls?.modelChoices ?? []).map {
-            HeaderModelChoiceKey(id: $0.id, title: $0.title)
-        }
-        let effortChoices = controls?.effortChoices ?? []
-        let selectedModelID = controls.flatMap { controls in
-            controls.modelChoices.first { controls.modelMatches(settings?.model, $0.id) }?.id
-        } ?? ""
         return HeaderChromeKey(
             title: AgentDetailHeaderTitle(agent, sessionID: chatSessionID),
             program: program,
@@ -1530,11 +1525,7 @@ struct AgentChatSurfaceView: View {
             statusTitle: headerStatusTitle,
             headerModel: settings?.model,
             headerEffort: settings?.effort,
-            hasQueuedModelOrEffort: controls?.hasQueuedModelOrEffort ?? false,
-            isModelControlsEnabled: controls?.isModelControlsEnabled ?? false,
-            modelChoices: modelChoices,
-            effortChoices: effortChoices,
-            selectedModelID: selectedModelID,
+            modelMenu: AgentModelMenuState(controls, model: settings?.model),
             hasWorkspaceDrawer: workspaceDrawer != nil,
             hasChanges: showChanges != nil,
             hasFiles: showFiles != nil,
@@ -1557,6 +1548,7 @@ struct AgentChatSurfaceView: View {
             showsBlocked && streamToolSelection == nil
             ? max(120, (surfaceHeight - composerKeyboardLayout.contentInset) * 0.4 - backgroundWorkHeight)
             : 0
+        let settings = sessionSettings
         return ComposerChromeKey(
             agent: agent,
             program: program,
@@ -1567,12 +1559,11 @@ struct AgentChatSurfaceView: View {
             hasSkills: skills != nil,
             commands: commands,
             capabilities: console.capabilities(for: agent.hostID),
-            sessionSettings: sessionSettings,
+            sessionSettings: settings,
             isSessionControlsEnabled: isSessionControlsEnabled,
             switchingSettingRaw: switchingSetting?.rawValue,
             allowsBypassPermissions: session.settingOverrides.allowsBypassPermissions,
-            agyModelsCount: agyModels.count,
-            codexChoicesCount: codexModelCatalog.choices.count,
+            modelMenu: AgentModelMenuState(sessionControls, model: settings?.model),
             showsBlockedCard: showsBlocked,
             blockedAllowance: blockedAllowance,
             keyboardPresentation: composerKeyboardPresentation,
@@ -1594,7 +1585,7 @@ struct AgentChatSurfaceView: View {
             store: composer,
             status: composerStatus,
             hostTelemetry: nil,
-            hostTelemetryProvider: { [console] in
+            hostTelemetryProvider: insideStreamPane ? nil : { [console] in
                 HostTelemetryPresentation(
                     status: console.hostStatuses[hostID],
                     latency: console.hostLatencies[hostID])
@@ -3285,7 +3276,7 @@ struct AgentChatSurfaceView: View {
                                                           label: current.tabLabel ?? "", instance: session.corePin.joined)
             })
         }
-        if offers.movePane {
+        if offers.movePane && !insideStreamPane {
             actions.append(AgentDetailHeaderAction(id: "move-pane", title: "Move to Workspace", systemImage: MovePaneCopy.symbol) {
                 sharedModals.movePaneRequest = MovePaneRequest(agent: liveAgent, instance: session.corePin.joined)
             })
@@ -3388,11 +3379,6 @@ private final class ChatTimelineEntriesMemo {
     }
 }
 
-private struct HeaderModelChoiceKey: Equatable, Sendable {
-    var id: String
-    var title: String
-}
-
 private struct HeaderChromeKey: Equatable, Sendable {
     var title: AgentDetailHeaderTitle
     var program: ChatProgram
@@ -3408,11 +3394,7 @@ private struct HeaderChromeKey: Equatable, Sendable {
     var statusTitle: String?
     var headerModel: String?
     var headerEffort: String?
-    var hasQueuedModelOrEffort: Bool
-    var isModelControlsEnabled: Bool
-    var modelChoices: [HeaderModelChoiceKey]
-    var effortChoices: [String]
-    var selectedModelID: String
+    var modelMenu: AgentModelMenuState
     var hasWorkspaceDrawer: Bool
     var hasChanges: Bool
     var hasFiles: Bool
@@ -3443,8 +3425,7 @@ private struct ComposerChromeKey: Equatable, Sendable {
     var isSessionControlsEnabled: Bool
     var switchingSettingRaw: Int?
     var allowsBypassPermissions: Bool
-    var agyModelsCount: Int
-    var codexChoicesCount: Int
+    var modelMenu: AgentModelMenuState
     var showsBlockedCard: Bool
     var blockedAllowance: CGFloat
     var keyboardPresentation: AgentComposerKeyboardPresentation

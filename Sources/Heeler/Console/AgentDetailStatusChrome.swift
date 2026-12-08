@@ -40,7 +40,7 @@ struct AgentDetailStatusChrome: View {
         {
             parts.append(AgentSessionSettings.permissionTitle(mode))
         }
-        if let hostTelemetry {
+        if !insideStreamPane, let hostTelemetry {
             parts.append(hostTelemetry.title)
         }
         return parts.joined(separator: " · ")
@@ -86,14 +86,21 @@ struct AgentDetailStatusChrome: View {
                 TideGitPrompt(store: store)
                     .modifier(OpensChanges(open: open))
                     .layoutPriority(-1)
+                if insideStreamPane && showsTotals {
+                    if showsGit { StatusLineDivider() }
+                    changeTotals(store, open: open)
+                }
             }
         }
         let trailing = HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if let store {
-                ChangesRowTotals(store: store, font: .caption2, identifier: "agent-status-changes")
-                    .modifier(OpensChanges(open: open))
+            if insideStreamPane {
+                if let controls = sessionControls, !controls.modelChoices.isEmpty {
+                    sessionPickers(controls)
+                }
+            } else if let store {
+                changeTotals(store, open: open)
             }
-            if let hostTelemetry {
+            if !insideStreamPane, let hostTelemetry {
                 if showsTotals { StatusLineDivider() }
                 hostTelemetryLabel(hostTelemetry)
                     .lineLimit(1)
@@ -124,7 +131,7 @@ struct AgentDetailStatusChrome: View {
                 trailing
             }
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width < compactWidth } action: { compact = $0 }
+        .onGeometryChange(for: Bool.self) { [compactWidth] in $0.size.width < compactWidth } action: { compact = $0 }
         .dynamicTypeSize(.xSmall ... .xxLarge)
         .padding(.horizontal, 16)
         .environment(\.colorScheme, chromeColorScheme)
@@ -134,6 +141,56 @@ struct AgentDetailStatusChrome: View {
                 Text(verbatim: summary)
             }
         }
+    }
+
+    private func changeTotals(_ store: ChangesStore, open: (() -> Void)?) -> some View {
+        ChangesRowTotals(store: store, font: .caption2, identifier: "agent-status-changes")
+            .modifier(OpensChanges(open: open))
+    }
+
+    private func sessionPickers(_ controls: AgentSessionControls) -> some View {
+        let modelID = controls.selectedModelID(for: session?.model)
+        let modelTitle = session?.model.map(AgentSessionSettings.modelTitle)
+        let effort = session?.effort
+        return HStack(spacing: 2) {
+            Menu {
+                controls.modelPicker(selectedID: modelID)
+            } label: {
+                settingLabel("Model", value: modelTitle, symbol: "cpu")
+            }
+            .accessibilityLabel("Model")
+            .accessibilityValue(Text(verbatim: modelTitle ?? ""))
+            .accessibilityIdentifier("bollard.composer.model")
+            if !controls.effortChoices.isEmpty {
+                Menu {
+                    controls.effortPicker(selected: effort ?? "")
+                } label: {
+                    settingLabel("Effort", value: effort, symbol: "gauge.with.needle")
+                }
+                .accessibilityLabel("Effort")
+                .accessibilityValue(Text(verbatim: effort ?? ""))
+                .accessibilityIdentifier("bollard.composer.effort")
+            }
+            if controls.hasQueuedModelOrEffort {
+                Image(systemName: "clock").accessibilityLabel("Queued")
+            }
+        }
+        .font(.caption2.weight(.medium))
+        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .disabled(!controls.isModelControlsEnabled)
+    }
+
+    private func settingLabel(_ title: LocalizedStringKey, value: String?, symbol: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 3) {
+                if let value, !value.isEmpty { Text(verbatim: value) } else { Text(title) }
+                Image(systemName: "chevron.down").font(.caption2)
+            }.lineLimit(1).fixedSize()
+            Image(systemName: symbol)
+        }
+        .frame(minWidth: 44, minHeight: 36)
+        .contentShape(.rect)
     }
 
     private func statusLabel(_ title: String) -> some View {
@@ -328,6 +385,48 @@ struct AgentSessionControls {
     var setPermissionMode: (@MainActor (String) -> Void)? = nil
     var setModel: @MainActor (String) -> Void
     var setEffort: @MainActor (String) -> Void
+}
+
+/// Inputs that can change an open menu, including a refreshed catalog with the same count.
+struct AgentModelMenuState: Equatable, Sendable {
+    let choices: [AgentModelChoice]
+    let efforts: [String]
+    let selectedID: String
+    let isEnabled: Bool
+    let isQueued: Bool
+
+    init(_ controls: AgentSessionControls?, model: String?) {
+        choices = controls?.modelChoices.map { AgentModelChoice(id: $0.id, title: $0.title) } ?? []
+        efforts = controls?.effortChoices ?? []
+        selectedID = controls?.selectedModelID(for: model) ?? ""
+        isEnabled = controls?.isModelControlsEnabled ?? false
+        isQueued = controls?.hasQueuedModelOrEffort ?? false
+    }
+}
+
+extension AgentSessionControls {
+    func selectedModelID(for model: String?) -> String {
+        modelChoices.first { modelMatches(model, $0.id) }?.id ?? ""
+    }
+}
+
+@MainActor
+extension AgentSessionControls {
+    func modelPicker(selectedID: String) -> some View {
+        Picker("Model", selection: Binding(get: { selectedID }, set: setModel)) {
+            ForEach(modelChoices, id: \.id) { choice in
+                Text(choice.title).tag(choice.id)
+            }
+        }.labelsHidden()
+    }
+
+    func effortPicker(selected: String) -> some View {
+        Picker("Effort", selection: Binding(get: { selected }, set: setEffort)) {
+            ForEach(effortChoices, id: \.self) { level in
+                Text(level).tag(level)
+            }
+        }.labelsHidden()
+    }
 }
 
 extension AgentSessionSettings {

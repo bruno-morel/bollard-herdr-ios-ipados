@@ -10,6 +10,7 @@ struct MissingAgentProgressView: View {
     @AppStorage("agent.back-header-expanded") private var isBackHeaderExpanded = false
     @State private var mountedWindow = WindowReference()
     @State private var windowControlsHeight: CGFloat = 0
+    @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.sceneWindow) private var sceneWindow
     @Environment(\.detailTopChromeInset) private var topChromeInset
     @Environment(\.detailBarRow) private var barRow
@@ -75,7 +76,7 @@ struct MissingAgentProgressView: View {
         .detailHeaderBarControls(
             usesVerticalToolbar ? .verticalToolbar : .floating,
             palette: palette,
-            isExpanded: $isBackHeaderExpanded,
+            isExpanded: insideStreamPane ? nil : $isBackHeaderExpanded,
             actions: [],
             onBack: showsBackButton && usesVerticalToolbar ? { dismiss() } : nil)
     }
@@ -123,6 +124,7 @@ struct HostLinkStatus: View {
     @State private var mountedWindow = WindowReference()
     @State private var area: CGRect = .zero
     @State private var contentHeight: CGFloat = 0
+    @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.sceneWindow) private var sceneWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

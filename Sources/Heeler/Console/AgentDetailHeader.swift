@@ -51,7 +51,7 @@ struct AgentDetailHeader: View {
     }
 
     let palette: TerminalThemePalette
-    @Binding var isExpanded: Bool
+    let isExpanded: Binding<Bool>?
     /// Nil where the detail stands beside the list rather than over it.
     let onBack: (() -> Void)?
     var actions: [AgentDetailHeaderAction] = []
@@ -92,7 +92,7 @@ struct AgentDetailHeader: View {
         surfaceSwitch == nil ? Self.controlSize : Self.sharedCapsuleWidth
     }
 
-    private var showsTitle: Bool { isExpanded || statusTitle != nil }
+    private var showsTitle: Bool { isExpanded?.wrappedValue == true || statusTitle != nil }
 
     private var trailingSlotWidth: CGFloat? {
         showsTitle && controlPlacement.reservesHorizontalControlWidth
@@ -145,7 +145,7 @@ struct AgentDetailHeader: View {
             Color.clear.frame(width: slotWidth, height: Self.controlSize)
         case .floating:
             AgentDetailHeaderTrailingControls(
-                palette: palette, isExpanded: $isExpanded, actions: actions,
+                palette: palette, isExpanded: isExpanded, actions: actions,
                 agentActions: agentActions, surfaceSwitch: surfaceSwitch)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
                 trailingWidth = $0
@@ -157,30 +157,19 @@ struct AgentDetailHeader: View {
 
     @ViewBuilder
     private func titlePill(_ title: AgentDetailHeaderTitle) -> some View {
-        let modelChoices = (sessionControls?.modelChoices ?? []).map {
-            HeaderMenuChoice(id: $0.id, title: $0.title)
-        }
-        let effortChoices = sessionControls?.effortChoices ?? []
-        let selectedModelID = sessionControls.flatMap { controls in
-            controls.modelChoices.first { controls.modelMatches(sessionSettings?.model, $0.id) }?.id
-        } ?? ""
+        let modelMenu = AgentModelMenuState(sessionControls, model: sessionSettings?.model)
         let selectedEffort = sessionSettings?.effort ?? ""
         let key = TitlePillMenuKey(
             title: title,
             statusTitle: statusTitle,
             model: sessionSettings?.model,
             effort: sessionSettings?.effort,
-            hasQueuedModelOrEffort: sessionControls?.hasQueuedModelOrEffort ?? false,
-            isModelControlsEnabled: sessionControls?.isModelControlsEnabled ?? false,
-            modelChoices: modelChoices,
-            effortChoices: effortChoices,
-            selectedModelID: selectedModelID,
-            selectedEffort: selectedEffort,
+            modelMenu: modelMenu,
             foregroundColor: palette.foreground)
         KeyedContent(key: key) {
             titlePillContent(
                 title,
-                selectedModelID: selectedModelID,
+                selectedModelID: modelMenu.selectedID,
                 selectedEffort: selectedEffort)
         }
         .equatable()
@@ -208,28 +197,12 @@ struct AgentDetailHeader: View {
                 let isDisabled = !controls.isModelControlsEnabled || statusTitle != nil
                 Menu {
                     Menu("Model", systemImage: "cpu") {
-                        Picker("Model", selection: Binding(
-                            get: { selectedModelID },
-                            set: { controls.setModel($0) })
-                        ) {
-                            ForEach(controls.modelChoices, id: \.id) { choice in
-                                Text(choice.title).tag(choice.id)
-                            }
-                        }
-                        .labelsHidden()
+                        controls.modelPicker(selectedID: selectedModelID)
                         .disabled(isDisabled)
                     }
                     if !controls.effortChoices.isEmpty {
                         Menu("Effort", systemImage: "gauge.with.needle") {
-                            Picker("Effort", selection: Binding(
-                                get: { selectedEffort },
-                                set: { controls.setEffort($0) })
-                            ) {
-                                ForEach(controls.effortChoices, id: \.self) { level in
-                                    Text(level).tag(level)
-                                }
-                            }
-                            .labelsHidden()
+                            controls.effortPicker(selected: selectedEffort)
                             .disabled(isDisabled)
                         }
                     }
@@ -393,22 +366,12 @@ struct AgentDetailHeader: View {
     }
 }
 
-private struct HeaderMenuChoice: Equatable, Sendable {
-    var id: String
-    var title: String
-}
-
 private struct TitlePillMenuKey: Equatable, Sendable {
     var title: AgentDetailHeaderTitle
     var statusTitle: String?
     var model: String?
     var effort: String?
-    var hasQueuedModelOrEffort: Bool
-    var isModelControlsEnabled: Bool
-    var modelChoices: [HeaderMenuChoice]
-    var effortChoices: [String]
-    var selectedModelID: String
-    var selectedEffort: String
+    var modelMenu: AgentModelMenuState
     var foregroundColor: Color
 }
 
@@ -440,7 +403,7 @@ enum AgentDetailHeaderControlPlacement: Equatable {
 /// spacing.
 struct AgentDetailHeaderBarControls: ToolbarContent {
     let palette: TerminalThemePalette
-    @Binding var isExpanded: Bool
+    let isExpanded: Binding<Bool>?
     var actions: [AgentDetailHeaderAction] = []
     var agentActions: AgentComposerActions?
     var surfaceSwitch: AgentDetailSurfaceSwitch?
@@ -448,7 +411,7 @@ struct AgentDetailHeaderBarControls: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             AgentDetailHeaderTrailingControls(
-                palette: palette, isExpanded: $isExpanded, actions: actions,
+                palette: palette, isExpanded: isExpanded, actions: actions,
                 agentActions: agentActions, surfaceSwitch: surfaceSwitch)
         }
         .toolbarItemBackground(.hidden)
@@ -459,7 +422,7 @@ struct AgentDetailHeaderBarControls: ToolbarContent {
 /// the More menu sharing a capsule, or the menu alone on a circle.
 struct AgentDetailHeaderTrailingControls: View {
     let palette: TerminalThemePalette
-    @Binding var isExpanded: Bool
+    let isExpanded: Binding<Bool>?
     let actions: [AgentDetailHeaderAction]
     var agentActions: AgentComposerActions?
     let surfaceSwitch: AgentDetailSurfaceSwitch?
@@ -494,7 +457,7 @@ struct AgentDetailHeaderTrailingControls: View {
     private func moreMenu(width: CGFloat) -> some View {
         Menu {
             AgentDetailHeaderMenuItems(
-                actions: actions, agentActions: agentActions, isExpanded: $isExpanded)
+                actions: actions, agentActions: agentActions, isExpanded: isExpanded)
         } label: {
             Image(systemName: "ellipsis")
                 .font(Self.glyphFont)
@@ -557,7 +520,7 @@ private struct AgentDetailSurfaceGlyph: View {
 private struct AgentDetailHeaderMenuItems: View {
     let actions: [AgentDetailHeaderAction]
     let agentActions: AgentComposerActions?
-    @Binding var isExpanded: Bool
+    let isExpanded: Binding<Bool>?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -583,15 +546,14 @@ private struct AgentDetailHeaderMenuItems: View {
                 Label("Agent", systemImage: "ellipsis.circle")
             }
         }
-        Button(
-            isExpanded ? "Collapse" : "Expand",
-            // A window's top bar, which is what this shows and hides: put
-            // away while it is out, filled in while it is folded.
-            systemImage: isExpanded
-                ? "menubar.arrow.up.rectangle" : "inset.filled.topthird.rectangle"
-        ) {
-            withAnimation(reduceMotion ? nil : .snappy) {
-                isExpanded.toggle()
+        if let isExpanded {
+            Button(
+                isExpanded.wrappedValue ? "Collapse" : "Expand",
+                systemImage: isExpanded.wrappedValue ? "menubar.arrow.up.rectangle" : "inset.filled.topthird.rectangle"
+            ) {
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    isExpanded.wrappedValue.toggle()
+                }
             }
         }
     }
@@ -613,7 +575,7 @@ private struct AgentDetailHeaderMenuButton: View {
 #if compiler(>=6.4)
 @available(iOS 27.1, *)
 private struct AgentDetailHeaderVerticalBarControls: ToolbarContent {
-    @Binding var isExpanded: Bool
+    let isExpanded: Binding<Bool>?
     let actions: [AgentDetailHeaderAction]
     let agentActions: AgentComposerActions?
     let surfaceSwitch: AgentDetailSurfaceSwitch?
@@ -637,7 +599,7 @@ private struct AgentDetailHeaderVerticalBarControls: ToolbarContent {
         }
         ToolbarOverflowMenu {
             AgentDetailHeaderMenuItems(
-                actions: actions, agentActions: agentActions, isExpanded: $isExpanded)
+                actions: actions, agentActions: agentActions, isExpanded: isExpanded)
         }
     }
 }
@@ -755,7 +717,7 @@ extension View {
     func detailHeaderBarControls(
         _ placement: AgentDetailHeaderControlPlacement,
         palette: TerminalThemePalette,
-        isExpanded: Binding<Bool>,
+        isExpanded: Binding<Bool>?,
         actions: [AgentDetailHeaderAction],
         agentActions: AgentComposerActions? = nil,
         surfaceSwitch: AgentDetailSurfaceSwitch? = nil,

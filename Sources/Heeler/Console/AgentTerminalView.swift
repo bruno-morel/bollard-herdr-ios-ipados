@@ -293,7 +293,9 @@ struct AgentTerminalView: View {
     /// Whether the back header is out, or folded into its one button.
     /// Folded until the user shows it, so it covers no output by default,
     /// then remembered across Agents as a reading preference.
-    @AppStorage("agent.back-header-expanded") private var isBackHeaderExpanded = false
+    @AppStorage("agent.back-header-expanded") private var prefersExpandedHeader = false
+    private var headerExpansion: Binding<Bool>? { insideStreamPane ? nil : $prefersExpandedHeader }
+    private var isBackHeaderExpanded: Bool { headerExpansion?.wrappedValue == true }
     @State private var isShowingTerminalOverview = false
     @State private var terminalOverviewKeyboard: TerminalKeyboardMode?
     /// Where a terminal that keeps its own size, a Rex Agent's, shows the
@@ -905,7 +907,8 @@ struct AgentTerminalView: View {
     /// a fresh keepalive measurement re-renders this row and nothing else.
     /// No request of its own — the Host's connection measured this already.
     private var hostTelemetry: HostTelemetryPresentation? {
-        HostTelemetryPresentation(
+        guard !insideStreamPane else { return nil }
+        return HostTelemetryPresentation(
             status: console.hostStatuses[agent.hostID],
             latency: console.hostLatencies[agent.hostID])
     }
@@ -1169,7 +1172,7 @@ struct AgentTerminalView: View {
                     }
                     AgentDetailHeader(
                         palette: themePalette,
-                        isExpanded: $isBackHeaderExpanded,
+                        isExpanded: headerExpansion,
                         onBack: showsBackButton && !usesVerticalToolbar ? { dismiss() } : nil,
                         actions: backHeaderActions,
                         agentActions: headerAgentActions,
@@ -1229,7 +1232,7 @@ struct AgentTerminalView: View {
         .modifier(AgentDetailHeaderBarControlsHost(
             placement: headerControlPlacement,
             palette: themePalette,
-            isExpanded: $isBackHeaderExpanded,
+            isExpanded: headerExpansion,
             actions: { backHeaderActions },
             agentActions: { headerAgentActions },
             surfaceSwitch: chatSurfaceSwitch,
@@ -1307,7 +1310,7 @@ struct AgentTerminalView: View {
                                                           label: agent.tabLabel ?? "", instance: session.corePin.joined)
             })
         }
-        if offers.movePane {
+        if offers.movePane && !insideStreamPane {
             actions.append(AgentDetailHeaderAction(id: "move-pane", title: "Move to Workspace", systemImage: MovePaneCopy.symbol) {
                 sharedModals.movePaneRequest = MovePaneRequest(agent: agent, instance: session.corePin.joined)
             })
@@ -2296,7 +2299,7 @@ private struct AgentSessionUsageFollower<Key: Equatable>: ViewModifier {
 private struct AgentDetailHeaderBarControlsHost: ViewModifier {
     let placement: AgentDetailHeaderControlPlacement
     let palette: TerminalThemePalette
-    @Binding var isExpanded: Bool
+    let isExpanded: Binding<Bool>?
     let actions: @MainActor () -> [AgentDetailHeaderAction]
     let agentActions: @MainActor () -> AgentComposerActions?
     let surfaceSwitch: AgentDetailSurfaceSwitch?
@@ -2306,7 +2309,7 @@ private struct AgentDetailHeaderBarControlsHost: ViewModifier {
         content.detailHeaderBarControls(
             placement,
             palette: palette,
-            isExpanded: $isExpanded,
+            isExpanded: isExpanded,
             actions: actions(),
             agentActions: agentActions(),
             surfaceSwitch: surfaceSwitch,

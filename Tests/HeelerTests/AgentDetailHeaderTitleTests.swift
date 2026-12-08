@@ -52,6 +52,24 @@ struct AgentDetailHeaderTitleTests {
 
 @Suite("Agent detail header controls")
 struct AgentDetailHeaderControlPlacementTests {
+    @MainActor @Test func pickerRefreshesWhenTheCatalogOrAgentAvailabilityChanges() {
+        var controls = AgentSessionControls(isEnabled: true,
+            modelChoices: [(id: "opus", title: "Opus")], effortChoices: ["medium", "high"],
+            setModel: { _ in }, setEffort: { _ in })
+        let initial = AgentModelMenuState(controls, model: "Opus")
+        #expect(initial.selectedID == "opus")
+        controls.modelChoices = [(id: "sonnet", title: "Sonnet")]
+        let refreshed = AgentModelMenuState(controls, model: "Opus")
+        #expect(initial != refreshed)
+        #expect(refreshed.selectedID.isEmpty)
+        controls.effortChoices = ["low", "medium"]
+        #expect(refreshed != AgentModelMenuState(controls, model: "Opus"))
+        controls.hasQueuedModelOrEffort = true
+        #expect(AgentModelMenuState(controls, model: "Sonnet").isQueued)
+        controls.isModelControlsEnabled = false
+        #expect(!AgentModelMenuState(controls, model: "Sonnet").isEnabled)
+    }
+
     @Test func followsTheResolvedSystemBar() {
         #expect(AgentDetailHeaderControlPlacement(
             headerSharesBar: false, usesVerticalToolbar: false) == .floating)
