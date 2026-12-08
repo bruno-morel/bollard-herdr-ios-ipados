@@ -7,6 +7,7 @@ import SwiftUI
 /// page the card shows and goes out with the answers, since Esc in the
 /// terminal would skip the question on screen, the first.
 struct QuestionFormCard: View {
+    var reading = ChatReadingFonts()
     let card: BlockedCard
     let form: QuestionForm
     let store: BlockedCardStore
@@ -81,11 +82,11 @@ struct QuestionFormCard: View {
         VStack(alignment: .leading, spacing: 4) {
             if let header = question.header, !header.isEmpty {
                 Text(verbatim: header)
-                    .font(.caption.weight(.medium))
+                    .font(reading.caption.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             Text(verbatim: question.text)
-                .font(.body.weight(.semibold))
+                .font(reading.body.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

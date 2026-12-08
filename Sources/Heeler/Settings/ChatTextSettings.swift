@@ -190,6 +190,26 @@ struct ChatFontDesign: ViewModifier {
     }
 }
 
+/// The Questions pane is a sibling of the timeline, so it needs the same
+/// reading preferences at its own root, including for a helper's native card.
+struct QuestionsReadingPreferences: ViewModifier {
+    @AppStorage(ChatTextSettings.sizeOffsetKey) private var offset = ChatTextSettings.defaultSizeOffset
+    @AppStorage(ChatTextSettings.fontKey) private var face = ChatFontOption.system
+    @Environment(\.dynamicTypeSize) private var systemSize
+
+    func body(content: Content) -> some View {
+        let size = ChatTextSettings.size(system: systemSize, offset: offset)
+        let scale = ChatTextSettings.scale(offset: offset)
+        let points = ChatTextSettings.bodyPointSize(at: size) * scale
+        content
+            .modifier(ChatFontDesign())
+            .environment(\.chatFont, face)
+            .environment(\.chatReadingScale, scale)
+            .environment(\.chatVerticalSpacingScale, ChatTextSettings.verticalSpacingScale(bodyPoints: points))
+            .dynamicTypeSize(size)
+    }
+}
+
 /// Visible rows share one preference. A change updates their text in place.
 @Observable @MainActor
 final class ChatReadingScale {
@@ -227,6 +247,7 @@ struct ChatReadingFonts: DynamicProperty {
     var body: Font { font(.body, .body) }
     var caption: Font { font(.caption, .caption1) }
     var caption2: Font { font(.caption2, .caption2) }
+    var callout: Font { font(.callout, .callout) }
     var footnote: Font { font(.footnote, .footnote) }
     var subheadline: Font { font(.subheadline, .subheadline) }
 }

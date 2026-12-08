@@ -30,6 +30,7 @@ enum ChatTerminalBlockStyle {
 /// Text in a `ChatTerminalBlock`. A command leads with the shell's `$`,
 /// which selecting the text leaves out.
 struct ChatTerminalText: View {
+    var reading = ChatReadingFonts()
     let text: String
     var isCommand = false
     var isSmall = false
@@ -52,9 +53,9 @@ struct ChatTerminalText: View {
                     .terminalTextSelection(isSelectable)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .font(.system(isSmall ? .caption : .footnote, design: .monospaced))
+            .font((isSmall ? reading.caption : reading.footnote).monospaced())
             .padding(.horizontal, 12)
-            .padding(.vertical, isSmall ? 8 : 10)
+            .padding(.vertical, reading.spacing(isSmall ? 8 : 10))
         }
     }
 
@@ -67,6 +68,7 @@ struct ChatTerminalText: View {
 /// A change's lines in a `ChatTerminalBlock`: an added line on green, a
 /// removed one on red, and a count of the lines it leaves out.
 struct ChatTerminalChangeLines: View {
+    var reading = ChatReadingFonts()
     /// Where a line keeps the `+` or `-` that says what happened to it.
     enum Marks: Sendable {
         /// Nowhere: the lines are a file's content.
@@ -101,15 +103,15 @@ struct ChatTerminalChangeLines: View {
                 if lines.count > Self.lineLimit {
                     let more = lines.count - Self.lineLimit
                     Text(more == 1 ? String(localized: "\(more) more line") : String(localized: "\(more) more lines"))
-                        .font(.footnote)
+                        .font(reading.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 12)
                         .padding(.top, 4)
                 }
             }
-            .font(.system(isSmall ? .caption : .footnote, design: .monospaced))
+            .font((isSmall ? reading.caption : reading.footnote).monospaced())
             .terminalTextSelection(isSelectable)
-            .padding(.vertical, isSmall ? 8 : 10)
+            .padding(.vertical, reading.spacing(isSmall ? 8 : 10))
         }
     }
 

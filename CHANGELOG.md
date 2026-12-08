@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Questions uses the conversation’s text size and font for agent and helper prompts, approval choices, and typed replies on iPhone and iPad.
+
 - Smaller chat text also brings paragraphs, command details and queued follow-ups closer together on iPhone and iPad.
   Command summaries sit closer to the surrounding reply, and the live “Working for” timer fits on its own text line.
 

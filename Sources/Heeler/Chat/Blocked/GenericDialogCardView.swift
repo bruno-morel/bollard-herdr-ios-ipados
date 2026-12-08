@@ -102,6 +102,7 @@ struct BlockedKeyPad: View {
 /// Rules become lines: drawn in characters, they would wrap at a phone's
 /// width.
 private struct GenericExcerptView: View {
+    var reading = ChatReadingFonts()
     let texts: [String]
 
     private enum Line {
@@ -128,7 +129,7 @@ private struct GenericExcerptView: View {
                 }
             }
         }
-        .font(.system(.caption, design: .monospaced))
+        .font(reading.caption.monospaced())
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)

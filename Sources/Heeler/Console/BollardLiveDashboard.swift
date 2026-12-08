@@ -430,6 +430,7 @@ private struct BollardLane<Detail: View>: View {
                                             BollardRequestsView(requests: state.requests, lead: row.id, console: console,
                                                                 dialog: visibleDialog,
                                                                 close: { tool = .conversation })
+                                                .modifier(QuestionsReadingPreferences())
                                         } else {
                                             BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
                                         }

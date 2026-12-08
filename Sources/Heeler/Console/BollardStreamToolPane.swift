@@ -290,6 +290,7 @@ struct StreamPendingDialogKey: PreferenceKey {
 
 /// Status changes update this shelf through the same inventory as the Conversation button.
 struct BollardRequestsView: View {
+    var reading = ChatReadingFonts()
     let requests: [BollardConversation.Member]
     let lead: ConsoleAgent.ID
     let console: ConsoleStore
@@ -315,7 +316,7 @@ struct BollardRequestsView: View {
         let reportedRequests = requests.filter { $0.id != currentDialog?.agent.paneID }
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("Questions").font(.caption.bold())
+                Text("Questions").font(reading.caption.bold())
                 Spacer()
                 Button(action: close) { Image(systemName: "xmark") }
                     .accessibilityLabel("Close questions")
@@ -342,7 +343,7 @@ struct BollardRequestsView: View {
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.font(.callout).padding(6)
+        }.font(reading.callout).padding(6)
         .environment(\.presentsDialogInQuestions, true)
         .onChange(of: requests) {
             if let answering, !requests.contains(answering.request) { self.answering = nil }
@@ -351,6 +352,7 @@ struct BollardRequestsView: View {
 }
 
 private struct BollardRequestDetail: View {
+    var reading = ChatReadingFonts()
     let request: BollardConversation.Member
     let lead: ConsoleAgent.ID
     let console: ConsoleStore
@@ -371,8 +373,8 @@ private struct BollardRequestDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(request.id == lead.paneID ? "Agent · \(request.name)" : "Helper · \(request.name)")
-                .font(.caption.bold())
-            Text(verbatim: kind).font(.caption)
+                .font(reading.caption.bold())
+            Text(verbatim: kind).font(reading.caption)
             if answering {
                 let id = ConsoleAgent.ID(hostID: lead.hostID, paneID: request.id)
                 if console.isHostReadyForInput(lead.hostID), !console.hostsAwaitingSnapshot.contains(lead.hostID),
@@ -390,7 +392,7 @@ private struct BollardRequestDetail: View {
             if !request.title.isEmpty && request.title != request.message { Text(verbatim: request.title) }
             if !request.message.isEmpty { Text(verbatim: request.message) }
             if (request.message.isEmpty && !answering) || showScreen {
-                if let screen { Text(verbatim: screen).font(.caption.monospaced()) }
+                if let screen { Text(verbatim: screen).font(reading.caption.monospaced()) }
                 else { ProgressView() }
             } else {
                 Button("Show terminal context") { showScreen = true }.foregroundStyle(.tint)

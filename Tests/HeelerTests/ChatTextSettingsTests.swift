@@ -83,6 +83,36 @@ struct ChatTextSettingsTests {
         #expect(try height(ChatTextSettings.scale(offset: -9)) < height(1))
     }
 
+    @MainActor @Test func nativeQuestionChoicesAndCommandPreviewsUseTheConversationSize() throws {
+        let suite = "QuestionsReadingTests-" + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(ChatFontOption.ibmPlexMono.rawValue, forKey: ChatTextSettings.fontKey)
+
+        func render(_ content: some View, offset: Int, system: DynamicTypeSize = .large) throws -> CGImage {
+            defaults.set(offset, forKey: ChatTextSettings.sizeOffsetKey)
+            let sample = content.fixedSize().modifier(QuestionsReadingPreferences())
+                .defaultAppStorage(defaults).dynamicTypeSize(system)
+            return try #require(ImageRenderer(content: sample).cgImage)
+        }
+
+        let choice = BlockedOptionRow(label: "Yes, proceed with this command", mark: .choice(true)) {}
+        let primary = BlockedPrimaryButton(title: "Submit these answers") {}
+        let command = BlockedCodeBox(text: "swift test --filter Questions", isCommand: true)
+        for sample in [AnyView(choice), AnyView(primary), AnyView(command)] {
+            let smallest = try render(sample, offset: -9)
+            let compact = try render(sample, offset: -5)
+            let regular = try render(sample, offset: 0)
+            #expect(smallest.width < compact.width)
+            #expect(compact.width < regular.width)
+        }
+        #expect(try render(choice, offset: -9).height >= 44)
+        #expect(try render(primary, offset: -9).height >= 44)
+        if ChatTextSettings.bodyPointSize(at: .accessibility2) > ChatTextSettings.bodyPointSize(at: .large) {
+            #expect(try render(choice, offset: 0, system: .accessibility2).width > render(choice, offset: 0).width)
+        }
+    }
+
     @MainActor @Test func compactCommandHeadersFitBetweenReplies() throws {
         let reply = ChatRow.Content.assistant(source: "Ready", blocks: ChatMarkdown.blocks(from: "Ready"))
         let group = ChatRow.Content.toolGroup(ChatToolGroup(

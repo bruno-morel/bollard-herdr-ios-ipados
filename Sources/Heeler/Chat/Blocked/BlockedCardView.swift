@@ -64,6 +64,7 @@ private struct BlockedReadingCard: View {
 // MARK: - Known dialogs
 
 private struct BlockedDialogCard: View {
+    var reading = ChatReadingFonts()
     let card: BlockedCard
     let store: BlockedCardStore
     let maxHeight: CGFloat
@@ -125,7 +126,7 @@ private struct BlockedDialogCard: View {
                         } icon: {
                             Image(systemName: "arrow.triangle.branch")
                         }
-                        .font(.footnote.weight(.medium))
+                        .font(reading.footnote.weight(.medium))
                         .foregroundStyle(.secondary)
                     }
                     content
@@ -149,7 +150,7 @@ private struct BlockedDialogCard: View {
             // Above Stop, under any field: what Stop does.
             if [.ompQuestion, .ompQuestionReview].contains(dialog.kind) {
                 Text("Stop cancels the question and ends Oh My Pi's turn.")
-                    .font(.footnote)
+                    .font(reading.footnote)
                     .foregroundStyle(.secondary)
             }
             BlockedCardFooter(
@@ -212,7 +213,7 @@ private struct BlockedDialogCard: View {
             }
             if let change = card.request?.fileChanges?.files.first {
                 BlockedChangeBox(lines: change.hunks.flatMap(\.lines), marksChanges: true)
-                if !change.isComplete { Text("Diff excerpt").font(.caption).foregroundStyle(.secondary) }
+                if !change.isComplete { Text("Diff excerpt").font(reading.caption).foregroundStyle(.secondary) }
             } else if !subject.changeLines.isEmpty {
                 BlockedChangeBox(lines: subject.changeLines, marksChanges: true)
             }
@@ -261,15 +262,15 @@ private struct BlockedDialogCard: View {
                 // as `i of n`, so neither repeats here.
                 if let progress = dialog.progress, dialog.kind != .codexAsyncQuestion, dialog.questionPage == nil {
                     Text(verbatim: progress)
-                        .font(.caption.weight(.medium))
+                        .font(reading.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
                 Text(verbatim: subject.question ?? dialog.title)
-                    .font(.body.weight(.semibold))
+                    .font(reading.body.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if case .text(_, _, _, let rangeHint?, _) = subject.ompFieldKind {
                     Text(verbatim: rangeHint)
-                        .font(.footnote)
+                        .font(reading.footnote)
                         .foregroundStyle(.secondary)
                 }
                 if let fieldError = ompFieldError {
@@ -280,7 +281,7 @@ private struct BlockedDialogCard: View {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(BlockedCardStyle.caution)
                     }
-                    .font(.footnote)
+                    .font(reading.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -294,7 +295,7 @@ private struct BlockedDialogCard: View {
                         }
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: pair.question)
-                                .font(.footnote)
+                                .font(reading.footnote)
                                 .foregroundStyle(.secondary)
                             if pair.answer.isEmpty {
                                 Text("Not answered")
@@ -496,7 +497,7 @@ private struct BlockedDialogCard: View {
                 .opacity(previewChoice == nil || askedQuestion != nil ? 1 : 0.4)
             if let previewCutNote {
                 Text("Claude Code's terminal cuts this preview: \(previewCutNote)")
-                    .font(.footnote)
+                    .font(reading.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -561,7 +562,7 @@ private struct BlockedDialogCard: View {
         }
         if let note = dialog.note {
             Text(verbatim: note)
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
         }
         switch dialog.kind {
@@ -577,11 +578,11 @@ private struct BlockedDialogCard: View {
                     .frame(minHeight: 44)
                     .contentShape(.rect)
             }
-            .font(.subheadline)
+            .font(reading.subheadline)
             .buttonStyle(.borderless)
         case .grokQuestion where dialog.options.contains(where: { $0.role == .otherText }):
             Text("Type your own answer in the terminal.")
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
         case .ompQuestion, .ompQuestionReview:
             let typesInTerminal = dialog.options.contains(where: { $0.role == .otherText && $0.input == nil })
@@ -596,12 +597,12 @@ private struct BlockedDialogCard: View {
                         Text("Type your own answer in the terminal.")
                     }
                 }
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
             }
         case .openCodeQuestion:
             Text("Type your own answer in the terminal.")
-                .font(.footnote)
+                .font(reading.footnote)
                 .foregroundStyle(.secondary)
         default:
             EmptyView()
@@ -674,10 +675,10 @@ private struct BlockedDialogCard: View {
 
                     VStack(spacing: 2) {
                         Text(verbatim: currentLabel)
-                            .font(.callout.weight(.semibold))
+                            .font(reading.callout.weight(.semibold))
                             .multilineTextAlignment(.center)
                         Text(String(localized: "\(currentIndex) of \(total)"))
-                            .font(.caption)
+                            .font(reading.caption)
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -736,7 +737,7 @@ private struct BlockedDialogCard: View {
                         Text(verbatim: option.label)
                         if let detail = option.detail, !detail.isEmpty, detail != option.label {
                             Text(verbatim: detail)
-                                .font(.caption)
+                                .font(reading.caption)
                                 .opacity(0.8)
                         }
                     }
@@ -767,10 +768,10 @@ private struct BlockedDialogCard: View {
                                 localized: "Dialog More Options", defaultValue: "More Options",
                                 comment: "Row on a Blocked card that shows the dialog's other answers, not more settings")
                         )
-                        .font(.callout)
+                        .font(reading.callout)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.down")
-                            .font(.footnote.weight(.semibold))
+                            .font(reading.footnote.weight(.semibold))
                             .rotationEffect(.degrees(showsMoreAnswers ? 180 : 0))
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: showsMoreAnswers)
                             .accessibilityHidden(true)
@@ -924,12 +925,12 @@ private struct BlockedDialogCard: View {
             let ordinal = dialog.focus.focusedOrdinal ?? 1
             VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "Note for \(target)"))
-                    .font(.footnote.weight(.medium))
+                    .font(reading.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                 BlockedTextField(
                     placeholder: String(localized: "Add a note"), text: $text, isFocused: $isTextFocused)
                 Text("Oh My Pi sends a note only with a chosen option.")
-                    .font(.footnote)
+                    .font(reading.footnote)
                     .foregroundStyle(.secondary)
                 // Blank text removes a saved note, as Enter does in the
                 // terminal; the same text saves it unchanged.
@@ -959,7 +960,7 @@ private struct BlockedDialogCard: View {
                         perform(.choose(ordinal: 1))
                     }
                     Text("Edit or clear this value in the terminal.")
-                        .font(.footnote)
+                        .font(reading.footnote)
                         .foregroundStyle(.secondary)
                 } else {
                     let placeholder = ompFieldPlaceholder(isMultiline: isMultiline, isNumber: isNumber)
@@ -1064,7 +1065,7 @@ private struct BlockedDialogCard: View {
                         .frame(minHeight: 44)
                         .contentShape(.rect)
                 }
-                .font(.subheadline)
+                .font(reading.subheadline)
                 .buttonStyle(.borderless)
             }
         } else {
@@ -1076,7 +1077,7 @@ private struct BlockedDialogCard: View {
                     .frame(minHeight: 44)
                     .contentShape(.rect)
             }
-            .font(.subheadline)
+            .font(reading.subheadline)
             .buttonStyle(.borderless)
         }
     }
@@ -1139,7 +1140,7 @@ private struct BlockedDialogCard: View {
             .disabled(!hasText)
             if approvesWithNote, let approval {
                 Text("Approve with Note picks “\(approval.label)”.")
-                    .font(.caption)
+                    .font(reading.caption)
                     .foregroundStyle(.secondary)
             }
         }
@@ -1153,6 +1154,7 @@ private struct BlockedDialogCard: View {
 
 /// The card folded away, with Stop still at hand.
 private struct BlockedCollapsedBar: View {
+    var reading = ChatReadingFonts()
     let store: BlockedCardStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -1189,7 +1191,7 @@ private struct BlockedCollapsedBar: View {
                 }
             }
         }
-        .font(.subheadline)
+        .font(reading.subheadline)
     }
 
     private var icon: some View {
@@ -1198,7 +1200,7 @@ private struct BlockedCollapsedBar: View {
 
     private var title: some View {
         Text(verbatim: dialog?.cardTitle ?? String(localized: "Waiting for Input"))
-            .font(.subheadline.weight(.semibold))
+            .font(reading.subheadline.weight(.semibold))
     }
 
     @ViewBuilder
@@ -1386,12 +1388,13 @@ enum BlockedCardStyle {
 /// line up. The column grows with the text, or a large glyph would reach
 /// the title beside it.
 private struct BlockedCardSymbol: View {
+    var reading = ChatReadingFonts()
     let name: String
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 22
 
     var body: some View {
         Image(systemName: name)
-            .font(.body.weight(.medium))
+            .font(reading.body.weight(.medium))
             .foregroundStyle(.secondary)
             .frame(width: width)
             .accessibilityHidden(true)
@@ -1399,6 +1402,7 @@ private struct BlockedCardSymbol: View {
 }
 
 struct BlockedCardHeader: View {
+    var reading = ChatReadingFonts()
     /// What the dialog asks about (`BlockedDialog.symbol`).
     var symbol = BlockedCardStyle.unknownSymbol
     let title: String
@@ -1412,12 +1416,12 @@ struct BlockedCardHeader: View {
         HStack(alignment: .center, spacing: 8) {
             BlockedCardSymbol(name: symbol)
             Text(verbatim: title)
-                .font(.headline)
+                .font(reading.font(.headline, .headline).weight(.semibold))
                 .lineLimit(lineLimit)
                 .accessibilityAddTraits(.isHeader)
             if let detail {
                 Text(verbatim: detail)
-                    .font(.footnote)
+                    .font(reading.footnote)
                     .foregroundStyle(.secondary)
             }
             if isActing {
@@ -1428,7 +1432,7 @@ struct BlockedCardHeader: View {
             Spacer(minLength: 8)
             Button(action: collapse) {
                 Image(systemName: "chevron.down")
-                    .font(.subheadline.weight(.semibold))
+                    .font(reading.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(width: 44, height: 44)
                     .contentShape(.rect)
@@ -1445,6 +1449,7 @@ struct BlockedCardHeader: View {
 }
 
 struct BlockedCardFooter: View {
+    var reading = ChatReadingFonts()
     let notice: String?
     var stopTitle: String? = nil
     let isReady: Bool
@@ -1474,7 +1479,7 @@ struct BlockedCardFooter: View {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(BlockedCardStyle.caution)
                     }
-                    .font(.footnote)
+                    .font(reading.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("chat.blocked-card.notice")
                 }
@@ -1502,7 +1507,7 @@ struct BlockedCardFooter: View {
                             }
                         }
                     }
-                    .font(.subheadline)
+                    .font(reading.subheadline)
                     .buttonStyle(.borderless)
                 }
             }
@@ -1529,6 +1534,7 @@ struct BlockedPrimaryButton: View {
 /// A card's buttons that stand by themselves: the filled one, and quiet
 /// ones on the fill the answers' list has.
 struct BlockedButtonStyle: ButtonStyle {
+    var reading = ChatReadingFonts()
     enum Tone {
         case filled
         case quiet
@@ -1542,11 +1548,11 @@ struct BlockedButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(isCompact ? .subheadline : tone == .filled ? .body.weight(.semibold) : .body)
+            .font(isCompact ? reading.subheadline : tone == .filled ? reading.body.weight(.semibold) : reading.body)
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
             .padding(.horizontal, BlockedCardStyle.rowInset)
-            .padding(.vertical, isCompact ? 6 : 10)
+            .padding(.vertical, reading.spacing(isCompact ? 6 : 10))
             .frame(minHeight: isCompact ? 40 : 46)
             .background(fill, in: BlockedCardStyle.shape)
             .contentShape(BlockedCardStyle.shape)
@@ -1589,6 +1595,7 @@ struct BlockedOptionGroup<Content: View>: View {
 
 /// One answer in a `BlockedOptionGroup`.
 struct BlockedOptionRow: View {
+    var reading = ChatReadingFonts()
     /// What a row that holds a choice shows before its label.
     enum Mark: Equatable {
         case none
@@ -1620,7 +1627,7 @@ struct BlockedOptionRow: View {
                 choice
                 Button(action: accessory.action) {
                     Label(accessory.title, systemImage: accessory.systemImage)
-                        .font(.footnote.weight(.medium))
+                        .font(reading.footnote.weight(.medium))
                         .padding(.trailing, BlockedCardStyle.rowInset)
                         .padding(.leading, 8)
                         .frame(minHeight: 44)
@@ -1641,16 +1648,16 @@ struct BlockedOptionRow: View {
                 markSymbol
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: label)
-                        .font(.callout.weight(isOn ? .semibold : .regular))
+                        .font(reading.callout.weight(isOn ? .semibold : .regular))
                         .foregroundStyle(emphasis == .destructive ? Color.red : .primary)
                     if let detail, !detail.isEmpty, detail != label {
                         Text(verbatim: detail)
-                            .font(.footnote)
+                            .font(reading.footnote)
                             .foregroundStyle(.secondary)
                     }
                     if case .caution(let warning) = emphasis {
                         Label(warning, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
+                            .font(reading.caption)
                             .foregroundStyle(BlockedCardStyle.caution)
                             .padding(.top, 1)
                     }
@@ -1659,7 +1666,7 @@ struct BlockedOptionRow: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, BlockedCardStyle.rowInset)
-            .padding(.vertical, 10)
+            .padding(.vertical, reading.spacing(10))
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
         }
@@ -1694,7 +1701,7 @@ struct BlockedOptionRow: View {
         }
         if let name {
             Image(systemName: name)
-                .font(.title3)
+                .font(reading.font(.title3, .title3))
                 .foregroundStyle(isOn ? Color.accentColor : Color(uiColor: .tertiaryLabel))
                 .frame(width: Self.markWidth)
                 .accessibilityHidden(true)
@@ -1714,6 +1721,7 @@ private struct BlockedRowStyle: ButtonStyle {
 }
 
 struct BlockedTextField: View {
+    var reading = ChatReadingFonts()
     let placeholder: String
     @Binding var text: String
     var isFocused: FocusState<Bool>.Binding
@@ -1735,6 +1743,7 @@ struct BlockedTextField: View {
                         .submitLabel(.done)
                 }
             }
+            .font(reading.body)
             .focused(isFocused)
             .keyboardType(keyboardType)
         }
@@ -1757,6 +1766,7 @@ struct BlockedTextField: View {
 }
 
 struct BlockedCardText: View {
+    var reading = ChatReadingFonts()
     let text: String
 
     init(_ text: String) {
@@ -1765,7 +1775,7 @@ struct BlockedCardText: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.subheadline)
+            .font(reading.subheadline)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -1789,13 +1799,14 @@ struct BlockedCodeBox: View {
 /// than the card scrolls sideways rather than wraps, so columns stay
 /// aligned.
 struct BlockedOptionPreview: View {
+    var reading = ChatReadingFonts()
     let text: String
 
     var body: some View {
         ChatTerminalBlock {
             ScrollView(.horizontal) {
                 Text(verbatim: Self.shown(text))
-                    .font(.system(.caption, design: .monospaced))
+                    .font(reading.caption.monospaced())
                     .textSelection(.enabled)
                     .fixedSize()
                     .padding(.horizontal, 12)
@@ -1826,6 +1837,7 @@ private struct BlockedChangeBox: View {
 }
 
 private struct BlockedPlanBox: View {
+    var reading = ChatReadingFonts()
     let text: String
     @State private var blocks: [ChatMarkdownBlock] = []
     @State private var parsedText: String?
@@ -1836,7 +1848,7 @@ private struct BlockedPlanBox: View {
                 ChatMarkdownView(blocks: blocks)
             } else {
                 Text(verbatim: text)
-                    .font(.body)
+                    .font(reading.body)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
