@@ -22,6 +22,10 @@ On the unfolded Duo or a regular-width iPad, tap **Split streams** in the system
 
 Use the expanded stream’s toolbar for **Docker**, **Docs / Files / Git**, **Tests / Review**, or **Show stream info**. The information pane stays beside the chat when there is room and opens above it on smaller screens. Tap its section name to switch between **Agent**, **Containers** (status, published ports and available memory readings), and **Branch** (current branch and changes). **Refresh** updates the selected reading. Tools read the selected checkout on demand. Folded cards use the host’s reported status and show the pending request when available.
 
+### Add a stream
+
+Tap **+** in the dashboard toolbar to add a stream. **Existing** opens a running conversation on the selected host. **New** lets you browse for a Git repository and choose a new worktree, an existing stream worktree, or a saved stream branch to recover. Pick the role and agent before tapping **Create stream** or **Open stream**. The host uses its installed Bollard workflow tools, including its usual handoff and Docker setup. In split mode, **Open in** lets you choose the destination column.
+
 ## Install the fork alongside Heeler
 
 Open `Heeler.xcodeproj` and run the **Heeler** scheme. The installed app is **Bollard Herdr**. Its bundle ID is `io.github.bruno-morel.bollard-herdr`, and widgets and notifications share `group.io.github.bruno-morel.bollard-herdr.shared`. Agent and widget links use `bollard-herdr://`. The standalone preview has its own `.preview` bundle ID.

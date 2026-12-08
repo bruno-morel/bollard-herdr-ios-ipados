@@ -744,6 +744,7 @@
 		84B56C16C6227F12CFBF2B1D /* InMemorySecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B4AAB6885E0EB9D8C4A131 /* InMemorySecretStore.swift */; };
 		84C252AF6731EA693B93494A /* GitBranchName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6996CA1550E32EE6AC3669 /* GitBranchName.swift */; };
 		84F0519C83C047C8CD9CF79A /* BlockedHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4D400D62E214597C08166D /* BlockedHistoryTests.swift */; };
+		84F0ED01F2276575BBEE9820 /* BollardStreamPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B37DC3A243F72CAC54A206 /* BollardStreamPicker.swift */; };
 		850AACFEA962243AA2DD2DA0 /* HeelerSSHTransportBehaviorE2ETests+FilePatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C07C559CE07CF1378BEEA4 /* HeelerSSHTransportBehaviorE2ETests+FilePatch.swift */; };
 		851344F13AECF9B9D71BB439 /* TmuxTransportE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5D9BB646237CF25B2F8943B /* TmuxTransportE2ETests.swift */; };
 		852DB3CB187895C8A9D96EBF /* HeelerSSHTransportBehaviorE2ETests+UntrackedDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 400DB5B242363C4980CC0E70 /* HeelerSSHTransportBehaviorE2ETests+UntrackedDirectory.swift */; };
@@ -1335,6 +1336,7 @@
 		EDCA9C0852CF19844BC45B5C /* HeelerPluginActionRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C7DA4EBAE92027FE62DD769 /* HeelerPluginActionRunner.swift */; };
 		EE4C4556B4E0C0756197ACB4 /* OpenCodeStopGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D805E9B00D2AD2F488D8686 /* OpenCodeStopGuard.swift */; };
 		EE7B32B6B28FC299AF4E6780 /* HostHelperStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F76BD3446176C286DADD49 /* HostHelperStoreTests.swift */; };
+		EE7D5E3BA653E668011623E1 /* BollardStreamLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FF84DE889F78DE4961BADD7 /* BollardStreamLaunch.swift */; };
 		EF35E377AB6581F87CB8B3C7 /* HarnessConfigEditViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7111A42C63E70C891B72315A /* HarnessConfigEditViews.swift */; };
 		EF663876192D96DA70D28A97 /* TerminalListPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EAAEDF57252FEA74A93C6A /* TerminalListPresentationTests.swift */; };
 		EF9F191FC6E1DF150EFAFC7A /* GrokTranscriptReducerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4846F87A8E2B076D6F1F78F /* GrokTranscriptReducerTests.swift */; };
@@ -2036,6 +2038,7 @@
 		5F865EED191F0D95F26025CD /* ChangesStore+References.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChangesStore+References.swift"; sourceTree = "<group>"; };
 		5FD3074F9C4733F0CC056E62 /* HerdrCoreSessionBinderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HerdrCoreSessionBinderTests.swift; sourceTree = "<group>"; };
 		5FDB2A2CBC3C123BBBDF1C3C /* GitHubItemScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubItemScreen.swift; sourceTree = "<group>"; };
+		5FF84DE889F78DE4961BADD7 /* BollardStreamLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BollardStreamLaunch.swift; sourceTree = "<group>"; };
 		5FFD38B96F5EFDC70C95679F /* ServerKindDetectionScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerKindDetectionScript.swift; sourceTree = "<group>"; };
 		6016B698725D9A00C38DE545 /* CodexTranscriptLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexTranscriptLocator.swift; sourceTree = "<group>"; };
 		6056108BDA8023BCEC2D7AA7 /* AgentControlKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentControlKeyboard.swift; sourceTree = "<group>"; };
@@ -2251,6 +2254,7 @@
 		8676E870CC318F78C437284B /* HeelerAppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeelerAppModel.swift; sourceTree = "<group>"; };
 		8681C73E764759AE85E25960 /* HostFileCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostFileCache.swift; sourceTree = "<group>"; };
 		8685922F4558E91588C4A956 /* AgentComposerChatRouteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentComposerChatRouteTests.swift; sourceTree = "<group>"; };
+		86B37DC3A243F72CAC54A206 /* BollardStreamPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BollardStreamPicker.swift; sourceTree = "<group>"; };
 		86CF5F0136C3ED0B1F7F4EED /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		86F44B0C95580FC88ED880FD /* ConsoleDetailPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleDetailPresentationTests.swift; sourceTree = "<group>"; };
 		873F0AF3401CEF5101975443 /* VoiceWebSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceWebSocket.swift; sourceTree = "<group>"; };
@@ -3980,6 +3984,8 @@
 				FBE2F11B705B68BB1FBE993D /* AttachRestorationTrace.swift */,
 				F07A0F64626D74A8EC9A1FE2 /* AttachTerminalStore.swift */,
 				37699EC421F17EC3DDAE8006 /* BollardLiveDashboard.swift */,
+				5FF84DE889F78DE4961BADD7 /* BollardStreamLaunch.swift */,
+				86B37DC3A243F72CAC54A206 /* BollardStreamPicker.swift */,
 				6F870DFE9BB59C6A88415906 /* BollardStreamToolPane.swift */,
 				CFC9F2432433142FC0AC6463 /* ClaudeCodeHooks.swift */,
 				AD1EB9A1221682D7FD756CEC /* ClaudeCodeHooksFlow.swift */,
@@ -5398,6 +5404,8 @@
 				533A49B63E635810F867B56D /* BlockedHistory.swift in Sources */,
 				5D3107FC9162ECD0C43A1773 /* BlockedRequestMatch.swift in Sources */,
 				D1EDBCADBECF37D5070B4B3D /* BollardLiveDashboard.swift in Sources */,
+				EE7D5E3BA653E668011623E1 /* BollardStreamLaunch.swift in Sources */,
+				84F0ED01F2276575BBEE9820 /* BollardStreamPicker.swift in Sources */,
 				BD1F5EB0F953FC78BE8643AD /* BollardStreamToolPane.swift in Sources */,
 				DF10569965E2EA5D479BE633 /* BootstrappedExecChannel.swift in Sources */,
 				67486EFA58929515182AD527 /* ChangesBadge.swift in Sources */,

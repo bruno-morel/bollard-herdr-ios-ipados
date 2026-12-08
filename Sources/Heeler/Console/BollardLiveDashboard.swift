@@ -33,7 +33,7 @@ struct BollardLiveDashboard: View {
     @State private var showHelper = false
 
     private enum DashboardSheet: Int, Identifiable {
-        case hosts, settings
+        case hosts, settings, addStream
         var id: Self { self }
     }
 
@@ -67,6 +67,10 @@ struct BollardLiveDashboard: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) { hostMenu }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Add stream", systemImage: "plus") { sheet = .addStream }
+                            .accessibilityIdentifier("bollard.addStream")
+                    }
                     if offersSplit {
                         ToolbarItem(placement: .primaryAction) {
                             Button {
@@ -173,6 +177,19 @@ struct BollardLiveDashboard: View {
         }
         .sheet(item: $sheet) { item in
             switch item {
+            case .addStream:
+                BollardStreamPicker(hosts: app.hostStore.consoleHosts.filter { $0.serverKind == .herdrCore },
+                    pins: choices, initialPin: selectedPin, console: app.console, split: isSplit,
+                    open: { requested, side in
+                        guard let pin = candidates().first(where: requested.matches) else { return }
+                        if isSplit, let side, arrangement.side(of: pin) != side {
+                            arrangement.move(pin, among: candidates())
+                        }
+                        activate(pin)
+                        toolBinding(for: isSplit ? arrangement.side(of: pin) : nil).wrappedValue =
+                            states[pin.agentID]?.tone == .attention ? .questions : .conversation
+                        sheet = nil
+                    }, manageHosts: openHosts)
             case .hosts:
                 HostListView(store: app.hostStore, initialHostID: settingsHost, opensHostHelper: showHelper,
                     connectionStatuses: app.console.hostStatuses, standingFailures: app.console.hostStandingFailures,
