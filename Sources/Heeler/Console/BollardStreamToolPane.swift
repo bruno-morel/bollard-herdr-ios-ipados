@@ -201,6 +201,7 @@ struct BollardCheckoutInfo: View {
 }
 
 private struct BollardContainerRow: View {
+    @Environment(\.bollardInfoDetailFont) private var detailFont
     let service: BollardContainers.Service
     let hostAddress: String?
 
@@ -224,7 +225,7 @@ private struct BollardContainerRow: View {
                 name
             }
             Text(verbatim: [service.status ?? service.state, service.metrics?.memory]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption)
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(detailFont)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -241,12 +242,12 @@ private struct BollardContainerRow: View {
                         Text(verbatim: endpoint.label).monospacedDigit()
                         Image(systemName: "doc.on.doc")
                     }
-                    .font(.caption).padding(.horizontal, 7).padding(.vertical, 3)
+                    .font(detailFont).padding(.horizontal, 7).padding(.vertical, 3)
                     .background(.quaternary, in: .capsule)
                     .frame(minWidth: 44, minHeight: 44)
                 }.accessibilityLabel("Copy address").accessibilityValue(Text(verbatim: address))
             } else {
-                Text(verbatim: endpoint.label).font(.caption.monospacedDigit())
+                Text(verbatim: endpoint.label).font(detailFont.monospacedDigit())
             }
             if let url = endpoint.browserURL {
                 Link(destination: url) {

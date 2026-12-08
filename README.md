@@ -22,6 +22,8 @@ On the unfolded Duo or a regular-width iPad, tap **Split streams** in the system
 
 In the message header, tap the branch or change counts to open Git changes. Tap the model or thinking level on the right to change it. A clock marks a queued change while the agent is busy.
 
+Open **Gear → Settings → Appearance** to adjust reading size. **Chat → Text Size** applies to messages, agent replies and the text you’re typing. At the standard iOS text size, the smallest choice is 8 pt. **Information Pane → Text Size** sets the size for Agent, Containers and Branch separately from Chat. It defaults to 12 pt.
+
 While typing, tap the keyboard-down button beside **!** to hide the keyboard and keep your draft in the same stream.
 
 Use the expanded stream’s toolbar for **Docker**, **Docs / Files / Git**, **Tests / Review**, or **Show stream info**. The information pane stays inside that stream’s accordion. It sits beside the chat when there is room and overlays part of the chat on smaller screens. Tap the person icon for **Agent**, the box for **Containers** (status, published ports and memory), or the branch for **Branch** (current branch and changes). In **Containers**, tap a port badge to copy the host address and port. The arrow beside a web port opens the service in the device’s default browser. The device needs a route to the Docker host, such as Wi-Fi or VPN. **Refresh** updates the selected reading. Tools read the selected checkout on demand. Folded cards use the host’s reported status and show the pending request when available.

@@ -473,7 +473,7 @@ private struct BollardLane<Detail: View>: View {
                             BollardStatusText(tone: state.tone, status: row.agent.status,
                                              connected: console.isHostReadyForInput(row.hostID))
                             if let path = pin.checkout {
-                                Text(verbatim: path).font(.caption).textSelection(.enabled)
+                                Text(verbatim: path).foregroundStyle(.secondary).textSelection(.enabled)
                             }
                         }
                     } else {

@@ -344,7 +344,11 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
     /// a change re-measures the rows like a system text size change.
     /// A nil size leaves the system's in place. Overrides are read only
     /// once set: reading an unset one throws.
-    func setTypography(size: DynamicTypeSize?, font: ChatFontOption) {
+    func setTypography(size: DynamicTypeSize?, font: ChatFontOption, scale: CGFloat = 1) {
+        if layout.readingScale.value != scale {
+            layout.readingScale.value = scale
+            layout.invalidateLayout()
+        }
         let sizeTrait = UITraitPreferredContentSizeCategory.self
         if let size {
             let category = UIContentSizeCategory(size)
@@ -415,8 +419,9 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
             let isExpanded = expanded.contains(id)
             let files = expandedFiles[id] ?? []
             let actions = rowActions
+            let readingScale = layout.readingScale
             cell.contentConfiguration = UIHostingConfiguration {
-                ChatRowView(row: row, isExpanded: isExpanded, expandedFiles: files, actions: actions)
+                ChatRowView(row: row, isExpanded: isExpanded, expandedFiles: files, actions: actions, readingScale: readingScale)
                     .modifier(ChatFontDesign())
             }
             .margins(.all, 0)

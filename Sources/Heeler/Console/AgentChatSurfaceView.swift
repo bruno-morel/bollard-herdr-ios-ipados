@@ -733,6 +733,7 @@ struct AgentChatSurfaceView: View {
                 jumpControlClearance: insideStreamPane ? 0 : AgentDetailHeader.controlSize,
                 trailingReserve: edgeHandleReserve,
                 textSize: ChatTextSettings.size(system: dynamicTypeSize, offset: textSizeOffset),
+                readingScale: ChatTextSettings.scale(offset: textSizeOffset),
                 font: chatFont,
                 hidesFromAccessibility: presentation != .timeline,
                 actions: timelineActions)
@@ -1588,6 +1589,7 @@ struct AgentChatSurfaceView: View {
         let hostID = agent.hostID
         return AgentComposerView(
             store: composer,
+            bodyPoints: ChatTextSettings.points(system: dynamicTypeSize, offset: textSizeOffset),
             status: composerStatus,
             hostTelemetry: nil,
             hostTelemetryProvider: insideStreamPane ? nil : { [console] in

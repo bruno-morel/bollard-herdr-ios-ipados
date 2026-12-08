@@ -171,6 +171,28 @@ import Testing
 }
 
 #if os(macOS)
+@MainActor @Test func infoTextSizeChangesTheReadingAreaIndependently() throws {
+    let suite = "bollard-info-test-" + UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    func textWidth(at points: Int?) throws -> Int {
+        defaults.set(points, forKey: BollardInfoTextSize.key)
+        let label = Text(verbatim: "Container memory")
+            .modifier(BollardInfoTypography())
+            .defaultAppStorage(defaults)
+            .fixedSize()
+        return try #require(ImageRenderer(content: label).cgImage).width
+    }
+
+    let initial = try textWidth(at: nil)
+    let minimum = try textWidth(at: BollardInfoTextSize.range.lowerBound)
+    let maximum = try textWidth(at: BollardInfoTextSize.range.upperBound)
+    #expect(initial == (try textWidth(at: 12)))
+    #expect(minimum < initial)
+    #expect(initial < maximum)
+}
+
 @MainActor @Test func infoFillsOnlyItsAccordionAtPhoneSplitAndTabletSizes() throws {
     for (width, height) in [(320, 600), (360, 180), (480, 360), (900, 600)] {
         let size = CGSize(width: width, height: height)

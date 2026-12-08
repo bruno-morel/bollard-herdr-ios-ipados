@@ -27,6 +27,7 @@ struct ChatRowView: View {
     /// The changed files whose diffs are open, by recorded path.
     var expandedFiles: Set<String> = []
     let actions: ChatRowActions
+    let readingScale: ChatReadingScale
 
     var body: some View {
         let _ = PerfTrace.count("ChatRowView.body")
@@ -50,6 +51,7 @@ struct ChatRowView: View {
             }
             .chatContentColumn()
             .modifier(ChatRowAccessibility(row: row, actions: actions))
+            .environment(\.chatReadingScale, readingScale.value)
             .environment(\.chatImageOpener, imageOpener)
             .environment(\.chatFileOpener, actions.previewFile)
             .environment(\.chatHostLinkOpener, ChatHostLinkOpener(open: actions.openHostLink))
@@ -199,6 +201,7 @@ private struct ChatBubble<Content: View>: View {
 }
 
 private struct ChatCommandBubble: View {
+    var reading = ChatReadingFonts()
     let prefix: String
     let command: String
     let accessibilityText: String
@@ -208,7 +211,7 @@ private struct ChatCommandBubble: View {
             Spacer(minLength: 48)
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(verbatim: prefix)
-                    .font(.caption.monospaced().weight(.bold))
+                    .font(reading.font(.caption, .caption1).monospaced().weight(.bold))
                     .foregroundStyle(Color.accentColor)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -216,7 +219,7 @@ private struct ChatCommandBubble: View {
                         Color.accentColor.opacity(0.16),
                         in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 Text(verbatim: command)
-                    .font(.subheadline.monospaced())
+                    .font(reading.subheadline.monospaced())
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
             }
@@ -236,6 +239,7 @@ private struct ChatCommandBubble: View {
 }
 
 private struct ChatUserBubble: View {
+    var reading = ChatReadingFonts()
     let message: ChatUserMessage
     var precomputedMarked: AttributedString? = nil
     @Environment(\.chatImageOpener) private var imageOpener
@@ -247,19 +251,19 @@ private struct ChatUserBubble: View {
                 if let command = message.command {
                     if command.arguments.isEmpty {
                         Text("/\(command.name)").fontDesign(.monospaced).foregroundStyle(.tint)
-                            .font(.body)
+                            .font(reading.body)
                     } else {
                         (Text("/\(command.name)").fontDesign(.monospaced).foregroundStyle(.tint)
                             + Text(verbatim: " ")
-                            + ChatMarkdownView.text(marked, in: .body, opensImages: imageOpener != nil))
-                            .font(.body)
+                            + ChatMarkdownView.text(marked, in: reading.body, opensImages: imageOpener != nil))
+                            .font(reading.body)
                             .chatMessageLinks(opener: imageOpener)
                     }
                 } else {
                     // Image paths open as in the Agent's messages, and so do
                     // the placeholders of images pasted from a file.
-                    ChatMarkdownView.text(marked, in: .body, opensImages: imageOpener != nil)
-                        .font(.body)
+                    ChatMarkdownView.text(marked, in: reading.body, opensImages: imageOpener != nil)
+                        .font(reading.body)
                         .chatMessageLinks(opener: imageOpener)
                 }
                 if message.imageCount > 0 || !message.attachmentLabels.isEmpty || message.delivery == .queued {
@@ -400,6 +404,7 @@ private struct ChatAttachmentChips: View {
 }
 
 private struct ChatPendingBubble: View {
+    var reading = ChatReadingFonts()
     let echo: ChatPendingEcho
     var precomputedMarked: AttributedString? = nil
     @Environment(\.chatImageOpener) private var imageOpener
@@ -419,8 +424,8 @@ private struct ChatPendingBubble: View {
                 ChatBubble {
                     ChatMarkdownView.text(
                         marked,
-                        in: .body, opensImages: imageOpener != nil)
-                        .font(.body)
+                        in: reading.body, opensImages: imageOpener != nil)
+                        .font(reading.body)
                         .chatMessageLinks(opener: imageOpener)
                 }
                 .opacity(echo.state == .sending ? 0.6 : 1)
@@ -1330,6 +1335,7 @@ private struct ChatQuestionsView: View {
 }
 
 private struct ChatNoticeRow: View {
+    var reading = ChatReadingFonts()
     let notice: ChatNotice
     let isExpanded: Bool
     let toggle: () -> Void
@@ -1356,7 +1362,7 @@ private struct ChatNoticeRow: View {
                 } else {
                     ChatBubble {
                         Text(verbatim: command)
-                            .font(.body)
+                            .font(reading.body)
                             .fontDesign(.monospaced)
                             .foregroundStyle(.tint)
                             .accessibilityLabel("You: \(command)")

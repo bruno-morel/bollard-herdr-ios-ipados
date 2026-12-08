@@ -181,6 +181,36 @@ public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
     }
 }
 
+/// Base point size at the default Dynamic Type setting.
+public enum BollardInfoTextSize {
+    public static let key = "bollard.info.textSize"
+    public static let range = 8...24
+    public static let defaultPoints = 12
+
+    public static func clamped(_ points: Int) -> Int {
+        min(max(points, range.lowerBound), range.upperBound)
+    }
+}
+
+public extension EnvironmentValues {
+    @Entry var bollardInfoDetailFont: Font = .caption
+}
+
+/// Apply to readings and their Settings preview. Toolbar buttons keep their system sizing.
+public struct BollardInfoTypography: ViewModifier {
+    @AppStorage(BollardInfoTextSize.key) private var basePoints = BollardInfoTextSize.defaultPoints
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
+
+    public init() {}
+
+    public func body(content: Content) -> some View {
+        let points = CGFloat(BollardInfoTextSize.clamped(basePoints))
+        content
+            .font(.system(size: points * textScale))
+            .environment(\.bollardInfoDetailFont, .system(size: max(8, points - 1) * textScale))
+    }
+}
+
 /// Common navigation for the sample and live stream inspectors.
 public struct BollardInfoPane<Content: View>: View {
     @Binding var section: StreamInfo
@@ -211,7 +241,8 @@ public struct BollardInfoPane<Content: View>: View {
             .buttonStyle(.plain)
             Divider()
             ScrollView {
-                content().font(.callout)
+                content()
+                    .modifier(BollardInfoTypography())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 6)
                     .padding(.leading, 10).padding(.trailing, 4)

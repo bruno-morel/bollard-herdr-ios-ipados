@@ -241,6 +241,7 @@ struct AgentComposerLinkPresentation: Equatable {
 /// the draft is blank, Send becomes Stop (`AgentComposerStopStore`).
 struct AgentComposerView: View {
     let store: AgentComposerStore
+    var bodyPoints: CGFloat? = nil
     let status: AgentStatus
     /// Read-only projection of the Host's own connection telemetry; nil
     /// whenever there is nothing proven to show.
@@ -643,6 +644,7 @@ struct AgentComposerView: View {
                         keyboardPresentation: keyboardPresentation,
                         lineLimit: isCollapsed ? 1 : 5,
                         isMonospaced: store.isCommandMode,
+                        bodyPoints: bodyPoints,
                         keyboardHandoffID: keyboardHandoffID,
                         isKeyboardHandoffCurrent: isKeyboardHandoffCurrent,
                         onFirstResponderRequest: onFirstResponderRequest,
@@ -661,24 +663,19 @@ struct AgentComposerView: View {
                         onPasteImage: (actions.canBegin && !store.isCommandMode) ? actions.pasteImage : nil)
                     if store.draft.isEmpty {
                         let _ = dynamicTypeSize
+                        let typography = AgentComposerUITextView.typographyMetrics(for: .current, bodyPoints: bodyPoints)
                         Text(
                             store.isCommandMode
                                 ? String(localized: "Run shell command…")
                                 : String(localized: "Message Agent")
                         )
-                        .font(
-                            store.isCommandMode
-                                ? Font(AgentComposerUITextView.typographyMetrics(for: .current).monoFont)
-                                : .body
-                        )
+                        .font(Font(store.isCommandMode ? typography.monoFont : typography.bodyFont))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                         .contentTransition(.identity)
                         .padding(
                             .top,
-                            AgentComposerUITextView.verticalTextInset(
-                                isMonospaced: store.isCommandMode,
-                                traits: .current)
+                            8 + (store.isCommandMode ? typography.monoVerticalExtraInset : 0)
                         )
                         .allowsHitTesting(false)
                     }
@@ -1634,6 +1631,7 @@ private struct AgentComposerTextEditor: UIViewRepresentable {
     /// first line.
     let lineLimit: Int
     var isMonospaced = false
+    var bodyPoints: CGFloat? = nil
     let keyboardHandoffID: UUID?
     let isKeyboardHandoffCurrent: (UUID) -> Bool
     let onFirstResponderRequest: (UUID, Bool) -> Void
@@ -1660,7 +1658,7 @@ private struct AgentComposerTextEditor: UIViewRepresentable {
         textView.backgroundColor = .clear
         textView.adjustsFontForContentSizeCategory = true
         textView.textContainer.lineFragmentPadding = 0
-        textView.updateMonospaced(isMonospaced)
+        textView.updateMonospaced(isMonospaced, bodyPoints: bodyPoints)
         textView.onKeyboardHandoffSettled = onKeyboardHandoffSettled
         textView.onHardwareReturn = onHardwareReturn
         textView.onHardwareEscape = onHardwareEscape
@@ -1671,7 +1669,7 @@ private struct AgentComposerTextEditor: UIViewRepresentable {
     func updateUIView(_ textView: AgentComposerUITextView, context: Context) {
         context.coordinator.onEdit = onEdit
         context.coordinator.onComposingChange = onComposingChange
-        textView.updateMonospaced(isMonospaced)
+        textView.updateMonospaced(isMonospaced, bodyPoints: bodyPoints)
         if textView.text != text {
             textView.text = text
         }
@@ -1869,6 +1867,7 @@ final class AgentComposerUITextView: UITextView {
     var onPasteImage: (() -> Void)?
     private var isMonospaced = false
     private var hasAppliedTypography = false
+    private var bodyPoints: CGFloat?
 
     private var pastesAttachment: Bool {
         let board = UIPasteboard.general
@@ -2018,19 +2017,17 @@ final class AgentComposerUITextView: UITextView {
 
     private static var cachedTypography: TypographyMetrics?
 
-    static func verticalTextInset(isMonospaced: Bool, traits: UITraitCollection) -> CGFloat {
-        8 + (isMonospaced ? typographyMetrics(for: traits).monoVerticalExtraInset : 0)
-    }
-
-    static func typographyMetrics(for traitCollection: UITraitCollection) -> TypographyMetrics {
-        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traitCollection)
+    static func typographyMetrics(for traitCollection: UITraitCollection, bodyPoints: CGFloat? = nil) -> TypographyMetrics {
+        let preferred = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traitCollection)
+        let body = bodyPoints.map { preferred.withSize($0) } ?? preferred
         let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 2
         if let cached = Self.cachedTypography, cached.bodyFont == body, cached.scale == scale {
             return cached
         }
-        let mono = UIFontMetrics(forTextStyle: .body).scaledFont(
+        let nativeMono = UIFontMetrics(forTextStyle: .body).scaledFont(
             for: .monospacedSystemFont(ofSize: 15, weight: .regular),
             compatibleWith: traitCollection)
+        let mono = bodyPoints.map { nativeMono.withSize($0 * 15 / 17) } ?? nativeMono
         let probe = UITextView()
         probe.textContainer.lineFragmentPadding = 0
         probe.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
@@ -2083,15 +2080,16 @@ final class AgentComposerUITextView: UITextView {
     }
 
     private func typographyMetrics() -> TypographyMetrics {
-        Self.typographyMetrics(for: traitCollection)
+        Self.typographyMetrics(for: traitCollection, bodyPoints: bodyPoints)
     }
 
     var bodySingleLineHeight: CGFloat {
         typographyMetrics().bodySingleLineHeight
     }
 
-    func updateMonospaced(_ monospaced: Bool) {
-        if hasAppliedTypography, monospaced == isMonospaced { return }
+    func updateMonospaced(_ monospaced: Bool, bodyPoints: CGFloat? = nil) {
+        if hasAppliedTypography, monospaced == isMonospaced, self.bodyPoints == bodyPoints { return }
+        self.bodyPoints = bodyPoints
         isMonospaced = monospaced
         applyTypography()
     }

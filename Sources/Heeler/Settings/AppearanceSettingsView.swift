@@ -1,3 +1,4 @@
+import BollardDashboard
 import SwiftUI
 
 /// Settings › Appearance: the theme, which terminals, Chat and the app all
@@ -13,6 +14,7 @@ struct AppearanceSettingsView: View {
             ThemeSection(terminal: terminal, appearance: appearance)
             TerminalAppearanceSection(terminal: terminal)
             ChatAppearanceSection()
+            InfoAppearanceSection()
         }
         .readableColumnPage()
         .navigationTitle("Appearance")
@@ -131,17 +133,15 @@ private struct ChatAppearanceSection: View {
                 }
             }
             .accessibilityIdentifier("settings.chat.font")
-            Stepper(value: $textSizeOffset, in: ChatTextSettings.sizeOffsetRange) {
-                LabeledContent("Text Size") {
-                    Text("\(bodyPoints) pt")
-                        .monospacedDigit()
+            let selected = min(max(textSizeOffset, ChatTextSettings.sizeOffsetRange.lowerBound), ChatTextSettings.sizeOffsetRange.upperBound)
+            Picker("Text Size", selection: Binding(get: { selected }, set: { textSizeOffset = $0 })) {
+                ForEach(ChatTextSettings.choices(system: dynamicTypeSize, selected: selected), id: \.self) { offset in
+                    Text("\(Int(ChatTextSettings.points(system: dynamicTypeSize, offset: offset).rounded())) pt").tag(offset)
                 }
             }
-            .accessibilityValue("\(bodyPoints) points")
             .accessibilityIdentifier("settings.chat.textSize")
             Text("Agents reply here as they would in Chat.")
-                .dynamicTypeSize(textSize)
-                .fontDesign(font.design)
+                .font(.system(size: bodyPoints, design: font.design))
                 .padding(.vertical, 4)
                 .accessibilityIdentifier("settings.chat.textSample")
             Toggle("Fold Finished Turns", isOn: $foldsFinishedTurns)
@@ -154,11 +154,23 @@ private struct ChatAppearanceSection: View {
         }
     }
 
-    private var textSize: DynamicTypeSize {
-        ChatTextSettings.size(system: dynamicTypeSize, offset: textSizeOffset)
+    private var bodyPoints: CGFloat {
+        ChatTextSettings.points(system: dynamicTypeSize, offset: textSizeOffset)
     }
+}
 
-    private var bodyPoints: Int {
-        Int(ChatTextSettings.bodyPointSize(at: textSize).rounded())
+private struct InfoAppearanceSection: View {
+    @AppStorage(BollardInfoTextSize.key) private var points = BollardInfoTextSize.defaultPoints
+
+    var body: some View {
+        Section("Information Pane") {
+            Stepper(value: $points, in: BollardInfoTextSize.range) {
+                LabeledContent("Text Size") {
+                    Text("\(BollardInfoTextSize.clamped(points)) pt")
+                        .monospacedDigit().modifier(BollardInfoTypography())
+                }
+            }
+            .accessibilityIdentifier("settings.info.textSize")
+        }
     }
 }
