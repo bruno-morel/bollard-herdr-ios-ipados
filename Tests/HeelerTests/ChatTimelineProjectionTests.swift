@@ -673,7 +673,7 @@ struct ChatTimelineProjectionTests {
         let output = Self.project(Self.finished, turns: [Self.turn("u1")])
         let spacing = output.rows.map(\.topSpacing)
         // Prompt, plan, header, answer, answer.
-        #expect(spacing == [8, 12, 10, 12, 12])
+        #expect(spacing == [8, 12, 6, 4, 12])
     }
 
     @Test func idsSurviveEarlierHistoryArrivingAbove() {

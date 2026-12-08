@@ -246,16 +246,22 @@ actor ChatRowBuilder {
             return 12
         case .tool, .reasoning, .toolGroup:
             switch previous {
-            case .tool, .reasoning, .toolGroup: return 4
+            case .tool, .reasoning, .toolGroup, .turnHeader: return 2
+            case .assistant: return 4
             default: return 10
             }
         case .turnHeader:
-            return 10
+            return 6
         case .divider:
             return 20
         case .olderHistory:
             return 0
-        case .assistant, .plan, .questions, .notice:
+        case .assistant:
+            switch previous {
+            case .tool, .reasoning, .toolGroup, .turnHeader: return 4
+            default: return 12
+            }
+        case .plan, .questions, .notice:
             return 12
         }
     }

@@ -83,6 +83,31 @@ struct ChatTextSettingsTests {
         #expect(try height(ChatTextSettings.scale(offset: -9)) < height(1))
     }
 
+    @MainActor @Test func compactCommandHeadersFitBetweenReplies() throws {
+        let reply = ChatRow.Content.assistant(source: "Ready", blocks: ChatMarkdown.blocks(from: "Ready"))
+        let group = ChatRow.Content.toolGroup(ChatToolGroup(
+            summary: "Ran 3 commands", kind: .command, added: nil, removed: nil,
+            failed: 0, isRunning: false, calls: 3, isOpen: false))
+        let command = ChatRow.Content.tool(ChatToolActivity(kind: .command, name: "Shell", title: "pwd", status: .succeeded))
+        let reading = ChatReadingScale()
+        let actions = ChatRowActions(toggle: { _ in }, loadOlder: {}, copy: { _ in }, selectText: { _ in }, missingOutputText: "")
+        func height(_ content: ChatRow.Content, after previous: ChatRow.Content, size: DynamicTypeSize) throws -> Int {
+            let row = ChatRow(id: .entry(ChatEntryID("activity")), content: content, revision: 1,
+                              topSpacing: ChatRowBuilder.spacing(before: content, after: previous))
+            let view = ChatRowView(row: row, isExpanded: false, actions: actions, readingScale: reading)
+                .dynamicTypeSize(size).frame(width: 280)
+            return try #require(ImageRenderer(content: view).cgImage).height
+        }
+        reading.value = 12 / ChatTextSettings.bodyPointSize(at: .xSmall)
+        let groupHeight = try height(group, after: reply, size: .xSmall)
+        let commandHeight = try height(command, after: group, size: .xSmall)
+        #expect((24...26).contains(groupHeight))
+        #expect((24...25).contains(commandHeight))
+        #expect(ChatRowBuilder.spacing(before: reply, after: command) == 4)
+        reading.value = 1
+        #expect(try height(group, after: reply, size: .accessibility1) >= 44)
+    }
+
     @MainActor @Test func aQueuedFollowUpScalesItsGapIndependentlyOfTextWrapping() throws {
         let echo = ChatPendingEcho(id: UUID(), text: "Next", state: .queued)
         let content = ChatRow.Content.pending(echo)

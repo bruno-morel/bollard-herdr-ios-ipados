@@ -500,7 +500,7 @@ private struct ChatReasoningRow: View {
                 }
                 .font(reading.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: reading.activityButtonHeight, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -550,7 +550,7 @@ private struct ChatTurnHeaderRow: View {
                 }
                 .font(reading.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.updatesFrequently)
             case .worked(let duration):
                 Button(action: toggle) {
@@ -565,7 +565,7 @@ private struct ChatTurnHeaderRow: View {
                     }
                     .font(reading.subheadline)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: reading.activityButtonHeight, alignment: .leading)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -654,7 +654,7 @@ private struct ChatToolGroupRow: View {
             }
             .font(reading.subheadline)
             .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: reading.activityButtonHeight, alignment: .leading)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -789,7 +789,7 @@ private struct ChatSubagentActivityRow: View {
                 }
                 .font(reading.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: reading.activityButtonHeight, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -891,7 +891,7 @@ private struct ChatToolRow: View {
                 }
                 .font(reading.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: reading.activityButtonHeight, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

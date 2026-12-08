@@ -220,6 +220,10 @@ struct ChatReadingFonts: DynamicProperty {
 
     func spacing(_ points: CGFloat) -> CGFloat { points * (verticalSpacingScale ?? 1) }
 
+    /// The entire command line is tappable. Keep small labels compact and
+    /// give accessibility text sizes a larger minimum target.
+    var activityButtonHeight: CGFloat { category.isAccessibilitySize ? 44 : max(24, spacing(36)) }
+
     var body: Font { font(.body, .body) }
     var caption: Font { font(.caption, .caption1) }
     var caption2: Font { font(.caption2, .caption2) }

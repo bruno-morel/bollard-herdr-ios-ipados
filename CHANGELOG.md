@@ -10,6 +10,7 @@ Entries reference the pull request that made the change.
 ### Added
 
 - Smaller chat text also brings paragraphs, command details and queued follow-ups closer together on iPhone and iPad.
+  Command summaries sit closer to the surrounding reply, and the live “Working for” timer fits on its own text line.
 
 - Chat activity summaries, command details and thoughts follow the conversation text size. Appearance offers IBM Plex Mono, Menlo and Courier New where installed. Queued follow-ups appear below the conversation in italics with a ↳ until the agent takes them.
 
