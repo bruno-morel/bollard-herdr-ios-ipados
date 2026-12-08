@@ -46,6 +46,8 @@ Entries reference the pull request that made the change.
 
 ### Changed
 
+- The mobile info pane fills its expanded stream from the toolbar through the composer. It opens beside a wide chat and overlays a narrow one.
+
 - Questions opens above the active conversation when the agent or a helper asks for input. The native answer picker and the message field are both available.
 
 - The accordion chat composer leaves agent switching and Idle status to the stream headers. Tap the message field to type.

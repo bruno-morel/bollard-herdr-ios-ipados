@@ -399,40 +399,38 @@ private struct BollardLane<Detail: View>: View {
     }
 
     var body: some View {
-        GeometryReader { frame in
-            let wide = frame.size.width >= 620
-            VStack(spacing: 0) {
-                ViewThatFits(in: .horizontal) {
-                    tools(labels: wide)
-                    tools(labels: false)
-                }.frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 6).padding(railInsets)
-                Divider()
-                if let row, let pin {
-                    GeometryReader { body in
-                        VStack(spacing: 0) {
-                            if tool != .conversation {
-                                Group {
-                                    if tool == .questions {
-                                        BollardRequestsView(requests: state.requests, lead: row.id, console: console,
-                                                            dialog: pendingDialog.flatMap { $0.agent == row.id ? $0 : nil },
-                                                            close: { tool = .conversation })
-                                    } else {
-                                        BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
+        BollardInspectorLayout(isPresented: info && row != nil && pin != nil) {
+            GeometryReader { frame in
+                VStack(spacing: 0) {
+                    ViewThatFits(in: .horizontal) {
+                        tools(labels: frame.size.width >= 620)
+                        tools(labels: false)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 6)
+                    .padding(info ? EdgeInsets() : railInsets)
+                    Divider()
+                    if let row, let pin {
+                        GeometryReader { body in
+                            VStack(spacing: 0) {
+                                if tool != .conversation {
+                                    Group {
+                                        if tool == .questions {
+                                            BollardRequestsView(requests: state.requests, lead: row.id, console: console,
+                                                                dialog: pendingDialog.flatMap { $0.agent == row.id ? $0 : nil },
+                                                                close: { tool = .conversation })
+                                        } else {
+                                            BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
+                                        }
                                     }
+                                    .padding(info ? EdgeInsets() : railInsets)
+                                    .id(tool)
+                                    .frame(height: tool == .questions
+                                        ? min(body.size.height * 0.58, max(44, body.size.height - composerHeight - 44))
+                                        : body.size.height * 0.4)
+                                    Divider()
                                 }
-                                .padding(info ? EdgeInsets() : railInsets)
-                                .id(tool)
-                                .frame(height: tool == .questions
-                                    ? min(body.size.height * 0.58, max(44, body.size.height - composerHeight - 44))
-                                    : body.size.height * 0.4)
-                                Divider()
-                            }
-                            GeometryReader { remaining in
-                                let beside = remaining.size.width >= 560
-                                let width = min(250, remaining.size.width * 0.33)
-                                let height = min(184, remaining.size.height * 0.48)
                                 detail()
-                                    .environment(\.bollardRailInsets, info ? EdgeInsets() : railInsets)
                                     .environment(\.insideStreamPane, true)
                                     .environment(\.streamToolSelection, $tool)
                                     .onPreferenceChange(StreamPendingDialogKey.self) { pendingDialog = $0 }
@@ -440,36 +438,32 @@ private struct BollardLane<Detail: View>: View {
                                     .environment(\.detailSurfaceEdges, [])
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .clipped()
-                                    .padding(.trailing, info && beside ? width : 0)
-                                    .padding(.top, info && !beside ? height : 0)
-                                    .overlay(alignment: .topTrailing) {
-                                        if info {
-                                            BollardInfoPane(section: $section, close: { info = false }) {
-                                                if section == .agent {
-                                                    VStack(alignment: .leading, spacing: 5) {
-                                                        Text(verbatim: row.agent.displayName).fontWeight(.medium)
-                                                        BollardStatusText(tone: state.tone, status: row.agent.status,
-                                                            connected: console.isHostReadyForInput(row.hostID))
-                                                        if let path = pin.checkout {
-                                                            Text(verbatim: path).font(.caption).textSelection(.enabled)
-                                                        }
-                                                    }
-                                                } else {
-                                                    BollardCheckoutInfo(section: section, pin: pin, host: host, console: console)
-                                                        .id(section)
-                                                }
-                                            }.frame(width: beside ? width : nil, height: beside ? nil : height)
-                                        }
-                                    }
                             }
                         }
-                        .padding(info ? railInsets : EdgeInsets())
+                    } else {
+                        VStack(spacing: 8) {
+                            Text(pin == nil ? "No connected agents" : "Waiting for this agent")
+                            Button("Manage hosts", action: manageHosts).foregroundStyle(.tint)
+                        }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                } else {
-                    VStack(spacing: 8) {
-                        Text(pin == nil ? "No connected agents" : "Waiting for this agent")
-                        Button("Manage hosts", action: manageHosts).foregroundStyle(.tint)
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        } inspector: {
+            if let row, let pin {
+                BollardInfoPane(section: $section, close: { info = false }) {
+                    if section == .agent {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: row.agent.displayName).fontWeight(.medium)
+                            BollardStatusText(tone: state.tone, status: row.agent.status,
+                                             connected: console.isHostReadyForInput(row.hostID))
+                            if let path = pin.checkout {
+                                Text(verbatim: path).font(.caption).textSelection(.enabled)
+                            }
+                        }
+                    } else {
+                        BollardCheckoutInfo(section: section, pin: pin, host: host, console: console)
+                            .id(section)
+                    }
                 }
             }
         }

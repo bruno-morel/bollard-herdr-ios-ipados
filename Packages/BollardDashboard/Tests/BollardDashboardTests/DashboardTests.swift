@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 import Testing
 @testable import BollardDashboard
@@ -146,3 +149,32 @@ import Testing
     #expect(helper.tool(after: idle, current: .docs) == .docs)
     #expect(idle.tool(after: helper, current: .questions) == .conversation)
 }
+
+#if os(macOS)
+@MainActor @Test func infoFillsOnlyItsAccordionAtPhoneSplitAndTabletSizes() throws {
+    for (width, height) in [(360, 600), (360, 180), (480, 360), (900, 600)] {
+        let view = VStack(spacing: 0) {
+            Color.black.frame(height: 48)
+            BollardInspectorLayout(isPresented: true) {
+                Color.blue
+            } inspector: {
+                Color.red
+            }
+            Color.black.frame(height: 48)
+        }.frame(width: CGFloat(width), height: CGFloat(height + 96))
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let bitmap = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+        for y in [50, 48 + height / 2, 48 + height - 2] {
+            let info = try #require(bitmap.colorAt(x: width - 8, y: y)?.usingColorSpace(.sRGB))
+            let chat = try #require(bitmap.colorAt(x: 4, y: y)?.usingColorSpace(.sRGB))
+            #expect(info.redComponent > info.blueComponent)
+            #expect(chat.blueComponent > chat.redComponent)
+        }
+        for y in [24, height + 72] {
+            let header = try #require(bitmap.colorAt(x: width - 8, y: y)?.usingColorSpace(.sRGB))
+            #expect(header.redComponent < 0.1)
+        }
+    }
+}
+#endif

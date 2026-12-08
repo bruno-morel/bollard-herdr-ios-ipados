@@ -54,69 +54,59 @@ public struct BollardDashboardView: View {
 
     private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool) -> some View {
         let row = stream.wrappedValue
-        return VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                tools(stream, labels: wide, wide: wide)
-                tools(stream, labels: false, wide: wide)
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .buttonStyle(.plain)
-            .padding(.horizontal, 8)
-            .modifier(StreamRailPadding())
-            .background(Color.secondary.opacity(0.09))
+        return BollardInspectorLayout(isPresented: row.infoVisible(wide: wide)) {
+            VStack(alignment: .leading, spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    tools(stream, labels: wide, wide: wide)
+                    tools(stream, labels: false, wide: wide)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .buttonStyle(.plain)
+                .padding(.horizontal, 8)
+                .modifier(StreamRailPadding())
+                .background(Color.secondary.opacity(0.09))
 
-            Divider()
-            if row.tool != .conversation {
-                toolShelf(stream, short: short).modifier(StreamRailPadding())
-            }
-            if !wide && row.infoVisible(wide: wide) {
-                inspector(stream).frame(height: short ? 90 : 148).modifier(StreamRailPadding())
-            }
-            HStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 9) {
-                            ForEach(row.messages) { message in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(message.isReply ? "›" : "•")
-                                        .foregroundStyle(message.isReply ? Color.accentColor : .secondary)
-                                    Text(verbatim: message.text)
-                                }
-                                .font(.system(.callout, design: .monospaced))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(message.id)
+                Divider()
+                if row.tool != .conversation {
+                    toolShelf(stream, short: short).modifier(StreamRailPadding())
+                }
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 9) {
+                        ForEach(row.messages) { message in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(message.isReply ? "›" : "•")
+                                    .foregroundStyle(message.isReply ? Color.accentColor : .secondary)
+                                Text(verbatim: message.text)
                             }
+                            .font(.system(.callout, design: .monospaced))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(message.id)
                         }
-                        .scrollTargetLayout()
-                        .padding(10)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .scrollPosition(id: stream.scrollAnchor)
-                    .scrollDismissesKeyboard(.interactively)
-                    if row.tool != .questions, let question = row.question {
-                        Button {
-                            focus(row.id)
-                            stream.wrappedValue.tool = .questions
-                        } label: {
-                            Label(question, systemImage: "questionmark.bubble")
-                                .font(.caption.weight(.medium))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 10).padding(.vertical, 5)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if row.tool != .questions || row.question == nil {
-                        composerRow(stream).modifier(StreamRailPadding(enabled: composer == row.id))
-                    }
+                    .scrollTargetLayout()
+                    .padding(10)
                 }
-                if wide && row.infoVisible(wide: wide) {
-                    Divider()
-                    inspector(stream)
-                        .frame(minWidth: 148, idealWidth: 185, maxWidth: 205, maxHeight: .infinity, alignment: .topLeading)
-                        .background(Color.mint.opacity(0.08))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scrollPosition(id: stream.scrollAnchor)
+                .scrollDismissesKeyboard(.interactively)
+                if row.tool != .questions, let question = row.question {
+                    Button {
+                        focus(row.id)
+                        stream.wrappedValue.tool = .questions
+                    } label: {
+                        Label(question, systemImage: "questionmark.bubble")
+                            .font(.caption.weight(.medium))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if row.tool != .questions || row.question == nil {
+                    composerRow(stream).modifier(StreamRailPadding(enabled: composer == row.id))
                 }
             }
-            .modifier(StreamRailPadding(enabled: wide && row.infoVisible(wide: wide)))
+        } inspector: {
+            inspector(stream)
         }
         .background(.background)
         .clipShape(RoundedRectangle(cornerRadius: 5))

@@ -130,6 +130,43 @@ public struct BollardConversationButtonLabel: View {
     }
 }
 
+/// The accordion gives each expanded stream its own bounded rectangle, including its toolbar.
+public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
+    let isPresented: Bool
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let inspector: () -> Inspector
+    @Environment(\.bollardRailInsets) private var railInsets
+
+    public init(isPresented: Bool, @ViewBuilder content: @escaping () -> Content,
+                @ViewBuilder inspector: @escaping () -> Inspector) {
+        self.isPresented = isPresented
+        self.content = content
+        self.inspector = inspector
+    }
+
+    public var body: some View {
+        GeometryReader { bounds in
+            let available = max(0, bounds.size.width - railInsets.leading - railInsets.trailing)
+            let beside = available >= 560
+            let width = beside ? min(250, available / 3) : min(280, available * 0.82)
+            ZStack(alignment: .trailing) {
+                content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .padding(.trailing, isPresented && beside ? width : 0)
+                if isPresented {
+                    inspector()
+                        .frame(width: width, height: bounds.size.height, alignment: .topLeading)
+                        .background(.background)
+                        .overlay(alignment: .leading) { Divider() }
+                }
+            }
+            .environment(\.bollardRailInsets, isPresented ? EdgeInsets() : railInsets)
+            .padding(isPresented ? railInsets : EdgeInsets())
+        }
+    }
+}
+
 /// Common navigation for the sample and live stream inspectors.
 public struct BollardInfoPane<Content: View>: View {
     @Binding var section: StreamInfo
