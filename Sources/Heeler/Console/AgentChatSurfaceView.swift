@@ -535,6 +535,7 @@ struct AgentChatSurfaceView: View {
                 workspaceDrawer.opening(openTerminalOverview).palette(themePalette)
             }
         }
+        .modifier(BollardOutputInspector())
         // Above the staging bar, which stays next to the Composer it feeds.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             backgroundWorkStrip

@@ -141,7 +141,7 @@ public struct BollardConversationButtonLabel: View {
     }
 }
 
-/// The accordion gives each expanded stream its own bounded rectangle, including its toolbar.
+/// The pane shares the output area's bounds. The caller owns the stream toolbar and composer.
 public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
     let isPresented: Bool
     @ViewBuilder let content: () -> Content
@@ -216,6 +216,7 @@ public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
                         .zIndex(1)
                 }
             }
+            .clipped()
         }
         .environment(\.bollardRailInsets, isPresented ? EdgeInsets() : railInsets)
         .padding(isPresented ? railInsets : EdgeInsets())

@@ -617,6 +617,7 @@ struct AgentDetailView: View {
                         }
                     }
                     .navigationBarBackButtonHidden(true)
+                    .modifier(BollardOutputInspector())
             }
         }
         // Pushed as Hosts pushes a Host, so Back and the swipe are the

@@ -346,6 +346,7 @@ struct ShellTerminalView: View {
                     ShellTerminalEdgeBackGesture(isEnabled: !isReturning) { await goBack() }
                 }
             }
+            .modifier(BollardOutputInspector())
             // Always present, keyboard up or down: with no title bar, its
             // More menu is the only visible way back or to Close Terminal.
             .safeAreaInset(edge: .bottom, spacing: 0) {

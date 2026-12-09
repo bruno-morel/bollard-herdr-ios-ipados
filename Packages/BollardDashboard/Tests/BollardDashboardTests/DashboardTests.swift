@@ -282,6 +282,11 @@ import Testing
                     Color.red.frame(width: size.width * 2, height: size.height * 2)
                         .offset(x: -20, y: -20)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // Transparent so an inspector underneath the input would still show through.
+                    Color.clear.frame(height: 64)
+                }
+                .background(Color.yellow)
                 Color.black.frame(height: 48)
             }.frame(width: size.width)
             Color.green.frame(width: 48)
@@ -289,7 +294,7 @@ import Testing
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         let bitmap = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
-        for y in [50, 48 + height / 2, 48 + height - 2] {
+        for y in [50, 48 + (height - 64) / 2, 48 + height - 66] {
             let info = try #require(bitmap.colorAt(x: 48 + width - 8, y: y)?.usingColorSpace(.sRGB))
             let chat = try #require(bitmap.colorAt(x: 52, y: y)?.usingColorSpace(.sRGB))
             #expect(info.redComponent > info.blueComponent)
@@ -297,6 +302,12 @@ import Testing
             for x in [46, 50 + width] {
                 let neighbor = try #require(bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
                 #expect(neighbor.greenComponent > neighbor.redComponent)
+            }
+        }
+        for x in [52, 48 + width - 8] {
+            for y in [48 + height - 63, 48 + height - 1] {
+                let input = try #require(bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+                #expect(input.redComponent > 0.8 && input.greenComponent > 0.8 && input.blueComponent < 0.2)
             }
         }
         for y in [47, 48 + height] {

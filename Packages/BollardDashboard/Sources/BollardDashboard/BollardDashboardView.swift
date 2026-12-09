@@ -54,22 +54,22 @@ public struct BollardDashboardView: View {
 
     private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool) -> some View {
         let row = stream.wrappedValue
-        return BollardInspectorLayout(isPresented: row.infoVisible(wide: wide), streamKey: "preview.\(row.id)") {
-            VStack(alignment: .leading, spacing: 0) {
-                ViewThatFits(in: .horizontal) {
-                    tools(stream, labels: wide, wide: wide)
-                    tools(stream, labels: false, wide: wide)
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .buttonStyle(.plain)
-                .padding(.horizontal, 8)
-                .modifier(StreamRailPadding())
-                .background(Color.secondary.opacity(0.09))
+        return VStack(alignment: .leading, spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                tools(stream, labels: wide, wide: wide)
+                tools(stream, labels: false, wide: wide)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 8)
+            .modifier(StreamRailPadding())
+            .background(Color.secondary.opacity(0.09))
 
-                Divider()
-                if row.tool != .conversation {
-                    toolShelf(stream, short: short).modifier(StreamRailPadding())
-                }
+            Divider()
+            if row.tool != .conversation {
+                toolShelf(stream, short: short).modifier(StreamRailPadding())
+            }
+            BollardInspectorLayout(isPresented: row.infoVisible(wide: wide), streamKey: "preview.\(row.id)") {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 9) {
                         ForEach(row.messages) { message in
@@ -89,6 +89,10 @@ public struct BollardDashboardView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .scrollPosition(id: stream.scrollAnchor)
                 .scrollDismissesKeyboard(.interactively)
+            } inspector: {
+                inspector(stream)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if row.tool != .questions, let question = row.question {
                     Button {
                         focus(row.id)
@@ -101,12 +105,8 @@ public struct BollardDashboardView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if row.tool != .questions || row.question == nil {
-                    composerRow(stream).modifier(StreamRailPadding(enabled: composer == row.id))
-                }
+                composerRow(stream).modifier(StreamRailPadding(enabled: composer == row.id))
             }
-        } inspector: {
-            inspector(stream)
         }
         .background(.background)
         .clipShape(RoundedRectangle(cornerRadius: 5))
@@ -167,7 +167,6 @@ public struct BollardDashboardView: View {
                     Text(verbatim: row.toolSummary)
                         .font([.docker, .files, .git, .tests].contains(row.tool)
                               ? .system(.caption, design: .monospaced) : .callout)
-                    if row.tool == .questions, row.question != nil { composerRow(stream) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             Button { stream.wrappedValue.tool = .conversation } label: {

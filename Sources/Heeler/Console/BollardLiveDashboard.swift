@@ -411,75 +411,55 @@ private struct BollardLane<Detail: View>: View {
     }
 
     var body: some View {
-        BollardInspectorLayout(isPresented: info && row != nil && pin != nil,
-            streamKey: pin.map { "\($0.host.uuidString).\($0.checkout ?? $0.pane).\($0.role ?? "").\($0.name)" } ?? "empty") {
-            GeometryReader { frame in
-                VStack(spacing: 0) {
-                    ViewThatFits(in: .horizontal) {
-                        tools(labels: frame.size.width >= 620)
-                        tools(labels: false)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.horizontal, 6)
-                    .padding(info ? EdgeInsets() : railInsets)
-                    Divider()
-                    if let row, let pin {
-                        GeometryReader { body in
-                            VStack(spacing: 0) {
-                                if tool != .conversation {
-                                    Group {
-                                        if tool == .questions {
-                                            BollardRequestsView(requests: state.requests, lead: row.id, console: console,
-                                                                dialog: visibleDialog,
-                                                                close: { tool = .conversation })
-                                                .modifier(QuestionsReadingPreferences())
-                                        } else {
-                                            BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
-                                        }
-                                    }
-                                    .padding(info ? EdgeInsets() : railInsets)
-                                    .id(tool)
-                                    .frame(height: tool == .questions
-                                        ? min(body.size.height * 0.58, max(44, body.size.height - composerHeight - 44))
-                                        : body.size.height * 0.4)
-                                    Divider()
-                                }
-                                detail()
-                                    .environment(\.insideStreamPane, true)
-                                    .environment(\.streamToolSelection, $tool)
-                                    .onPreferenceChange(StreamPendingDialogKey.self) { pendingDialog = $0 }
-                                    .onPreferenceChange(StreamTimelineMenuKey.self) { timelineMenu = $0 }
-                                    .onPreferenceChange(BollardComposerHeight.self) { composerHeight = $0 }
-                                    .environment(\.detailSurfaceEdges, [])
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .clipped()
-                            }
-                        }
-                    } else {
-                        VStack(spacing: 8) {
-                            Text(pin == nil ? "No connected agents" : "Waiting for this agent")
-                            Button("Manage hosts", action: manageHosts).foregroundStyle(.tint)
-                        }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
+        GeometryReader { frame in
+            VStack(spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    tools(labels: frame.size.width >= 620)
+                    tools(labels: false)
                 }
-            }
-        } inspector: {
-            if let row, let pin {
-                BollardInfoPane(section: $section, close: { info = false }) {
-                    if section == .agent {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: row.agent.displayName).fontWeight(.medium)
-                            BollardStatusText(tone: state.tone, status: row.agent.status,
-                                              connected: console.isHostReadyForInput(row.hostID))
-                                .modifier(AgentStatusExplanationPresenter(console: console, agentID: row.id))
-                            if let path = pin.checkout {
-                                Text(verbatim: path).foregroundStyle(.secondary).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 6)
+                .padding(railInsets)
+                Divider()
+                if let row, let pin {
+                    GeometryReader { body in
+                        VStack(spacing: 0) {
+                            if tool != .conversation {
+                                Group {
+                                    if tool == .questions {
+                                        BollardRequestsView(requests: state.requests, lead: row.id, console: console,
+                                                            dialog: visibleDialog,
+                                                            close: { tool = .conversation })
+                                            .modifier(QuestionsReadingPreferences())
+                                    } else {
+                                        BollardStreamToolPane(tool: tool, pin: pin, row: row, console: console)
+                                    }
+                                }
+                                .padding(railInsets)
+                                .id(tool)
+                                .frame(height: tool == .questions
+                                    ? min(body.size.height * 0.58, max(44, body.size.height - composerHeight - 44))
+                                    : body.size.height * 0.4)
+                                Divider()
                             }
+                            detail()
+                                .environment(\.laneInspector, BollardLaneInspector(pin: pin, row: row, host: host,
+                                    console: console, tone: state.tone, isPresented: $info, section: $section))
+                                .environment(\.insideStreamPane, true)
+                                .environment(\.streamToolSelection, $tool)
+                                .onPreferenceChange(StreamPendingDialogKey.self) { pendingDialog = $0 }
+                                .onPreferenceChange(StreamTimelineMenuKey.self) { timelineMenu = $0 }
+                                .onPreferenceChange(BollardComposerHeight.self) { composerHeight = $0 }
+                                .environment(\.detailSurfaceEdges, [])
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .clipped()
                         }
-                    } else {
-                        BollardCheckoutInfo(section: section, pin: pin, host: host, console: console)
-                            .id(section)
                     }
+                } else {
+                    VStack(spacing: 8) {
+                        Text(pin == nil ? "No connected agents" : "Waiting for this agent")
+                        Button("Manage hosts", action: manageHosts).foregroundStyle(.tint)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
@@ -503,6 +483,60 @@ private struct BollardLane<Detail: View>: View {
         }
     }
 
+}
+
+private struct BollardLaneInspector: View {
+    let pin: BollardPin
+    let row: ConsoleAgent
+    let host: Host?
+    let console: ConsoleStore
+    let tone: BollardConversation.Tone
+    @Binding var isPresented: Bool
+    @Binding var section: StreamInfo
+
+    var streamKey: String {
+        "\(pin.host.uuidString).\(pin.checkout ?? pin.pane).\(pin.role ?? "").\(pin.name)"
+    }
+
+    var body: some View {
+        BollardInfoPane(section: $section, close: { isPresented = false }) {
+            if section == .agent {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(verbatim: row.agent.displayName).fontWeight(.medium)
+                    BollardStatusText(tone: tone, status: row.agent.status,
+                                      connected: console.isHostReadyForInput(row.hostID))
+                        .modifier(AgentStatusExplanationPresenter(console: console, agentID: row.id))
+                    if let path = pin.checkout {
+                        Text(verbatim: path).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                }
+            } else {
+                BollardCheckoutInfo(section: section, pin: pin, host: host, console: console)
+                    .id(section)
+            }
+        }
+    }
+}
+
+private extension EnvironmentValues {
+    @Entry var laneInspector: BollardLaneInspector? = nil
+}
+
+/// Installed on the output surface, inside the stream toolbar and the input controls' insets.
+struct BollardOutputInspector: ViewModifier {
+    @Environment(\.laneInspector) private var inspector
+
+    func body(content: Content) -> some View {
+        if let inspector {
+            BollardInspectorLayout(isPresented: inspector.isPresented, streamKey: inspector.streamKey) {
+                content
+            } inspector: {
+                inspector
+            }
+        } else {
+            content
+        }
+    }
 }
 
 private struct BollardStatusText: View {

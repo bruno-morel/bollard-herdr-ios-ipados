@@ -54,6 +54,35 @@ final class DashboardUITests: XCTestCase {
         checkInspectorResize(compact: true)
     }
 
+    @MainActor func testInspectorFitsBetweenToolbarAndComposerWhileTyping() {
+        let app = XCUIApplication()
+        app.launch()
+        let toggle = app.buttons["bollard.work.info"]
+        let close = app.buttons["Close stream info"]
+        if !close.exists { toggle.tap() }
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        let header = app.buttons["bollard.work"]
+        let send = app.buttons["bollard.send"]
+        let composer = app.textFields["bollard.composer"]
+        let bottomGrip = app.descendants(matching: .any)["bollard.info.resizeHeight"]
+        func checkBounds() {
+            XCTAssertLessThanOrEqual(header.frame.maxY, close.frame.minY + 1)
+            XCTAssertLessThanOrEqual(toggle.frame.maxY, close.frame.minY + 1)
+            XCTAssertLessThanOrEqual(close.frame.maxY, send.frame.minY + 1)
+            if bottomGrip.exists {
+                XCTAssertLessThanOrEqual(bottomGrip.frame.maxY, send.frame.minY + 1)
+            }
+            XCTAssertTrue(composer.isHittable)
+        }
+        checkBounds()
+        composer.tap()
+        composer.typeText("A draft with the information pane open")
+        XCTAssertEqual(composer.value as? String, "A draft with the information pane open")
+        checkBounds()
+        close.tap()
+        XCTAssertEqual(composer.value as? String, "A draft with the information pane open")
+    }
+
     @MainActor private func checkInspectorResize(compact: Bool) {
         let app = XCUIApplication()
         if compact { app.launchArguments.append("-compact-inspector-test") }

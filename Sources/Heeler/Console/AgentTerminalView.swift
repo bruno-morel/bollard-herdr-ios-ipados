@@ -1098,6 +1098,7 @@ struct AgentTerminalView: View {
             }
         }
         .coordinateSpace(.named(Self.surfaceSpace))
+        .modifier(BollardOutputInspector())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ComposerStagingStatusBar(staging: session.staging)
                 .ridesKeyboard(
