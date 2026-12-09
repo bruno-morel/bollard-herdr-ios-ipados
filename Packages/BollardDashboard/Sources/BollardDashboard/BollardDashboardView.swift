@@ -6,7 +6,10 @@ public struct BollardDashboardView: View {
     @State private var samplePort: String?
     @FocusState private var composer: Stream.ID?
 
-    public init() {}
+    private let foldedActions: BollardFoldedStreamActions?
+    public init(foldedActions: BollardFoldedStreamActions? = nil) {
+        self.foldedActions = foldedActions
+    }
 
     public var body: some View {
         NavigationStack {
@@ -24,7 +27,8 @@ public struct BollardDashboardView: View {
     }
 
     private var streams: some View {
-        BollardStreamAccordion(streams: [Stream.ID.marketing, .work], expanded: folded ? nil : dashboard.selected) { id in
+        BollardStreamAccordion(streams: [Stream.ID.marketing, .work], expanded: folded ? nil : dashboard.selected,
+                               foldedActions: foldedActions) { id in
             let row = id == .work ? dashboard.work : dashboard.marketing
             let expanded = !folded && dashboard.selected == id
             BollardStreamHeader(name: row.branch, detail: row.question ?? row.title, expanded: expanded) {

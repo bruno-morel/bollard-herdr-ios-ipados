@@ -51,6 +51,14 @@ public struct BollardSplitStreams: Codable, Equatable {
 
     public func expanded(on side: Side) -> BollardPin? { side == .left ? left : right }
 
+    /// Both actions belong to the dashboard. Show one pair in the group with more
+    /// unused space, including an empty group. Ties use the left (top in portrait).
+    public func foldedActionsSide(among pins: [BollardPin]) -> Side? {
+        guard left == nil, right == nil, !pins.isEmpty else { return nil }
+        let rightCount = pins.filter { side(of: $0) == .right }.count
+        return rightCount < pins.count - rightCount ? .right : .left
+    }
+
     public mutating func open(_ pin: BollardPin) {
         if side(of: pin) == .left { left = pin } else { right = pin }
     }

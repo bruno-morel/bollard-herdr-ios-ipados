@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Fold all streams to see Add stream and Settings in the space below their headers. In split view the shortcuts appear once, on the side with more room.
+
 - The Docker information pane shows a running count and one compact card per container, with health, uptime, memory, and published ports. Wider panes fit cards side by side.
 
 - Drag the information pane’s inside edge to adjust its width. A floating pane also has a bottom grip for height. Each stream remembers its size. Double-tap a grip to restore automatic sizing.

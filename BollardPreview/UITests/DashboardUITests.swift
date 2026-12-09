@@ -25,6 +25,32 @@ final class DashboardUITests: XCTestCase {
         XCTAssertLessThanOrEqual(marketing.frame.maxY, work.frame.minY)
     }
 
+    @MainActor func testFoldedShortcutsOnlyUseTheSpaceBelowTheHeaders() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-compact-inspector-test")
+        app.launch()
+        let work = app.buttons["bollard.work"]
+        let add = app.buttons["bollard.folded.addStream"]
+        let settings = app.buttons["bollard.folded.settings"]
+        XCTAssertTrue(work.waitForExistence(timeout: 5))
+        XCTAssertFalse(add.exists)
+        work.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        for (button, title) in [(add, "Add stream"), (settings, "Settings")] {
+            XCTAssertTrue(button.isHittable)
+            XCTAssertGreaterThanOrEqual(button.frame.minY, work.frame.maxY)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            button.tap()
+            let destination = app.alerts[title]
+            XCTAssertTrue(destination.waitForExistence(timeout: 3))
+            destination.buttons["Done"].tap()
+        }
+        work.tap()
+        XCTAssertFalse(add.exists)
+        XCTAssertFalse(settings.exists)
+        XCTAssertTrue(app.textFields["bollard.composer"].exists)
+    }
+
     @MainActor func testStreamInfoOpensSwitchesSectionsAndCloses() {
         let app = XCUIApplication()
         app.launch()

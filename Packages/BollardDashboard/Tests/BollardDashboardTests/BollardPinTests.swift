@@ -56,3 +56,24 @@ import Testing
     #expect(split.left == b && split.right == a)
     #expect(split.side(of: pin("a", created: 2)) == .left)
 }
+
+@Test func foldedSplitShowsOneSetOfActionsOnlyWhenBothGroupsAreClosed() {
+    let host = UUID()
+    let pins = ["one", "two", "three"].map {
+        BollardPin(host: host, pane: $0, core: nil, created: nil, checkout: nil, name: $0, role: nil)
+    }
+    var split = BollardSplitStreams()
+    #expect(split.foldedActionsSide(among: []) == nil)
+    split.enter(with: pins, focus: pins[0])
+    #expect(split.foldedActionsSide(among: pins) == nil)
+    split.collapse(.left)
+    #expect(split.foldedActionsSide(among: pins) == nil)
+    split.collapse(.right)
+    #expect(split.foldedActionsSide(among: pins) == .right)
+    #expect(split.foldedActionsSide(among: Array(pins.prefix(2))) == .left)
+    split.move(pins[2], among: pins)
+    split.collapse(.right)
+    #expect(split.foldedActionsSide(among: pins) == .left)
+    split.open(pins[0])
+    #expect(split.foldedActionsSide(among: pins) == nil)
+}

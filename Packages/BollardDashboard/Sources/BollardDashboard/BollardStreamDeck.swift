@@ -5,15 +5,18 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     let streams: [ID]
     let expanded: ID?
     let managesToolbarSpace: Bool
+    let foldedActions: BollardFoldedStreamActions?
     @Environment(\.bollardSafeBottom) private var safeBottom
     @ViewBuilder let header: (ID) -> Header
     @ViewBuilder let detail: (ID) -> Detail
     @ScaledMetric(relativeTo: .subheadline) private var scaledHeaderHeight: CGFloat = 48
 
-    public init(streams: [ID], expanded: ID?, managesToolbarSpace: Bool = true, @ViewBuilder header: @escaping (ID) -> Header,
+    public init(streams: [ID], expanded: ID?, managesToolbarSpace: Bool = true,
+                foldedActions: BollardFoldedStreamActions? = nil, @ViewBuilder header: @escaping (ID) -> Header,
                 @ViewBuilder detail: @escaping (ID) -> Detail) {
         self.streams = streams
         self.managesToolbarSpace = managesToolbarSpace
+        self.foldedActions = foldedActions
         self.expanded = expanded
         self.header = header
         self.detail = detail
@@ -38,7 +41,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
             let headerHeight = max(44, scaledHeaderHeight)
             // The last folded header must be reachable above the home gesture area.
             // An expanded conversation can still draw all the way to the edge.
-            let bottomInset = expanded != streams.last ? max(0, space.frame(in: .global).maxY - (safeBottom ?? .infinity)) : 0
+            let bottomInset = expanded == nil || expanded != streams.last ? max(0, space.frame(in: .global).maxY - (safeBottom ?? .infinity)) : 0
             let conversation = Self.conversationHeight(available: max(0, height - bottomInset), count: streams.count, header: headerHeight)
             ScrollViewReader { scroll in
                 ScrollView(.vertical) {
@@ -61,6 +64,15 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
                                 }
                             }.id(id)
                         }
+                        if expanded == nil, let foldedActions {
+                            let remaining = max(0, height - bottomInset - CGFloat(streams.count) * headerHeight)
+                            if remaining > 0 {
+                                foldedActions
+                                    .modifier(StreamRailPadding(corners: headerMargins(in: space)))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: remaining)
+                            }
+                        }
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -78,6 +90,38 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
             return EdgeInsets().inset(by: bounds.containerCornerInsets, edges: .horizontal)
         }
         return EdgeInsets()
+    }
+}
+
+/// Fits the two dashboard shortcuts into unused space, without extending the roster.
+public struct BollardFoldedStreamActions: View {
+    private let addStream: () -> Void
+    private let settings: () -> Void
+
+    public init(addStream: @escaping () -> Void, settings: @escaping () -> Void) {
+        self.addStream = addStream
+        self.settings = settings
+    }
+
+    public var body: some View {
+        ViewThatFits {
+            HStack(spacing: 12) { buttons }.fixedSize().padding(8)
+            VStack(spacing: 6) { buttons }.fixedSize(horizontal: false, vertical: true).padding(8)
+            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button(action: addStream) {
+            Label("Add stream", systemImage: "plus").frame(minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("bollard.folded.addStream")
+        Button(action: settings) {
+            Label("Settings", systemImage: "gearshape").frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("bollard.folded.settings")
     }
 }
 

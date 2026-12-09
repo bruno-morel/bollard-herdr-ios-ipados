@@ -67,7 +67,7 @@ struct BollardLiveDashboard: View {
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) { hostMenu }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Add stream", systemImage: "plus") { sheet = .addStream }
+                        Button("Add stream", systemImage: "plus", action: openStreamPicker)
                             .accessibilityIdentifier("bollard.addStream")
                     }
                     if offersSplit {
@@ -137,11 +137,12 @@ struct BollardLiveDashboard: View {
                     Spacer()
                 }
             } else if isSplit {
+                let actionsSide = arrangement.foldedActionsSide(among: pins)
                 BollardSplitDeck(stacked: railBand.portraitWindow) { side in
-                    column(side, pins: pins, rows: liveRows, states: states)
+                    column(side, pins: pins, rows: liveRows, states: states, offersFoldedActions: side == actionsSide)
                 }
             } else {
-                column(nil, pins: pins, rows: liveRows, states: states)
+                column(nil, pins: pins, rows: liveRows, states: states, offersFoldedActions: true)
             }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea(.container))
@@ -211,16 +212,18 @@ struct BollardLiveDashboard: View {
 
     @ViewBuilder
     private func column(_ side: BollardSplitStreams.Side?, pins: [BollardPin],
-                        rows: [BollardPin: ConsoleAgent], states: [ConsoleAgent.ID: BollardConversation]) -> some View {
+                        rows: [BollardPin: ConsoleAgent], states: [ConsoleAgent.ID: BollardConversation],
+                        offersFoldedActions: Bool) -> some View {
         let members = side.map { target in pins.filter { arrangement.side(of: $0) == target } } ?? pins
         let openPin = side.map { arrangement.expanded(on: $0) } ?? (folded ? nil : selectedPin)
         let expanded = openPin.flatMap { open in members.first(where: open.matches) }
         let paneTool = toolBinding(for: side)
-        if members.isEmpty {
+        if members.isEmpty && !offersFoldedActions {
             Text("Move a stream here").font(.callout).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            BollardStreamAccordion(streams: members, expanded: expanded, managesToolbarSpace: side == nil) { pin in
+            BollardStreamAccordion(streams: members, expanded: expanded, managesToolbarSpace: side == nil,
+                                   foldedActions: offersFoldedActions ? foldedActions : nil) { pin in
                 let row = rows[pin]
                 let state = row.flatMap { states[$0.id] }
                 let hint = state?.requests.first.map { request in
@@ -331,10 +334,17 @@ struct BollardLiveDashboard: View {
         return states
     }
 
+    private func openStreamPicker() { sheet = .addStream }
+    private func openSettings() { sheet = .settings }
+
+    private var foldedActions: BollardFoldedStreamActions {
+        BollardFoldedStreamActions(addStream: openStreamPicker, settings: openSettings)
+    }
+
     private var hostMenu: some View {
         Menu("Hosts and settings", systemImage: "gearshape") {
             Button("Manage hosts", systemImage: "server.rack", action: openHosts)
-            Button("Settings", systemImage: "gearshape") { sheet = .settings }
+            Button("Settings", systemImage: "gearshape", action: openSettings)
         }
         .accessibilityIdentifier("bollard.hosts")
     }

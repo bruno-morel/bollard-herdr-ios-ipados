@@ -171,6 +171,21 @@ import Testing
 }
 
 #if os(macOS)
+@MainActor @Test func foldedActionsFitInARowOrStackAndLeaveSmallGapsEmpty() {
+    func size(_ width: CGFloat, _ height: CGFloat) -> CGSize {
+        let footer = BollardFoldedStreamActions(addStream: {}, settings: {})
+        let renderer = ImageRenderer(content: footer)
+        renderer.proposedSize = ProposedViewSize(width: width, height: height)
+        return renderer.cgImage.map { CGSize(width: $0.width, height: $0.height) } ?? .zero
+    }
+    let row = size(520, 200)
+    #expect(row.width > 150 && row.height >= 44)
+    let stack = size(145, 200)
+    #expect(stack.width <= 145 && stack.height > row.height)
+    #expect(size(520, 24).height <= 1)
+    #expect(size(145, 24).height <= 1)
+}
+
 @MainActor @Test func fiveDockerCardsFitAnInspectorAndUseExtraWidth() throws {
     let stack = try #require(BollardDashboardView.sampleContainers)
     func height(width: CGFloat, foldedScale: CGFloat = 1) throws -> Int {
