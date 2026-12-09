@@ -117,6 +117,7 @@ struct AgentChatSurfaceView: View {
     @AppStorage(ChatBackgroundWorkStyle.foldedDefaultsKey) private var foldsBackgroundWork = false
     @AppStorage(ChatStepsStyle.foldedDefaultsKey) private var foldsSteps = false
     @AppStorage(ChatTextSettings.sizeOffsetKey) private var textSizeOffset = ChatTextSettings.defaultSizeOffset
+    @Environment(\.foldedReadingScale) private var foldedScale
     @AppStorage(ChatTextSettings.fontKey) private var chatFont = ChatFontOption.system
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.themeAppearance) private var themeAppearance
@@ -733,7 +734,7 @@ struct AgentChatSurfaceView: View {
                 jumpControlClearance: insideStreamPane ? 0 : AgentDetailHeader.controlSize,
                 trailingReserve: edgeHandleReserve,
                 textSize: ChatTextSettings.size(system: dynamicTypeSize, offset: textSizeOffset),
-                readingScale: ChatTextSettings.scale(offset: textSizeOffset),
+                readingScale: ChatTextSettings.scale(offset: textSizeOffset) * foldedScale,
                 font: chatFont,
                 hidesFromAccessibility: presentation != .timeline,
                 actions: timelineActions)
@@ -1590,7 +1591,7 @@ struct AgentChatSurfaceView: View {
         let hostID = agent.hostID
         return AgentComposerView(
             store: composer,
-            bodyPoints: ChatTextSettings.points(system: dynamicTypeSize, offset: textSizeOffset),
+            bodyPoints: ChatTextSettings.points(system: dynamicTypeSize, offset: textSizeOffset) * foldedScale,
             fontOption: chatFont,
             status: composerStatus,
             hostTelemetry: nil,

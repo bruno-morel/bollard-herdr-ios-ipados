@@ -5,6 +5,7 @@ import UIKit
 /// sign, and the code on the line's wash. A unified row shows both numbers;
 /// a side-by-side cell shows its own side's.
 struct DiffLineRow: View {
+    var reading = ChatReadingFonts()
     let line: DiffLine
     let numbers: [Int?]
     let numberDigits: Int
@@ -24,14 +25,15 @@ struct DiffLineRow: View {
         let palette = DiffPalette.current(
             differentiatingWithoutColor: differentiateWithoutColor, on: surface)
         let ink = Color(uiColor: palette.ink(for: line.kind))
-        let numberWidth = digitWidth * CGFloat(max(numberDigits, 1))
+        let numberWidth = digitWidth * reading.scale * CGFloat(max(numberDigits, 1))
+        let numberFont = reading.caption2.monospaced()
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: DiffLayoutPolicy.numberSpacing) {
                 ForEach(Array(numbers.enumerated()), id: \.offset) { @Sendable _, number in
                     // The digit width is an estimate the font can exceed by
                     // a hair, which must not wrap a number onto two lines.
                     Text(verbatim: number.map(String.init) ?? "")
-                        .font(.caption2.monospaced())
+                        .font(numberFont)
                         .fixedSize()
                         .frame(width: numberWidth, alignment: .trailing)
                 }
@@ -40,9 +42,9 @@ struct DiffLineRow: View {
             .padding(.trailing, DiffLayoutPolicy.numberSpacing)
             .foregroundStyle(ink)
             Text(verbatim: line.glyph)
-                .font(.footnote.monospaced().weight(.semibold))
+                .font(reading.footnote.monospaced().weight(.semibold))
                 .foregroundStyle(ink)
-                .frame(width: glyphWidth)
+                .frame(width: glyphWidth * reading.scale)
             DiffCodeText(line: line, wordChanges: wordChanges, palette: palette)
                 .padding(.trailing, DiffLayoutPolicy.trailingPadding)
         }
@@ -104,6 +106,7 @@ struct DiffHangingIndentLayout: Layout {
 /// so a long line wraps under its own first character rather than the
 /// margin. Changed words carry a fill and a 1 pt outline.
 struct DiffCodeText: View {
+    var reading = ChatReadingFonts()
     let line: DiffLine
     let wordChanges: [Range<Int>]
     let palette: DiffPalette
@@ -123,14 +126,14 @@ struct DiffCodeText: View {
             }
             if line.missingNewline {
                 Text("No newline at end of file")
-                    .font(.caption2)
+                    .font(reading.caption2)
                     .foregroundStyle(Color(uiColor: palette.contextNumber))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(Capsule().fill(.quaternary))
             }
         }
-        .font(.footnote.monospaced())
+        .font(reading.footnote.monospaced())
         .foregroundStyle(Color(uiColor: palette.code))
         .fixedSize(horizontal: false, vertical: true)
     }

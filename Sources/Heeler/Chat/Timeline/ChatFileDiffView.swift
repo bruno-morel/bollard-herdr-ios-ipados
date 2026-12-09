@@ -238,11 +238,12 @@ struct ChatFileActions {
 }
 
 private struct ChatFileChangesNote: View {
+    var reading = ChatReadingFonts()
     let text: String
 
     var body: some View {
         Text(verbatim: text)
-            .font(.caption)
+            .font(reading.caption)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -263,6 +264,7 @@ struct ChatFileDiffHeading: View {
 /// What happened to a file, its path and its line counts, as a changed
 /// file's line and a diff's heading both show them.
 private struct ChatFileChangeLabel: View {
+    var reading = ChatReadingFonts()
     let file: ChatFileChange
     let path: String
     let lineLimit: Int?
@@ -270,7 +272,7 @@ private struct ChatFileChangeLabel: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text("\(Text(verbatim: file.kind.localizedLabel).foregroundStyle(.secondary)) \(Text(verbatim: path).fontDesign(.monospaced))")
-                .font(.footnote)
+                .font(reading.footnote)
                 .lineLimit(lineLimit)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -318,6 +320,7 @@ private struct ChatFileChangeLine: View {
 /// A changed file's diff in its row: what `ChatFileChanges.rowLimits`
 /// allow, the 40 lines Claude Code's terminal shows, then the footer.
 struct ChatInlineFileDiff: View {
+    var reading = ChatReadingFonts()
     let file: ChatFileChange
     let read: ChatToolActivity.OutputRead?
     let missingOutputText: String?
@@ -344,16 +347,16 @@ struct ChatInlineFileDiff: View {
                             Text(verbatim: status)
                         }
                     }
-                    .font(.caption)
+                    .font(reading.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     switch footer.action {
                     case .viewAll?:
                         Button("View All") { actions.showAll(file.path) }
-                            .font(.caption.weight(.semibold))
+                            .font(reading.caption.weight(.semibold))
                     case .tryAgain?:
                         Button("Try Again", action: actions.retry)
-                            .font(.caption.weight(.semibold))
+                            .font(reading.caption.weight(.semibold))
                     case nil:
                         EmptyView()
                     }
@@ -445,12 +448,13 @@ private struct ChatFileDiffFlatRowView: View {
 
 /// The unchanged lines between two hunks.
 private struct ChatDiffGap: View {
+    var reading = ChatReadingFonts()
     let count: Int
     @Environment(\.diffSurface) private var surface
 
     var body: some View {
         Text(verbatim: "⋯ " + FileDiffHunkBand.unchangedSummary(count))
-            .font(.caption2)
+            .font(reading.caption2)
             .monospacedDigit()
             .foregroundStyle(Color(uiColor: surface.secondaryText))
             .padding(.horizontal, DiffLayoutPolicy.numberSpacing)
@@ -461,6 +465,7 @@ private struct ChatDiffGap: View {
 }
 
 struct ChatFileDiffSheet: View {
+    var reading = ChatReadingFonts()
     let file: ChatFileChange
     let path: String
     private let diff: ChatFileDiff
@@ -477,7 +482,7 @@ struct ChatFileDiffSheet: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(Text(verbatim: file.kind.localizedLabel).foregroundStyle(.secondary)) \(Text(verbatim: path).fontDesign(.monospaced))")
-                        .font(.footnote)
+                        .font(reading.footnote)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ChatDiffBadge(diff: ChatDiffStats(added: file.added, removed: file.removed))
                 }
@@ -491,7 +496,7 @@ struct ChatFileDiffSheet: View {
                 }
                 if diff.hiddenLines > 0 {
                     Text(verbatim: ChatFileDiffFooter.hiddenLinesNote(diff.hiddenLines))
-                        .font(.caption)
+                        .font(reading.caption)
                         .foregroundStyle(.secondary)
                         .padding(16)
                 }
@@ -505,9 +510,13 @@ struct ChatFileDiffSheet: View {
 /// Shows a changed file's whole diff in a sheet, as Select Text does.
 @MainActor
 enum ChatFileDiffPresenter {
-    static func present(_ file: ChatFileChange, path: String, from sourceView: UIView) {
+    static func present(_ file: ChatFileChange, path: String, readingScale: ChatReadingScale, from sourceView: UIView) {
         guard let presenting = sourceView.nearestPresentingViewController else { return }
-        let host = UIHostingController(rootView: ChatFileDiffSheet(file: file, path: path))
+        let host = UIHostingController(rootView: MainActorContent {
+            ChatFileDiffSheet(file: file, path: path).environment(\.chatReadingScale, readingScale.value)
+        }
+            .environment(\.chatFont, sourceView.traitCollection.chatFont)
+            .dynamicTypeSize(DynamicTypeSize(sourceView.traitCollection.preferredContentSizeCategory) ?? .large))
         host.title = (path as NSString).lastPathComponent
         host.navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .done, primaryAction: UIAction { [weak host] _ in host?.dismiss(animated: true) })

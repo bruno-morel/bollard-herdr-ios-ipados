@@ -86,6 +86,15 @@ enum ChatFontOption: String, CaseIterable, Identifiable, Sendable {
 enum ChatTextSettings {
     static let sizeOffsetKey = "chat.text-size-offset"
     static let fontKey = "chat.font"
+    static let foldedReductionKey = "chat.folded-display-reduction"
+    static let defaultFoldedReduction = 20
+    static let foldedReductionRange = 0...50
+
+    static func foldedScale(reduction: Int, isPhone: Bool, hasSideToolbar: Bool, hasDivision: Bool?) -> CGFloat {
+        guard isPhone, hasSideToolbar, hasDivision == false else { return 1 }
+        let percent = min(max(reduction, foldedReductionRange.lowerBound), foldedReductionRange.upperBound)
+        return CGFloat(100 - percent) / 100
+    }
 
     /// Two steps below the system, body 15 pt at the default Large: the
     /// conversation is dense reading, and one step barely shows.
@@ -196,10 +205,11 @@ struct QuestionsReadingPreferences: ViewModifier {
     @AppStorage(ChatTextSettings.sizeOffsetKey) private var offset = ChatTextSettings.defaultSizeOffset
     @AppStorage(ChatTextSettings.fontKey) private var face = ChatFontOption.system
     @Environment(\.dynamicTypeSize) private var systemSize
+    @Environment(\.foldedReadingScale) private var foldedScale
 
     func body(content: Content) -> some View {
         let size = ChatTextSettings.size(system: systemSize, offset: offset)
-        let scale = ChatTextSettings.scale(offset: offset)
+        let scale = ChatTextSettings.scale(offset: offset) * foldedScale
         let points = ChatTextSettings.bodyPointSize(at: size) * scale
         content
             .modifier(ChatFontDesign())
@@ -217,6 +227,7 @@ final class ChatReadingScale {
 }
 
 extension EnvironmentValues {
+    @Entry var foldedReadingScale: CGFloat = 1
     @Entry var chatReadingScale: CGFloat = 1
     @Entry var chatVerticalSpacingScale: CGFloat? = nil
 }

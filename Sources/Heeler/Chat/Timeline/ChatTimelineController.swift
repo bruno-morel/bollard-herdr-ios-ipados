@@ -1813,7 +1813,7 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
         guard case .tool(let tool)? = rowsByID[id]?.content, let changes = tool.fileChanges,
             let file = changes.files.first(where: { $0.path == path })
         else { return }
-        ChatFileDiffPresenter.present(file, path: changes.displayPath(of: file), from: collectionView)
+        ChatFileDiffPresenter.present(file, path: changes.displayPath(of: file), readingScale: layout.readingScale, from: collectionView)
     }
 
     /// Whether a tool row should read its output again: what is open needs

@@ -43,6 +43,18 @@ struct ChatTextSettingsTests {
         #expect(points == Set(points).sorted())
     }
 
+    @Test func onlyTheFoldedPhoneUsesTheReduction() {
+        for percent in [0, 20, 50] {
+            let folded = ChatTextSettings.foldedScale(reduction: percent, isPhone: true, hasSideToolbar: true, hasDivision: false)
+            #expect(folded == CGFloat(100 - percent) / 100)
+            for (phone, sideBar, division) in [(true, true, Optional(true)), (true, true, nil),
+                                               (true, false, false), (false, true, false)] {
+                #expect(ChatTextSettings.foldedScale(reduction: percent, isPhone: phone,
+                    hasSideToolbar: sideBar, hasDivision: division) == 1)
+            }
+        }
+    }
+
     @MainActor @Test func compactDraftKeepsItsTextAndGetsTheSelectedFont() {
         let editor = AgentComposerUITextView()
         editor.text = "Keep my reply"
@@ -89,10 +101,10 @@ struct ChatTextSettingsTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(ChatFontOption.ibmPlexMono.rawValue, forKey: ChatTextSettings.fontKey)
 
-        func render(_ content: some View, offset: Int, system: DynamicTypeSize = .large) throws -> CGImage {
+        func render(_ content: some View, offset: Int, system: DynamicTypeSize = .large, foldedScale: CGFloat = 1) throws -> CGImage {
             defaults.set(offset, forKey: ChatTextSettings.sizeOffsetKey)
             let sample = content.fixedSize().modifier(QuestionsReadingPreferences())
-                .defaultAppStorage(defaults).dynamicTypeSize(system)
+                .environment(\.foldedReadingScale, foldedScale).defaultAppStorage(defaults).dynamicTypeSize(system)
             return try #require(ImageRenderer(content: sample).cgImage)
         }
 
@@ -105,9 +117,18 @@ struct ChatTextSettingsTests {
             let regular = try render(sample, offset: 0)
             #expect(smallest.width < compact.width)
             #expect(compact.width < regular.width)
+            #expect(try render(sample, offset: -9, foldedScale: 0.5).width < smallest.width)
         }
         #expect(try render(choice, offset: -9).height >= 44)
         #expect(try render(primary, offset: -9).height >= 44)
+        #expect(try render(choice, offset: -9, foldedScale: 0.5).height >= 44)
+        let draft = AgentComposerUITextView()
+        draft.text = "Keep this answer while unfolding"
+        for scale in [CGFloat(0.5), 1] {
+            draft.updateMonospaced(false, bodyPoints: ChatTextSettings.points(system: .large, offset: -9) * scale)
+            #expect(draft.font?.pointSize == 8 * scale)
+            #expect(draft.text == "Keep this answer while unfolding")
+        }
         if ChatTextSettings.bodyPointSize(at: .accessibility2) > ChatTextSettings.bodyPointSize(at: .large) {
             #expect(try render(choice, offset: 0, system: .accessibility2).width > render(choice, offset: 0).width)
         }
@@ -172,7 +193,9 @@ struct ChatTextSettingsTests {
                 return try #require(ImageRenderer(content: content).cgImage).height
             }
             let compact = try imageHeight(ChatTextSettings.scale(offset: -9))
+            let half = try imageHeight(ChatTextSettings.scale(offset: -9) * 0.5)
             let native = try imageHeight(1)
+            #expect(half < compact)
             #expect(compact < native)
         }
     }

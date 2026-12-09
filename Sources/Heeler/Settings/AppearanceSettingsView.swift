@@ -121,6 +121,7 @@ enum ChatFoldSettings {
 /// Finished Turns, which is how a turn reads once it ends.
 private struct ChatAppearanceSection: View {
     @AppStorage(ChatTextSettings.sizeOffsetKey) private var textSizeOffset = ChatTextSettings.defaultSizeOffset
+    @AppStorage(ChatTextSettings.foldedReductionKey) private var foldedReduction = ChatTextSettings.defaultFoldedReduction
     @AppStorage(ChatTextSettings.fontKey) private var font = ChatFontOption.system
     @AppStorage(ChatFoldSettings.defaultsKey) private var foldsFinishedTurns = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -144,6 +145,13 @@ private struct ChatAppearanceSection: View {
                 .font(font.readingFont(size: bodyPoints))
                 .padding(.vertical, 4)
                 .accessibilityIdentifier("settings.chat.textSample")
+            Picker("Folded Screen Reduction", selection: $foldedReduction) {
+                ForEach(Array(stride(from: ChatTextSettings.foldedReductionRange.lowerBound,
+                                     through: ChatTextSettings.foldedReductionRange.upperBound, by: 5)), id: \.self) { percent in
+                    Text(Double(percent) / 100, format: .percent).tag(percent)
+                }
+            }
+            .accessibilityIdentifier("settings.chat.foldedReduction")
             Toggle("Fold Finished Turns", isOn: $foldsFinishedTurns)
                 .accessibilityIdentifier("settings.chat.foldFinishedTurns")
         } header: {

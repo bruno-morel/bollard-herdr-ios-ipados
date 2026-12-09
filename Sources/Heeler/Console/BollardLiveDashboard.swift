@@ -16,7 +16,7 @@ struct BollardLiveDashboard: View {
     @SceneStorage("bollard.split.enabled") private var wantsSplit = false
     @SceneStorage("bollard.split.arrangement") private var savedArrangement: Data?
     @State private var arrangement = BollardSplitStreams()
-    @State private var onInnerDisplay = false
+    @State private var onInnerDisplay: Bool?
     @State private var leftLandings = 0
     @State private var rightLandings = 0
     @State private var rightTool: StreamTool = .conversation
@@ -55,7 +55,7 @@ struct BollardLiveDashboard: View {
     }
 
     private var offersSplit: Bool {
-        onInnerDisplay || (UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular)
+        onInnerDisplay == true || (UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular)
     }
 
     private var isSplit: Bool { offersSplit && wantsSplit }
@@ -90,6 +90,7 @@ struct BollardLiveDashboard: View {
                 .background { NavigationBarTopReader(inWindow: true) { railBand = $0 }.allowsHitTesting(false) }
                 .environment(\.bollardRailBand, railBand)
                 .prioritizesVerticalDetailToolbar()
+                .modifier(FoldedDisplayTypography(hasDivision: onInnerDisplay))
                 .readsVerticalToolbar()
         }
         .onGeometryChange(for: Bool.self) { proxy in
@@ -531,6 +532,19 @@ private struct BollardStatusText: View {
                 }
             }
         }
+    }
+}
+
+/// The Duo's outer display has a side toolbar and no hinge division. The inner
+/// display keeps its division even while the hinge region is inactive.
+private struct FoldedDisplayTypography: ViewModifier {
+    let hasDivision: Bool?
+    @Environment(\.usesVerticalToolbar) private var hasSideToolbar
+    @AppStorage(ChatTextSettings.foldedReductionKey) private var reduction = ChatTextSettings.defaultFoldedReduction
+
+    func body(content: Content) -> some View {
+        content.environment(\.foldedReadingScale, ChatTextSettings.foldedScale(reduction: reduction,
+            isPhone: UIDevice.current.userInterfaceIdiom == .phone, hasSideToolbar: hasSideToolbar, hasDivision: hasDivision))
     }
 }
 

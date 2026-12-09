@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- On the iPhone Duo’s folded screen, conversation text, Questions and the message field use 20% smaller type. Choose a reduction from 0% to 50% under Settings → Appearance → Chat.
+
 - Questions uses the conversation’s text size and font for agent and helper prompts, approval choices, and typed replies on iPhone and iPad.
 
 - Smaller chat text also brings paragraphs, command details and queued follow-ups closer together on iPhone and iPad.
