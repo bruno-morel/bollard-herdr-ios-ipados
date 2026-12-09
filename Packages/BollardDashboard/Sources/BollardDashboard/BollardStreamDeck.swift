@@ -5,6 +5,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     let streams: [ID]
     let expanded: ID?
     let managesToolbarSpace: Bool
+    @Environment(\.bollardSafeBottom) private var safeBottom
     @ViewBuilder let header: (ID) -> Header
     @ViewBuilder let detail: (ID) -> Detail
     @ScaledMetric(relativeTo: .subheadline) private var scaledHeaderHeight: CGFloat = 48
@@ -35,7 +36,10 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
         GeometryReader { space in
             let height = space.size.height
             let headerHeight = max(44, scaledHeaderHeight)
-            let conversation = Self.conversationHeight(available: height, count: streams.count, header: headerHeight)
+            // The last folded header must be reachable above the home gesture area.
+            // An expanded conversation can still draw all the way to the edge.
+            let bottomInset = expanded != streams.last ? max(0, space.frame(in: .global).maxY - (safeBottom ?? .infinity)) : 0
+            let conversation = Self.conversationHeight(available: max(0, height - bottomInset), count: streams.count, header: headerHeight)
             ScrollViewReader { scroll in
                 ScrollView(.vertical) {
                     VStack(spacing: 0) {
@@ -187,6 +191,7 @@ struct StreamRailPadding: ViewModifier {
 public extension EnvironmentValues {
     /// Space reclaimed from the native side toolbar by the expanded conversation.
     @Entry var bollardRailInsets = EdgeInsets()
+    @Entry var bollardSafeBottom: CGFloat? = nil
 }
 
 #if os(iOS) && compiler(>=6.4)
@@ -204,6 +209,7 @@ private struct StreamRailLayout: ViewModifier {
             case nil: []
             }
             content
+                .environment(\.bollardSafeBottom, edge != nil ? safe.frame(in: .global).maxY : nil)
                 .environment(\.bollardRailInsets, EdgeInsets(
                     top: 0, leading: edge == .leading ? safe.safeAreaInsets.leading : 0,
                     bottom: 0, trailing: edge == .trailing ? safe.safeAreaInsets.trailing : 0))

@@ -238,6 +238,7 @@ struct AgentActivityLabel: View {
 
 struct UnknownAgentStatusButton: View {
     let show: @MainActor @Sendable () -> Void
+    var font: Font = .caption2
 
     var body: some View {
         Button(action: show) {
@@ -245,7 +246,7 @@ struct UnknownAgentStatusButton: View {
                 Text("Unknown")
                 Image(systemName: "info.circle")
             }
-            .font(.caption2.weight(.medium))
+            .font(font.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.vertical, 10)
             .contentShape(Rectangle())

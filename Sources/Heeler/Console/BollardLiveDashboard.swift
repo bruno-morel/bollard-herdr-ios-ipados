@@ -411,7 +411,8 @@ private struct BollardLane<Detail: View>: View {
     }
 
     var body: some View {
-        BollardInspectorLayout(isPresented: info && row != nil && pin != nil) {
+        BollardInspectorLayout(isPresented: info && row != nil && pin != nil,
+            streamKey: pin.map { "\($0.host.uuidString).\($0.checkout ?? $0.pane).\($0.role ?? "").\($0.name)" } ?? "empty") {
             GeometryReader { frame in
                 VStack(spacing: 0) {
                     ViewThatFits(in: .horizontal) {
@@ -509,6 +510,7 @@ private struct BollardStatusText: View {
     let status: AgentStatus
     let connected: Bool
     @Environment(\.showAgentStatusExplanation) private var showExplanation
+    @Environment(\.font) private var font
 
     var body: some View {
         if !connected {
@@ -526,7 +528,7 @@ private struct BollardStatusText: View {
                 if status == .working {
                     AgentActivityLabel(status: .working, title: String(localized: "Working"))
                 } else if status == .unknown, let showExplanation {
-                    UnknownAgentStatusButton(show: showExplanation)
+                    UnknownAgentStatusButton(show: showExplanation, font: font ?? .caption2)
                 } else {
                     AgentActivityLabel(status: .unknown, title: String(localized: "Status unavailable"))
                 }

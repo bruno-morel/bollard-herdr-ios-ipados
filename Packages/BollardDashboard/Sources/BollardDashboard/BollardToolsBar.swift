@@ -148,40 +148,141 @@ public struct BollardInspectorLayout<Content: View, Inspector: View>: View {
     @ViewBuilder let inspector: () -> Inspector
     @Environment(\.bollardCompactInfo) private var compact
     @Environment(\.bollardRailInsets) private var railInsets
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.bollardSafeBottom) private var safeBottom
+    @SceneStorage private var sideWidth: Double
+    @SceneStorage private var overlayWidth: Double
+    @SceneStorage private var overlayHeight: Double
+    @GestureState private var widthDrag: CGFloat?
+    @GestureState private var heightDrag: CGFloat?
+    @State private var naturalHeight: CGFloat?
 
-    public init(isPresented: Bool, @ViewBuilder content: @escaping () -> Content,
+    public init(isPresented: Bool, streamKey: String = "default", @ViewBuilder content: @escaping () -> Content,
                 @ViewBuilder inspector: @escaping () -> Inspector) {
         self.isPresented = isPresented
         self.content = content
         self.inspector = inspector
+        let key = "bollard.info.size." + streamKey
+        _sideWidth = SceneStorage(wrappedValue: 0, key + ".sideWidth")
+        _overlayWidth = SceneStorage(wrappedValue: 0, key + ".overlayWidth")
+        _overlayHeight = SceneStorage(wrappedValue: 0, key + ".overlayHeight")
     }
 
     public var body: some View {
         GeometryReader { bounds in
             let available = bounds.size.width
             let beside = !compact && available >= 560
-            let width = beside ? min(250, available / 3) : min(available, 280, max(176, available * 0.82))
-            content()
-                .frame(width: isPresented && beside ? available - width : available, height: bounds.size.height)
-                .clipped()
-                .contentShape(.interaction, Rectangle())
-                .frame(width: available, alignment: .leading)
-                .overlay(alignment: .topTrailing) {
-                    if isPresented {
-                        inspector()
-                            .frame(width: width, height: compact ? nil : bounds.size.height, alignment: .topLeading)
-                            .background(.background, ignoresSafeAreaEdges: [])
-                            .overlay(alignment: .leading) { HStack(spacing: 0) { Divider() } }
-                            .clipped()
-                            .contentShape(.interaction, Rectangle())
-                            .frame(maxHeight: compact ? min(bounds.size.height, max(88, bounds.size.height * 0.6)) : nil,
-                                   alignment: .top)
-                            .clipped()
-                    }
+            let widthSetting = beside ? $sideWidth : $overlayWidth
+            let horizontal = InspectorDimension(extent: available, minimum: 144,
+                maximum: max(144, available - (beside ? 220 : 24)),
+                automatic: beside ? min(250, available / 3) : min(280, max(176, available * 0.82)),
+                fraction: widthSetting.wrappedValue)
+            let width = horizontal.length(drag: widthDrag)
+            let reachable = (safeBottom ?? .infinity) - bounds.frame(in: .global).minY
+            let fullHeight = beside ? bounds.size.height : min(bounds.size.height, max(0, reachable))
+            let heightLimit = compact ? min(fullHeight, max(88, fullHeight * 0.6)) : fullHeight
+            let autoHeight = compact ? min(naturalHeight ?? heightLimit, heightLimit) : fullHeight
+            let vertical = InspectorDimension(extent: fullHeight, minimum: 88, maximum: fullHeight,
+                automatic: autoHeight, fraction: beside ? 0 : overlayHeight)
+            let height = vertical.length(drag: heightDrag)
+            let fitsContent = compact && overlayHeight == 0 && heightDrag == nil
+            ZStack(alignment: .topTrailing) {
+                content()
+                    .frame(width: isPresented && beside ? available - width : available, height: bounds.size.height)
+                    .clipped()
+                    .contentShape(.interaction, InspectorChatHitArea(covered: isPresented && !beside
+                        ? CGSize(width: width, height: height) : .zero, direction: direction), eoFill: true)
+                    .frame(width: available, alignment: .leading)
+                if isPresented {
+                    inspector()
+                        .frame(width: width, height: fitsContent ? nil : height, alignment: .topLeading)
+                        .onGeometryChange(for: CGFloat?.self) { proxy in
+                            fitsContent ? proxy.size.height : nil
+                        } action: { if let value = $0 { naturalHeight = value } }
+                        .background(.background, ignoresSafeAreaEdges: [])
+                        .overlay(alignment: .leading) { HStack(spacing: 0) { Divider() }.allowsHitTesting(false) }
+                        .frame(maxHeight: fitsContent ? heightLimit : nil, alignment: .top)
+                        .clipped()
+                        .overlay(alignment: .topLeading) {
+                            handle(.horizontal, dimension: horizontal, setting: widthSetting)
+                                .offset(y: max(0, (height - 44) / 2))
+                        }
+                        .overlay(alignment: .top) {
+                            if !beside {
+                                handle(.vertical, dimension: vertical, setting: $overlayHeight)
+                                    .offset(y: max(0, height - 44))
+                            }
+                        }
+                        .zIndex(1)
                 }
+            }
         }
         .environment(\.bollardRailInsets, isPresented ? EdgeInsets() : railInsets)
         .padding(isPresented ? railInsets : EdgeInsets())
+    }
+
+    private func handle(_ axis: Axis, dimension: InspectorDimension, setting: Binding<Double>) -> some View {
+        let horizontal = axis == .horizontal
+        let delta = horizontal ? $widthDrag : $heightDrag
+        let sign: CGFloat = horizontal && direction == .leftToRight ? -1 : 1
+        let translation: (CGSize) -> CGFloat = { sign * (horizontal ? $0.width : $0.height) }
+        let save: (CGFloat) -> Void = { offset in setting.wrappedValue = dimension.fraction(after: offset) }
+        return Capsule().fill(.secondary)
+            .frame(width: horizontal ? 4 : 28, height: horizontal ? 28 : 4)
+            .frame(width: horizontal ? 22 : 44, height: 44)
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                .updating(delta) { value, draft, _ in draft = translation(value.translation) }
+                .onEnded { save(translation($0.translation)) })
+            .onTapGesture(count: 2) { setting.wrappedValue = 0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(horizontal ? Text("Information pane width") : Text("Information pane height"))
+            .accessibilityValue(Text(dimension.fraction(after: 0), format: .percent.precision(.fractionLength(0))))
+            .accessibilityAdjustableAction { adjustment in
+                switch adjustment {
+                case .increment: save(24)
+                case .decrement: save(-24)
+                @unknown default: break
+                }
+            }
+            .accessibilityAction(named: Text("Reset to automatic size")) { setting.wrappedValue = 0 }
+            .accessibilityIdentifier(horizontal ? "bollard.info.resizeWidth" : "bollard.info.resizeHeight")
+    }
+}
+
+/// Drawing is edge-to-edge. A covered composer, scroll view or toolbar must
+/// leave its part of the overlay to the inspector's own controls.
+private struct InspectorChatHitArea: Shape {
+    let covered: CGSize
+    let direction: LayoutDirection
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        if covered != .zero {
+            path.addRect(CGRect(x: direction == .leftToRight ? rect.maxX - covered.width : rect.minX,
+                                y: rect.minY, width: covered.width, height: covered.height))
+        }
+        return path
+    }
+}
+
+/// Only the completed drag is stored. A fraction adapts when the accordion rotates or splits.
+struct InspectorDimension {
+    let extent: CGFloat
+    let minimum: CGFloat
+    let maximum: CGFloat
+    let automatic: CGFloat
+    let fraction: Double
+
+    func length(drag: CGFloat?) -> CGFloat {
+        let upper = min(maximum, extent)
+        let base = fraction > 0 ? min(upper, max(minimum, fraction * extent)) : min(automatic, upper)
+        guard let drag else { return base }
+        return min(upper, max(minimum, base + drag))
+    }
+
+    func fraction(after drag: CGFloat) -> Double {
+        extent > 0 ? length(drag: drag) / extent : 0
     }
 }
 
@@ -197,6 +298,7 @@ public enum BollardInfoTextSize {
 }
 
 public extension EnvironmentValues {
+    @Entry var foldedReadingScale: CGFloat = 1
     @Entry var bollardInfoDetailFont: Font = .caption
     @Entry var bollardCompactInfo = false
 }
@@ -205,14 +307,16 @@ public extension EnvironmentValues {
 public struct BollardInfoTypography: ViewModifier {
     @AppStorage(BollardInfoTextSize.key) private var basePoints = BollardInfoTextSize.defaultPoints
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
+    @Environment(\.foldedReadingScale) private var foldedScale
 
     public init() {}
 
     public func body(content: Content) -> some View {
         let points = CGFloat(BollardInfoTextSize.clamped(basePoints))
+        let scale = textScale * foldedScale
         content
-            .font(.system(size: points * textScale))
-            .environment(\.bollardInfoDetailFont, .system(size: max(8, points - 1) * textScale))
+            .font(.system(size: points * scale))
+            .environment(\.bollardInfoDetailFont, .system(size: max(8, points - 1) * scale))
     }
 }
 
@@ -240,7 +344,9 @@ public struct BollardInfoPane<Content: View>: View {
                         .scrollIndicators(.hidden)
                 }
                 Spacer(minLength: 0)
-                Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                Button(action: close) {
+                    Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
                     .accessibilityLabel("Close stream info")
             }
             .frame(height: 44)

@@ -54,7 +54,7 @@ public struct BollardDashboardView: View {
 
     private func streamPane(_ stream: Binding<Stream>, wide: Bool, short: Bool) -> some View {
         let row = stream.wrappedValue
-        return BollardInspectorLayout(isPresented: row.infoVisible(wide: wide)) {
+        return BollardInspectorLayout(isPresented: row.infoVisible(wide: wide), streamKey: "preview.\(row.id)") {
             VStack(alignment: .leading, spacing: 0) {
                 ViewThatFits(in: .horizontal) {
                     tools(stream, labels: wide, wide: wide)

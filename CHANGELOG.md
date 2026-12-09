@@ -9,7 +9,9 @@ Entries reference the pull request that made the change.
 
 ### Added
 
-- On the iPhone Duo’s folded screen, conversation text, Questions and the message field use 20% smaller type. Choose a reduction from 0% to 50% under Settings → Appearance → Chat.
+- Drag the information pane’s inside edge to adjust its width. A floating pane also has a bottom grip for height. Each stream remembers its size. Double-tap a grip to restore automatic sizing.
+
+- On the iPhone Duo’s folded screen, conversation text, Questions, the message field and the information pane use 20% smaller type. Choose a reduction from 0% to 50% under Settings → Appearance → Chat. The information pane starts from its own text size.
 
 - Questions uses the conversation’s text size and font for agent and helper prompts, approval choices, and typed replies on iPhone and iPad.
 

@@ -220,10 +220,19 @@ import Testing
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
 
-    func textWidth(at points: Int?) throws -> Int {
+    func textWidth(at points: Int?, scale: CGFloat = 1, detail: Bool = false) throws -> Int {
         defaults.set(points, forKey: BollardInfoTextSize.key)
-        let label = Text(verbatim: "Container memory")
+        struct Sample: View {
+            let detail: Bool
+            @Environment(\.bollardInfoDetailFont) var detailFont
+            var body: some View {
+                let label = Text(verbatim: "Container memory and published ports")
+                if detail { label.font(detailFont) } else { label }
+            }
+        }
+        let label = Sample(detail: detail)
             .modifier(BollardInfoTypography())
+            .environment(\.foldedReadingScale, scale)
             .defaultAppStorage(defaults)
             .fixedSize()
         return try #require(ImageRenderer(content: label).cgImage).width
@@ -235,6 +244,28 @@ import Testing
     #expect(initial == (try textWidth(at: 12)))
     #expect(minimum < initial)
     #expect(initial < maximum)
+    for detail in [false, true] {
+        let half = try textWidth(at: 8, scale: 0.5, detail: detail)
+        let reference = Text(verbatim: "Container memory and published ports").font(.system(size: 4)).fixedSize()
+        #expect(half == (try #require(ImageRenderer(content: reference).cgImage).width))
+        #expect(try textWidth(at: 8, scale: 0.8, detail: detail) > half)
+    }
+}
+
+@Test func inspectorResizesRelativeToItsOwnAccordion() {
+    func dimension(_ width: CGFloat, fraction: Double) -> InspectorDimension {
+        InspectorDimension(extent: width, minimum: 144, maximum: max(144, width - 24),
+                           automatic: 280, fraction: fraction)
+    }
+    let outer = dimension(400, fraction: 0)
+    #expect(outer.length(drag: nil) == 280)
+    let saved = outer.fraction(after: -40)
+    #expect(outer.length(drag: -40) == 240)
+    #expect(dimension(800, fraction: saved).length(drag: nil) == 480)
+    #expect(outer.length(drag: 1000) == 376)
+    #expect(outer.length(drag: -1000) == 144)
+    #expect(dimension(100, fraction: saved).length(drag: -20) == 100)
+    #expect(dimension(0, fraction: saved).fraction(after: 0) == 0)
 }
 
 @MainActor @Test func infoFillsOnlyItsAccordionAtPhoneSplitAndTabletSizes() throws {

@@ -35,14 +35,14 @@ struct BollardStreamToolPane: View {
                 if path != nil {
                     Button { path = nil } label: { Image(systemName: "chevron.backward") }.accessibilityLabel("Back to files")
                 }
-                Text(path ?? tool.rawValue).font(.caption.bold()).lineLimit(1)
+                Text(path ?? tool.rawValue).bold().lineLimit(1)
                 Spacer()
                 Button { revision += 1 } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh")
             }
             ScrollView {
                 switch content {
                 case .loading: ProgressView()
-                case .text(let text): Text(verbatim: text).font(.caption.monospaced()).textSelection(.enabled)
+                case .text(let text): Text(verbatim: text).fontDesign(.monospaced).textSelection(.enabled)
                 case .failure(let text): Text(verbatim: text).foregroundStyle(.secondary)
                 case .files(let index):
                     LazyVStack(alignment: .leading) {
@@ -57,7 +57,7 @@ struct BollardStreamToolPane: View {
                     }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }.font(.caption).padding(6).background(Color.purple.opacity(0.06))
+        }.modifier(BollardInfoTypography()).padding(6).background(Color.purple.opacity(0.06))
         .task(id: ReadKey(path: path, revision: revision, connection: console.hostConnectionGenerations[row.hostID])) {
             content = .loading
             do {

@@ -1,3 +1,4 @@
+import BollardDashboard
 import SwiftUI
 import UIKit
 
@@ -227,7 +228,6 @@ final class ChatReadingScale {
 }
 
 extension EnvironmentValues {
-    @Entry var foldedReadingScale: CGFloat = 1
     @Entry var chatReadingScale: CGFloat = 1
     @Entry var chatVerticalSpacingScale: CGFloat? = nil
 }

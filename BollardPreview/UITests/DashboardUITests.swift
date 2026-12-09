@@ -46,6 +46,49 @@ final class DashboardUITests: XCTestCase {
         XCTAssertTrue(app.textFields["bollard.composer"].exists)
     }
 
+    @MainActor func testDragInspectorAndRememberItsSizeWhenReopened() {
+        checkInspectorResize(compact: false)
+    }
+
+    @MainActor func testDragCompactInspector() {
+        checkInspectorResize(compact: true)
+    }
+
+    @MainActor private func checkInspectorResize(compact: Bool) {
+        let app = XCUIApplication()
+        if compact { app.launchArguments.append("-compact-inspector-test") }
+        app.launch()
+        func handle(_ name: String) -> XCUIElement {
+            app.descendants(matching: .any)["bollard.info.resize" + name]
+        }
+        func drag(_ element: XCUIElement, dx: CGFloat, dy: CGFloat) {
+            let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.15, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)))
+        }
+        let width = handle("Width")
+        if !width.exists { app.buttons["bollard.work.info"].tap() }
+        XCTAssertTrue(width.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        width.doubleTap()
+        let before = width.frame.midX
+        drag(width, dx: 40, dy: 0)
+        let resized = width.frame.midX
+        XCTAssertGreaterThan(resized, before + 15)
+        let height = handle("Height")
+        if compact { XCTAssertTrue(height.exists) }
+        if height.exists {
+            height.doubleTap()
+            let bottom = height.frame.midY
+            drag(height, dx: 0, dy: -40)
+            XCTAssertLessThan(height.frame.midY, bottom - 15)
+            height.doubleTap()
+        }
+        app.buttons["Close stream info"].tap()
+        app.buttons["bollard.work.info"].tap()
+        XCTAssertEqual(width.frame.midX, resized, accuracy: 2)
+        width.doubleTap()
+        XCTAssertEqual(width.frame.midX, before, accuracy: 2)
+    }
+
     @MainActor func testOpenInspectorLeavesNeighborSelectableAndShowsOnlyItsStreamsBranch() {
         let app = XCUIApplication()
         app.launch()
@@ -60,8 +103,12 @@ final class DashboardUITests: XCTestCase {
         // Tap directly underneath the inspector, on the folded stream's header.
         let point = CGVector(dx: branch.frame.midX - work.frame.minX, dy: work.frame.height / 2)
         work.coordinate(withNormalizedOffset: .zero).withOffset(point).tap()
-        XCTAssertTrue(app.buttons["bollard.work.info"].exists)
-        if !branch.exists { app.buttons["bollard.work.info"].tap() }
+        let workInfo = app.buttons["bollard.work.info"]
+        guard workInfo.waitForExistence(timeout: 4) else {
+            return XCTFail("Tapping the neighboring header did not expand release-checks")
+        }
+        if workInfo.label == "Show stream info" { workInfo.tap() }
+        XCTAssertTrue(branch.waitForExistence(timeout: 4))
         branch.tap()
         XCTAssertTrue(app.staticTexts["release-checks · Clean"].exists)
         XCTAssertFalse(app.staticTexts["launch-copy · 1 changed file"].exists)
