@@ -1705,11 +1705,15 @@ final class BlockedCardStore {
     private static func excerpt(of dialog: BlockedDialog, on screen: ANSIScreen, reason: String) -> GenericDialogExcerpt {
         let rows = dialog.rows.clamped(to: screen.rows.indices)
         var numbered: [Int: String] = [:]
+        var roles: [Int: DialogOptionRole] = [:]
         for option in dialog.options {
-            if let number = option.number { numbered[number] = option.label }
+            if let number = option.number {
+                numbered[number] = option.label
+                roles[number] = option.role
+            }
         }
         return GenericDialogExcerpt(
-            rows: Array(screen.rows[rows]), numbered: numbered, reason: reason, fingerprint: dialog.fingerprint)
+            rows: Array(screen.rows[rows]), numbered: numbered, optionRoles: roles, reason: reason, fingerprint: dialog.fingerprint)
     }
 
     private static func isOpen(_ status: ChatToolActivity.Status) -> Bool {

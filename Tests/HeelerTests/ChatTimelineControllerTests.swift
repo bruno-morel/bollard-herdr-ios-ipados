@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 
 @testable import Heeler
 
@@ -193,6 +194,18 @@ struct ChatRowViewTests {
 
 @Suite("Chat timeline initial preposition and banner plans")
 struct ChatTimelineControllerPlanTests {
+    @MainActor @Test func streamSpacingAppliesAtFirstLayoutAndWhenTheSurfaceChanges() throws {
+        let controller = ChatTimelineController(actions: .init())
+        controller.setStreamComposerSpacing(true)
+        let list = try #require(controller.view as? UICollectionView)
+        #expect(list.contentInset.bottom == 4)
+        controller.setStreamComposerSpacing(false)
+        #expect(list.contentInset.bottom == 12)
+        controller.setStreamComposerSpacing(true)
+        #expect(list.contentInset.bottom == 4)
+        #expect(list.contentInset.top == 8)
+    }
+
     @Test func initialEndPrepositionDefersZeroBoundsAndTargetsBottomBandWithoutTopRows() async throws {
         let entries = ChatTimelineFixture.entries(0..<80)
         let rows = await ChatRowBuilder().rows(for: ChatTimelineInput(entries: entries))

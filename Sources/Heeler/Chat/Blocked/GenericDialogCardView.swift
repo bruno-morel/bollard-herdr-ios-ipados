@@ -49,7 +49,10 @@ struct GenericDialogCard: View {
             BlockedOptionGroup {
                 ForEach(Array(numbers.enumerated()), id: \.element) { @Sendable index, number in
                     MainActorContent {
-                        BlockedOptionRow(label: "\(number). \(excerpt.numbered[number] ?? "")") {
+                        BlockedOptionRow(
+                            label: "\(number). \(excerpt.numbered[number] ?? "")",
+                            tone: QuestionAnswerTint(role: excerpt.optionRoles[number])
+                        ) {
                             Task { await store.press(number: number) }
                         }
                         .divided(index > 0)

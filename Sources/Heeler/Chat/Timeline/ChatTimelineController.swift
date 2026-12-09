@@ -364,12 +364,21 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
     }
 
     /// The rows' breathing room inside the list's edges.
-    private static let contentInsets = UIEdgeInsets(top: 8, left: 0, bottom: 12, right: 0)
+    private var contentInsets = UIEdgeInsets(top: 8, left: 0, bottom: 12, right: 0)
+
+    /// The accordion has a fixed message field below the list. Keep just a
+    /// small gutter there, independent of keyboard and floating control space.
+    func setStreamComposerSpacing(_ compact: Bool) {
+        let bottom: CGFloat = compact ? 4 : 12
+        guard contentInsets.bottom != bottom else { return }
+        contentInsets.bottom = bottom
+        if isViewLoaded { settleBottomObstruction() }
+    }
 
     override func loadView() {
         collectionView.backgroundColor = .clear
         collectionView.contentInsetAdjustmentBehavior = .never
-        collectionView.contentInset = Self.contentInsets
+        collectionView.contentInset = contentInsets
         collectionView.alwaysBounceVertical = true
         collectionView.allowsSelection = false
         collectionView.keyboardDismissMode = .none
@@ -870,7 +879,7 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
         loadViewIfNeeded()
         guard let transition = ChatTopObstructionTransition.decide(
             currentTopInset: collectionView.contentInset.top,
-            baseTopInset: Self.contentInsets.top,
+            baseTopInset: contentInsets.top,
             obstructionHeight: height,
             contentOffsetY: collectionView.contentOffset.y,
             minOffsetY: collectionView.minOffsetY,
@@ -1048,7 +1057,7 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
     }
 
     private func applyBottomInset() {
-        collectionView.contentInset.bottom = Self.contentInsets.bottom + bottomObstruction + bottomControlReserve
+        collectionView.contentInset.bottom = contentInsets.bottom + bottomObstruction + bottomControlReserve
         collectionView.verticalScrollIndicatorInsets.bottom = bottomObstruction
         // Room given back leaves no blank space past the end at rest.
         if !collectionView.isTracking, !collectionView.isDecelerating, !latch.isUserScrolling,
@@ -1181,7 +1190,7 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
     /// the first row has at `minOffsetY`, hiding the row above behind the
     /// top chrome instead of leaving its bottom edge in view.
     private func messageAnchorOffset(for row: ChatRow) -> CGFloat {
-        -max(0, row.topSpacing - Self.contentInsets.top)
+        -max(0, row.topSpacing - contentInsets.top)
     }
 
     private func destinationOffset(for id: ChatRowID, maxOffsetY: CGFloat? = nil) -> CGFloat? {
@@ -1640,7 +1649,7 @@ final class ChatTimelineController: UIViewController, UICollectionViewDelegate {
             itemCount: count,
             estimatedContentHeight: layout.collectionViewContentSize.height,
             minOffsetY: collectionView.minOffsetY,
-            baseBottomInset: Self.contentInsets.bottom,
+            baseBottomInset: contentInsets.bottom,
             bottomObstruction: bottomObstruction,
             collapseControlReserve: collapseControlReserve,
             jumpControlClearance: jumpControlClearance,

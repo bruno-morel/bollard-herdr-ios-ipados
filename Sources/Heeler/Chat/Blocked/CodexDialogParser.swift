@@ -164,11 +164,11 @@ private struct CodexDialogReader {
         let drafts = readOptions(in: optionRange, isQuestion: false)
         guard let title = titleAbove(optionRange.lowerBound) else {
             return unrecognized(
-                top: nil, end: footer.upperBound, footer: footer, String(localized: "The top of the approval is off screen."))
+                top: nil, end: footer.upperBound, footer: footer, String(localized: "The top of the approval is off screen."), approval: true)
         }
         let top = title.rows.lowerBound
         func fail(_ reason: String) -> DialogParseResult {
-            unrecognized(top: top, end: footer.upperBound, footer: footer, reason)
+            unrecognized(top: top, end: footer.upperBound, footer: footer, reason, approval: true)
         }
         guard let drafts else { return fail(String(localized: "The approval's options could not be read.")) }
 
@@ -616,13 +616,29 @@ private struct CodexDialogReader {
                 subject: subject))
     }
 
-    private func unrecognized(top: Int?, end: Int, footer: ClosedRange<Int>, _ reason: String) -> DialogParseResult {
+    private func unrecognized(
+        top: Int?, end: Int, footer: ClosedRange<Int>, _ reason: String, approval: Bool = false
+    ) -> DialogParseResult {
         let start = top ?? max(0, footer.lowerBound - 16)
         let excerptRows = rows[start...end].drop(while: \.isBlank)
         let fingerprintRows = excerptRows.filter { !footer.contains($0.index) }.map(\.text)
+        let numbered = numberedOptions(near: footer, from: start)
+        // Only a known approval footer and a complete Codex choice with its
+        // shortcut can supply a permission color. A cropped “Yes…” is ambiguous.
+        let roles: [Int: DialogOptionRole] = approval ? numbered.compactMapValues { raw in
+            let (label, shortcut) = DialogRowScanner.splitShortcut(raw)
+            let role = DialogRowScanner.permissionRole(for: label, shortcut: shortcut)
+            switch (role, shortcut) {
+            case (.approve?, "y"?) where label == "Yes, proceed": return .approve
+            case (.decline?, "esc"?): return .decline
+            case (.approvePersistent?, "p"?), (.approvePersistent?, "a"?): return .approvePersistent
+            case (.approveModeSwitch?, _?): return .approveModeSwitch
+            default: return nil
+            }
+        } : [:]
         return .unrecognized(
             GenericDialogExcerpt(
-                rows: Array(excerptRows), numbered: numberedOptions(near: footer, from: start), reason: reason,
+                rows: Array(excerptRows), numbered: numbered, optionRoles: roles, reason: reason,
                 fingerprint: DialogFingerprint(program: .codex, excerptRows: fingerprintRows)))
     }
 

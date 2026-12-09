@@ -421,6 +421,9 @@ struct GenericDialogExcerpt: Sendable, Hashable {
     /// colored numbers, the block above Codex's footer), so a numbered line
     /// in a plan or reply never gets a button.
     let numbered: [Int: String]
+    /// Presentation only. Unknown rows remain ordinary choices. Key delivery still
+    /// verifies the excerpt and uses the number the user actually tapped.
+    var optionRoles: [Int: DialogOptionRole] = [:]
     /// Why the screen did not parse as a known dialog.
     let reason: String
     /// Covers the excerpt's text without focus markers, for the same

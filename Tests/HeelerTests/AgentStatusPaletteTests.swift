@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 import UIKit
 
@@ -27,6 +28,56 @@ struct AgentStatusPaletteTests {
             .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
             .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return [red, green, blue, alpha]
+    }
+
+    @Test func questionChoicesHaveDistinctLegibleColorsEvenBeforeSelection() {
+        #expect(QuestionAnswerTint(role: .approve) == .approve)
+        #expect(QuestionAnswerTint(role: .decline) == .decline)
+        #expect(QuestionAnswerTint(role: .approvePersistent) == .caution)
+        #expect(QuestionAnswerTint(role: .approveModeSwitch) == .caution)
+        #expect(QuestionAnswerTint(role: .answer) == .standard)
+        #expect(QuestionAnswerTint(role: nil) == .standard)
+        for style in Self.styles {
+            let background = rgba(.systemBackground, style)
+            let inks = QuestionAnswerTint.allCases.map { rgba($0.ink, style) }
+            #expect(Set(inks.map(hex)).count == inks.count)
+            for ink in inks {
+                let wash = blend(ink, alpha: QuestionAnswerTint.washOpacity, over: background)
+                #expect(contrastRatio(ink, wash) >= 4.5)
+                #expect(hex(ink) != hex([ink[0], ink[0], ink[0], 1]))
+            }
+        }
+    }
+
+    @MainActor @Test func answerButtonsRenderTheirTintsWithAMonochromeAppAccent() throws {
+        func fill(_ view: some View, style: UIUserInterfaceStyle) throws -> [UInt8] {
+            let sample = view.frame(width: 240).tint(.gray)
+                .environment(\.colorScheme, style == .dark ? .dark : .light)
+            let image = try #require(ImageRenderer(content: sample).cgImage)
+            let patch = try #require(image.cropping(to: CGRect(x: image.width - 20, y: image.height / 2, width: 1, height: 1)))
+            let context = try #require(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            context.draw(patch, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            let pixel = try #require(context.data?.assumingMemoryBound(to: UInt8.self))
+            return (0..<3).map { pixel[$0] }
+        }
+        for style in Self.styles {
+            for tone in QuestionAnswerTint.allCases {
+                let label = "Sample option"
+                let row = BlockedOptionGroup { BlockedOptionRow(label: label, tone: tone) {} }
+                let button = Button(action: {}) { Text(label).frame(maxWidth: .infinity) }
+                    .buttonStyle(BlockedButtonStyle(tone: tone))
+                let expected = blend(rgba(tone.ink, style), alpha: QuestionAnswerTint.washOpacity,
+                                     over: rgba(.systemBackground, style)).prefix(3)
+                for pixel in try [fill(row, style: style), fill(button, style: style)] {
+                    // UIKit's renderer may blend in a different color space. The hue ordering stays the same.
+                    let peak = try #require(expected.indices.max(by: { expected[$0] < expected[$1] }))
+                    let low = try #require(expected.indices.min(by: { expected[$0] < expected[$1] }))
+                    #expect(Int(pixel[peak]) - Int(pixel[low]) >= 4, "\(tone), \(style): \(pixel)")
+                }
+            }
+        }
     }
 
     @Test func distinctAttentionLevelsGetTheirOwnHues() {

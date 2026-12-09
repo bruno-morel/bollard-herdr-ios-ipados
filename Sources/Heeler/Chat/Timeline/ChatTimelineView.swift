@@ -4,6 +4,7 @@ import UIKit
 
 /// SwiftUI's handle on `ChatTimelineController`.
 struct ChatTimelineView: UIViewControllerRepresentable {
+    @Environment(\.insideStreamPane) var insideStreamPane
     @Environment(\.bollardRailInsets) var railInsets
     @Environment(\.layoutDirection) var direction
 
@@ -62,6 +63,7 @@ struct ChatTimelineView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> ChatTimelineController {
         let controller = ChatTimelineController(actions: actions)
+        controller.setStreamComposerSpacing(insideStreamPane)
         controller.timelineModel = timelineModel
         controller.setTypography(size: textSize, font: font, scale: readingScale)
         controller.setTopObstruction(topObstruction)
@@ -78,6 +80,7 @@ struct ChatTimelineView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: ChatTimelineController, context: Context) {
         controller.actions = actions
+        controller.setStreamComposerSpacing(insideStreamPane)
         controller.timelineModel = timelineModel
         controller.setTypography(size: textSize, font: font, scale: readingScale)
         controller.setTopObstruction(topObstruction)

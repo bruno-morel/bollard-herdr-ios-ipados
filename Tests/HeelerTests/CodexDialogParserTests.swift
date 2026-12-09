@@ -308,6 +308,30 @@ struct CodexDialogParserTests {
         #expect(excerpt.rows.first?.trimmedText == "Allow the tool to read the file?")
     }
 
+    @Test("A fallback command approval keeps the colors of complete options on the Duo")
+    func fallbackCommandColors() throws {
+        let screen = ScreenFixture.synthetic([
+            "  " + SGR.bold + "Would you like to run the following command?" + SGR.reset, "",
+            "  Environment: local", "", "  Reason: Test", "",
+            "  $ check-release", // No blank row before the options.
+        ] + CodexRows.approvalOptions + ["", CodexRows.approvalFooter])
+        let excerpt = try #require(CodexDialogParser.parse(screen).excerpt)
+        #expect(excerpt.optionRoles == [1: .approve, 2: .decline])
+        #expect(excerpt.numbered == [1: "Yes, proceed (y)", 2: "No, and tell Codex what to do differently (esc)"])
+
+        let options = [
+            "  1. Yes, and don't ask again for these files (a)", "  2. Yes, proceed…",
+            "  3. Pick an environment", "  4. Yes, use a custom policy (y)",
+        ]
+        let partial = try #require(CodexDialogParser.parse(ScreenFixture.synthetic(
+            options + ["", CodexRows.approvalFooter])).excerpt)
+        #expect(partial.optionRoles == [1: .approvePersistent])
+        #expect(partial.numbered.count == 4)
+        let ordinary = try #require(CodexDialogParser.parse(ScreenFixture.synthetic(
+            ["  " + SGR.bold + "Pick a label" + SGR.reset, ""] + CodexRows.approvalOptions)).excerpt)
+        #expect(ordinary.optionRoles.isEmpty)
+    }
+
     @Test("Numbered history above an approval whose title scrolled away gets no button (synthetic)")
     func numberedHistory() throws {
         let screen = ScreenFixture.synthetic(

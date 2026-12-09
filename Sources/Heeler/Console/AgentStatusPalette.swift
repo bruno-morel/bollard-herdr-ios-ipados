@@ -53,6 +53,7 @@ enum AgentStatusPalette {
     /// and drop L until the badge text clears 4.5:1 on its wash. Muted has
     /// darker Catppuccin roles to reach for: Mocha `subtext0`,
     /// Latte `subtext1`.
+    static let blueInk = flavoured(mocha: 0x89B4FA, latte: 0x1452A4)
     static let greenInk = flavoured(mocha: 0xA6E3A1, latte: 0x0D7900)
     static let yellowInk = flavoured(mocha: 0xF9E2AF, latte: 0x9F5300)
     static let redInk = flavoured(mocha: 0xF38BA8, latte: 0xC70030)

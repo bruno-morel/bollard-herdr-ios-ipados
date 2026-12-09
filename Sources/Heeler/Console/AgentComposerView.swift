@@ -339,6 +339,7 @@ struct AgentComposerView: View {
     @State private var isSuggestionsDismissed = false
     @State private var isDropTargeted = false
     @Environment(\.themeColors) private var themeColors
+    @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var keyboardPull: CGFloat = 0
@@ -401,7 +402,8 @@ struct AgentComposerView: View {
                 )
                 .padding(.horizontal, 12)
             }
-            .padding(.vertical, 8)
+            .padding(.top, insideStreamPane && floatsOverConversation ? 2 : 8)
+            .padding(.bottom, 8)
 
         }
         .modifier(ConsoleComposerCommandRegistration(

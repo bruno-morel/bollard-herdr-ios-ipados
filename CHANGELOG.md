@@ -104,6 +104,10 @@ Entries reference the pull request that made the change.
 
 ### Fixed
 
+- The last reply in an expanded stream sits closer to the message field, with the same room for typing and keyboard controls.
+
+- Questions keeps answer buttons colored even when only numbered choices can be read. Approve is green, decline is red, broader permissions are amber, and ordinary or unknown choices are blue.
+
 - The accordion keeps the message field and its controls available while Questions is open. Send can wait for an answer, or you can decline a Codex command and send your message.
 
 - Returning to a dashboard stream with a pending command shows its confirmation and choices in Questions. The native approval choices appear above long command previews. The amber Questions shortcut sits between the worktree and change counts in the composer header.

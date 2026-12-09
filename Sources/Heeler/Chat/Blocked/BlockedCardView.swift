@@ -744,7 +744,7 @@ private struct BlockedDialogCard: View {
                     .frame(maxWidth: stacked || goes ? .infinity : nil, maxHeight: stacked ? nil : .infinity)
                     .padding(.horizontal, stacked || goes ? 0 : 4)
                 }
-                .buttonStyle(BlockedButtonStyle(tone: goes ? .filled : .destructive))
+                .buttonStyle(BlockedButtonStyle(tone: QuestionAnswerTint(role: option.role), prominent: goes))
             }
         }
     }
@@ -797,7 +797,7 @@ private struct BlockedDialogCard: View {
 
     private func answerRow(_ option: DialogOption) -> BlockedOptionRow {
         BlockedOptionRow(
-            label: option.label, detail: option.detail, emphasis: emphasis(of: option),
+            label: option.label, detail: option.detail, tone: QuestionAnswerTint(role: option.role), warning: warning(for: option),
             accessory: noteAccessory(option)
         ) {
             perform(.choose(ordinal: option.ordinal))
@@ -842,12 +842,11 @@ private struct BlockedDialogCard: View {
         }
     }
 
-    private func emphasis(of option: DialogOption) -> BlockedOptionEmphasis {
+    private func warning(for option: DialogOption) -> String? {
         switch option.role {
-        case .decline, .exitProgram: .destructive
-        case .approvePersistent: .caution(option.persistenceNote(program: dialog.program))
-        case .approveModeSwitch: .caution(String(localized: "Switches the permission mode."))
-        default: .plain
+        case .approvePersistent: option.persistenceNote(program: dialog.program)
+        case .approveModeSwitch: String(localized: "Switches the permission mode.")
+        default: nil
         }
     }
 
@@ -947,7 +946,7 @@ private struct BlockedDialogCard: View {
                         Text(removes ? "Remove Note" : "Save Note")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(BlockedButtonStyle(tone: .filled))
+                    .buttonStyle(BlockedButtonStyle(prominent: true))
                     .disabled(openNote.isEmpty && !hasText)
                 }
             }
@@ -1110,7 +1109,7 @@ private struct BlockedDialogCard: View {
             Text("Decline with Note")
                 .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity)
         }
-        .buttonStyle(BlockedButtonStyle(tone: .destructive))
+        .buttonStyle(BlockedButtonStyle(tone: .decline))
     }
 
     private func allowWithNoteButton(_ allow: DialogOption, stacked: Bool) -> some View {
@@ -1120,7 +1119,7 @@ private struct BlockedDialogCard: View {
             Text("Allow with Note")
                 .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity)
         }
-        .buttonStyle(BlockedButtonStyle(tone: .filled))
+        .buttonStyle(BlockedButtonStyle(tone: .approve, prominent: true))
     }
 
     /// The plan's feedback row: sent back, or approved with the note, which
@@ -1134,6 +1133,7 @@ private struct BlockedDialogCard: View {
                 Button("Send Back") { perform(.respond(ordinal: field.ordinal, text: text)) }
                 if approvesWithNote {
                     Button("Approve with Note") { perform(.approvePlan(note: text)) }
+                        .buttonStyle(BlockedButtonStyle(tone: QuestionAnswerTint(role: approval?.role), isCompact: true))
                 }
             }
             .buttonStyle(BlockedButtonStyle(isCompact: true))
@@ -1527,56 +1527,60 @@ struct BlockedPrimaryButton: View {
             Text(verbatim: title)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(BlockedButtonStyle(tone: .filled))
+        .buttonStyle(BlockedButtonStyle(prominent: true))
     }
 }
 
-/// A card's buttons that stand by themselves: the filled one, and quiet
-/// ones on the fill the answers' list has.
-struct BlockedButtonStyle: ButtonStyle {
-    var reading = ChatReadingFonts()
-    enum Tone {
-        case filled
-        case quiet
-        case destructive
+/// Color is independent of focus, selection and the app's accent setting.
+enum QuestionAnswerTint: CaseIterable {
+    case standard, approve, decline, caution
+
+    init(role: DialogOptionRole?) {
+        switch role {
+        case .approve, .trust: self = .approve
+        case .decline, .cancel, .exitProgram: self = .decline
+        case .approvePersistent, .approveModeSwitch: self = .caution
+        default: self = .standard
+        }
     }
 
-    var tone: Tone = .quiet
+    var ink: UIColor {
+        switch self {
+        case .standard: AgentStatusPalette.blueInk
+        case .approve: AgentStatusPalette.greenInk
+        case .decline: AgentStatusPalette.redInk
+        case .caution: AgentStatusPalette.yellowInk
+        }
+    }
+
+    var color: Color { Color(uiColor: ink) }
+    static let washOpacity = 0.12
+    // Use one opaque base so tinted labels keep their contrast on nested cards.
+    var surface: some View {
+        Color(uiColor: .systemBackground).overlay(color.opacity(Self.washOpacity))
+    }
+}
+
+struct BlockedButtonStyle: ButtonStyle {
+    var reading = ChatReadingFonts()
+    var tone: QuestionAnswerTint = .standard
+    var prominent = false
     /// A smaller button, for a step beside a field rather than an answer.
     var isCompact = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(isCompact ? reading.subheadline : tone == .filled ? reading.body.weight(.semibold) : reading.body)
+            .font(isCompact ? reading.subheadline : prominent ? reading.body.weight(.semibold) : reading.body)
             .multilineTextAlignment(.center)
-            .foregroundStyle(foreground)
+            .foregroundStyle(tone.color)
             .padding(.horizontal, BlockedCardStyle.rowInset)
             .padding(.vertical, reading.spacing(isCompact ? 6 : 10))
             .frame(minHeight: isCompact ? 40 : 46)
-            .background(fill, in: BlockedCardStyle.shape)
+            .background { tone.surface.clipShape(BlockedCardStyle.shape) }
             .contentShape(BlockedCardStyle.shape)
             .opacity(configuration.isPressed ? 0.6 : isEnabled ? 1 : 0.45)
     }
-
-    private var foreground: Color {
-        switch tone {
-        case .filled: .white
-        case .quiet: .primary
-        case .destructive: .red
-        }
-    }
-
-    private var fill: Color {
-        tone == .filled ? .accentColor : ThemeVeil.control
-    }
-}
-
-enum BlockedOptionEmphasis: Equatable {
-    case plain
-    case destructive
-    /// Plain, with a line saying what else choosing it does.
-    case caution(String)
 }
 
 /// A card's answers as the rows of one list: a question's, or the ones past
@@ -1616,7 +1620,8 @@ struct BlockedOptionRow: View {
 
     let label: String
     var detail: String? = nil
-    var emphasis: BlockedOptionEmphasis = .plain
+    var tone: QuestionAnswerTint = .standard
+    var warning: String? = nil
     var mark: Mark = .none
     var accessory: Accessory? = nil
     let action: () -> Void
@@ -1649,13 +1654,13 @@ struct BlockedOptionRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: label)
                         .font(reading.callout.weight(isOn ? .semibold : .regular))
-                        .foregroundStyle(emphasis == .destructive ? Color.red : .primary)
+                        .foregroundStyle(tone.color)
                     if let detail, !detail.isEmpty, detail != label {
                         Text(verbatim: detail)
                             .font(reading.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    if case .caution(let warning) = emphasis {
+                    if let warning {
                         Label(warning, systemImage: "exclamationmark.triangle.fill")
                             .font(reading.caption)
                             .foregroundStyle(BlockedCardStyle.caution)
@@ -1670,7 +1675,7 @@ struct BlockedOptionRow: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
         }
-        .buttonStyle(BlockedRowStyle())
+        .buttonStyle(BlockedRowStyle(tint: tone))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -1702,7 +1707,7 @@ struct BlockedOptionRow: View {
         if let name {
             Image(systemName: name)
                 .font(reading.font(.title3, .title3))
-                .foregroundStyle(isOn ? Color.accentColor : Color(uiColor: .tertiaryLabel))
+                .foregroundStyle(tone.color)
                 .frame(width: Self.markWidth)
                 .accessibilityHidden(true)
         }
@@ -1710,12 +1715,15 @@ struct BlockedOptionRow: View {
 }
 
 private struct BlockedRowStyle: ButtonStyle {
+    var tint: QuestionAnswerTint? = nil
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            // A shape, as a diff's tints are (`BlockedChangeBox`).
-            .background { Rectangle().fill(configuration.isPressed ? ThemeVeil.control : .clear) }
+            .background {
+                if let tint { tint.surface }
+            }
+            .overlay { if configuration.isPressed { ThemeVeil.control.allowsHitTesting(false) } }
             .opacity(isEnabled ? 1 : 0.45)
     }
 }
