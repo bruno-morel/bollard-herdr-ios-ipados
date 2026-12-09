@@ -3,6 +3,7 @@ import SwiftUI
 public struct BollardDashboardView: View {
     @State private var dashboard = Dashboard()
     @State private var folded = false
+    @State private var samplePort: String?
     @FocusState private var composer: Stream.ID?
 
     public init() {}
@@ -14,6 +15,11 @@ public struct BollardDashboardView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
                 .toolbar { ToolbarItem(placement: .primaryAction) { hostGear } }
+        }
+        .alert("Sample port address", isPresented: Binding(get: { samplePort != nil }, set: { if !$0 { samplePort = nil } })) {
+            Button("OK") { samplePort = nil }
+        } message: {
+            Text(verbatim: samplePort ?? "")
         }
     }
 
@@ -187,13 +193,29 @@ public struct BollardDashboardView: View {
                 Label(row.id == .work ? "Work · Idle" : "Studio · \(row.question == nil ? "Idle" : "Needs you")",
                       systemImage: row.question == nil ? "moon" : "questionmark.bubble")
             case .docker:
-                Label(row.id == .work ? "web · Running · :3000" : "No containers running",
-                      systemImage: row.id == .work ? "circle.fill" : "shippingbox")
+                if row.id == .work, let containers = Self.sampleContainers {
+                    BollardContainerCards(containers, host: "example.invalid") { samplePort = $0 }
+                } else {
+                    Text("No containers")
+                }
             case .git:
                 Text(verbatim: "\(row.branch) · \(row.id == .work ? "Clean" : "1 changed file")")
             }
         }
     }
+
+    static let sampleContainers = try? JSONDecoder().decode(BollardContainers.self, from: Data(#"""
+    {"state":"active","services":[
+        {"Service":"web","State":"running","Health":"healthy","UptimeSeconds":7200,"Metrics":{"MemUsage":"24MiB / 8GiB"},
+         "Publishers":[{"TargetPort":80,"PublishedPort":3000}]},
+        {"Service":"postgres","State":"running","Health":"healthy","UptimeSeconds":7200,"Metrics":{"MemUsage":"32MiB / 8GiB"},
+         "Publishers":[{"TargetPort":5432,"PublishedPort":5432}]},
+        {"Service":"redis","State":"running","Health":"healthy","UptimeSeconds":3600,"Metrics":{"MemUsage":"9MiB / 8GiB"},
+         "Publishers":[{"TargetPort":6379,"PublishedPort":6379}]},
+        {"Service":"worker","State":"running","UptimeSeconds":1800,"Restarts":1},
+        {"Service":"migrate","State":"exited","Status":"Exited (0)"}
+    ]}
+    """#.utf8))
 }
 
 #Preview { BollardDashboardView() }

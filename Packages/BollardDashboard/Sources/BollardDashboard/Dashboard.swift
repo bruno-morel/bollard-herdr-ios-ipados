@@ -119,12 +119,14 @@ public struct BollardContainers: Decodable {
     public let services: [Service]
 
     public struct Service: Decodable {
-        public let name, service, state, status: String?
+        public let name, service, state, status, health: String?
+        public let uptimeSeconds, restarts: Int?
         public let metrics: Metrics?
         private let publishers: [Port]?
 
         enum CodingKeys: String, CodingKey {
             case name = "Name", service = "Service", state = "State", status = "Status"
+            case health = "Health", uptimeSeconds = "UptimeSeconds", restarts = "Restarts"
             case metrics = "Metrics", publishers = "Publishers"
         }
 

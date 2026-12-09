@@ -153,13 +153,7 @@ struct BollardCheckoutInfo: View {
                 else if changes.isStatusTruncated { Text("At least \(changes.files.count) changed files") }
                 else { Text("Changed files: \(changes.files.count)") }
             case .containers(let snapshot):
-                if snapshot.services.isEmpty {
-                    Text(snapshot.state == "unprepared" ? "No Docker stack prepared" : "No containers")
-                }
-                ForEach(snapshot.services.indices, id: \.self) { index in
-                    let service = snapshot.services[index]
-                    BollardContainerRow(service: service, hostAddress: hostAddress)
-                }
+                BollardContainerCards(snapshot, host: hostAddress) { UIPasteboard.general.string = $0 }
             }
             Button { revision += 1 } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                 .foregroundStyle(.tint).frame(minHeight: 44)
@@ -198,74 +192,6 @@ struct BollardCheckoutInfo: View {
         } catch {
             if !Task.isCancelled { reading = .message(error.localizedDescription) }
         }
-    }
-}
-
-private struct BollardContainerRow: View {
-    @Environment(\.bollardInfoDetailFont) private var detailFont
-    @Environment(\.bollardCompactInfo) private var compact
-    let service: BollardContainers.Service
-    let hostAddress: String?
-
-    var body: some View {
-        let endpoints = service.endpoints(host: hostAddress)
-        VStack(alignment: .leading, spacing: compact ? 0 : 2) {
-            if let first = endpoints.first {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            name.fixedSize()
-                            if compact { metrics }
-                        }
-                        Spacer(minLength: 0)
-                        controls(first)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        name
-                        if compact { metrics }
-                        controls(first)
-                    }
-                }
-                ForEach(endpoints.dropFirst(), id: \.self) { controls($0) }
-            } else {
-                name
-            }
-            if !compact || endpoints.isEmpty { metrics }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var metrics: some View {
-        Text(verbatim: [service.status ?? service.state, service.metrics?.memory]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(detailFont)
-    }
-
-    private var name: some View {
-        Text(verbatim: service.service ?? service.name ?? String(localized: "Container")).bold()
-    }
-
-    private func controls(_ endpoint: BollardContainers.Endpoint) -> some View {
-        HStack(spacing: 0) {
-            if let address = endpoint.address {
-                Button { UIPasteboard.general.string = address } label: {
-                    HStack(spacing: 4) {
-                        Text(verbatim: endpoint.label).monospacedDigit()
-                        Image(systemName: "doc.on.doc")
-                    }
-                    .font(detailFont).padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(.quaternary, in: .capsule)
-                    .frame(minWidth: 44, minHeight: 44)
-                }.accessibilityLabel("Copy address").accessibilityValue(Text(verbatim: address))
-            } else {
-                Text(verbatim: endpoint.label).font(detailFont.monospacedDigit())
-            }
-            if let url = endpoint.browserURL {
-                Link(destination: url) {
-                    Image(systemName: "arrow.up.right.square").frame(width: 44, height: 44)
-                }.accessibilityLabel("Open in Browser").accessibilityValue(Text(verbatim: url.absoluteString))
-            }
-        }
-        .buttonStyle(.borderless)
     }
 }
 

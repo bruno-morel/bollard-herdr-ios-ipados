@@ -171,6 +171,28 @@ import Testing
 }
 
 #if os(macOS)
+@MainActor @Test func fiveDockerCardsFitAnInspectorAndUseExtraWidth() throws {
+    let stack = try #require(BollardDashboardView.sampleContainers)
+    func height(width: CGFloat, foldedScale: CGFloat = 1) throws -> Int {
+        let view = BollardContainerCards(stack, host: "example.invalid", copyAddress: { _ in })
+            .environment(\.foldedReadingScale, foldedScale)
+            .dynamicTypeSize(.large)
+            .frame(width: width)
+            .fixedSize(horizontal: false, vertical: true)
+        let image = try #require(ImageRenderer(content: view).cgImage)
+        #expect(image.width == Int(width))
+        return image.height
+    }
+    let standard = try height(width: 250)
+    #expect(standard > 150 && standard <= 260)
+    #expect(try height(width: 250, foldedScale: 0.8) <= standard)
+    #expect(try height(width: 520) < standard)
+    #expect(try height(width: 144) >= standard)
+    #expect(stack.services.first?.health == "healthy")
+    #expect(stack.services.first?.uptimeSeconds == 7200)
+    #expect(stack.services[3].restarts == 1)
+}
+
 @MainActor @Test func rotatingTheSplitPlacesTheSameGroupsAcrossTheMidpoint() throws {
     for direction in [LayoutDirection.leftToRight, .rightToLeft] {
         for stacked in [false, true] {

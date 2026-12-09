@@ -35,7 +35,24 @@ final class DashboardUITests: XCTestCase {
         XCTAssertTrue(agent.isHittable)
         containers.tap()
         XCTAssertTrue(containers.isSelected)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", ":3000")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["4/5 running"].exists)
+        let viewportTop = containers.frame.maxY
+        let viewportBottom = app.textFields["bollard.composer"].frame.minY
+        for service in ["web", "postgres", "redis"] {
+            let name = app.staticTexts[service]
+            XCTAssertTrue(name.exists)
+            XCTAssertGreaterThanOrEqual(name.frame.minY, viewportTop)
+            XCTAssertLessThanOrEqual(name.frame.maxY, viewportBottom)
+        }
+        let copyPort = app.buttons.matching(NSPredicate(format: "label == %@ AND value == %@", "Copy address", "example.invalid:3000")).firstMatch
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Open in Browser", "http://example.invalid:3000")).firstMatch.isHittable)
+        // Tap the visible card in place. An element tap can scroll the outer accordion.
+        let point = copyPort.frame
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: point.midX - app.frame.minX, dy: point.midY - app.frame.minY)).tap()
+        let address = app.alerts["Sample port address"]
+        XCTAssertTrue(address.staticTexts["example.invalid:3000"].waitForExistence(timeout: 3))
+        address.buttons["OK"].tap()
         branch.tap()
         XCTAssertTrue(app.staticTexts["release-checks · Clean"].exists)
         agent.tap()

@@ -306,14 +306,15 @@ public extension EnvironmentValues {
 
 /// Apply to readings and their Settings preview. Toolbar buttons keep their system sizing.
 public struct BollardInfoTypography: ViewModifier {
+    private let pointOffset: Int
     @AppStorage(BollardInfoTextSize.key) private var basePoints = BollardInfoTextSize.defaultPoints
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
     @Environment(\.foldedReadingScale) private var foldedScale
 
-    public init() {}
+    public init(pointOffset: Int = 0) { self.pointOffset = pointOffset }
 
     public func body(content: Content) -> some View {
-        let points = CGFloat(BollardInfoTextSize.clamped(basePoints))
+        let points = CGFloat(BollardInfoTextSize.clamped(basePoints + pointOffset))
         let scale = textScale * foldedScale
         content
             .font(.system(size: points * scale))

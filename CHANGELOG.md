@@ -9,6 +9,8 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- The Docker information pane shows a running count and one compact card per container, with health, uptime, memory, and published ports. Wider panes fit cards side by side.
+
 - Drag the information pane’s inside edge to adjust its width. A floating pane also has a bottom grip for height. Each stream remembers its size. Double-tap a grip to restore automatic sizing.
 
 - The information pane opens beside or over the agent’s output, below the stream toolbar and above the full-width message controls, including while typing.
