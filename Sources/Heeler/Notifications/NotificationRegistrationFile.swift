@@ -54,6 +54,7 @@ struct NotificationDeviceEntry: Sendable, Equatable {
     /// running in that session.
     let session: String
     let notify: NotificationTriggerPreferences
+    var deviceRelay: String? = nil
 
     /// Whose entry this is, for finding it again in a file.
     var owner: NotificationRegistrationOwner {
@@ -62,7 +63,7 @@ struct NotificationDeviceEntry: Sendable, Equatable {
 
     /// The wire form of this entry, keyed per the contract table.
     fileprivate var wireValue: JSONValue {
-        .object([
+        var fields: [String: JSONValue] = [
             "token": .string(token.hex),
             "key": .string(key.base64URLEncodedString()),
             "env": .string(token.environment.rawValue),
@@ -71,7 +72,9 @@ struct NotificationDeviceEntry: Sendable, Equatable {
                 "blocked": .bool(notify.blocked),
                 "done": .bool(notify.done),
             ]),
-        ])
+        ]
+        if let deviceRelay { fields["relay_url"] = .string(deviceRelay) }
+        return .object(fields)
     }
 }
 
@@ -370,6 +373,12 @@ struct NotificationRegistrationFile: Sendable, Equatable {
         return NotificationTriggerPreferences(
             blocked: entry["notify"]?["blocked"] == .bool(true),
             done: entry["notify"]?["done"] == .bool(true))
+    }
+
+    func hasDeviceRelay(for owner: NotificationRegistrationOwner) -> Bool {
+        guard let i = ownIndex(of: owner), let text = devices[i]["relay_url"]?.stringValue,
+              let url = URL(string: text) else { return false }
+        return NotificationRelaySettings.isBollardRelay(url)
     }
 
     /// The serialized file for an atomic whole-file replace. Sorted keys keep

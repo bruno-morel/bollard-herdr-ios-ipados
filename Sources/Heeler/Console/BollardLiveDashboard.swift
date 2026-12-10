@@ -13,26 +13,34 @@ struct BollardLiveDashboard: View {
     @SceneStorage("bollard.lanes.v1") private var oldLanes = Data()
     @SceneStorage("bollard.focus.v1") private var oldFocus = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @SceneStorage("bollard.split.enabled") private var wantsSplit = false
+    @SceneStorage("bollard.split.enabled") private var wantsSplit = UserDefaults.standard.bool(forKey: "bollard.lastSplitEnabled.v2")
     @SceneStorage("bollard.split.arrangement") private var savedArrangement: Data?
     @State private var arrangement = BollardSplitStreams()
     @State private var onInnerDisplay: Bool?
     @State private var leftLandings = 0
     @State private var rightLandings = 0
     @State private var rightTool: StreamTool = .conversation
+    @State private var splitKeyboard = SplitComposerKeyboard()
     @State private var rightKeyboard = TerminalKeyboardHandoff(hardwareKeyboard: .system)
     @State private var rightInset = TerminalKeyboardInset()
     @State private var keyboard = TerminalKeyboardHandoff(hardwareKeyboard: .system)
     @State private var inset = TerminalKeyboardInset()
     @State private var railBand = NavigationBarBand()
+    @State private var attentionScene = UUID()
+    @Environment(\.scenePhase) private var attentionPhase
     @State private var sheet: DashboardSheet?
+    @SceneStorage("bollard.openStreams.v2") private var openStreamData = UserDefaults.standard.data(forKey: "bollard.lastOpenStreams.v2") ?? Data()
+    @SceneStorage("bollard.mobileOnlyStreams.v1") private var legacyMobileStreams = Data()
+    @State private var syncError: String?
+    @State private var syncNote: String?
+    @State private var syncCount = 0
     @State private var folded = false
     @State private var tool: StreamTool = .conversation
     @State private var settingsHost: UUID?
     @State private var showHelper = false
 
     private enum DashboardSheet: Int, Identifiable {
-        case hosts, settings, addStream
+        case hosts, settings, addStream, questions
         var id: Self { self }
     }
 
@@ -88,6 +96,8 @@ struct BollardLiveDashboard: View {
                     }
                 }
                 .background { NavigationBarTopReader(inWindow: true) { railBand = $0 }.allowsHitTesting(false) }
+                .environment(\.bollardSyncDesktop, syncDesktop)
+                .environment(\.bollardRequestPlacement, placementAction)
                 .environment(\.bollardRailBand, railBand)
                 .prioritizesVerticalDetailToolbar()
                 .modifier(FoldedDisplayTypography(hasDivision: onInnerDisplay))
@@ -102,11 +112,31 @@ struct BollardLiveDashboard: View {
             return false
         } action: { onInnerDisplay = $0 }
         .onAppear {
-            if let savedArrangement, let restored = try? JSONDecoder().decode(BollardSplitStreams.self, from: savedArrangement) {
+            if let savedArrangement = savedArrangement ?? UserDefaults.standard.data(forKey: "bollard.lastSplit.v2"), let restored = try? JSONDecoder().decode(BollardSplitStreams.self, from: savedArrangement) {
                 arrangement = restored
             }
         }
-        .onChange(of: arrangement) { _, value in savedArrangement = try? JSONEncoder().encode(value) }
+        .alert("Desktop workstreams", isPresented: Binding(get: { syncError != nil }, set: { if !$0 { syncError = nil } })) {
+            Button("OK") { syncError = nil }
+        } message: { Text(syncError ?? "") }
+        .overlay(alignment: .bottom) {
+            if let syncNote {
+                Text(syncNote).font(.callout).padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(.regularMaterial, in: Capsule()).padding(.bottom, 8)
+                    .allowsHitTesting(false)
+            }
+        }
+        .task(id: syncCount) {
+            guard syncNote != nil else { return }
+            do { try await Task.sleep(for: .seconds(2)); syncNote = nil } catch {}
+        }
+        .onChange(of: arrangement) { _, value in
+            savedArrangement = try? JSONEncoder().encode(value)
+            if !openStreamData.isEmpty { UserDefaults.standard.set(savedArrangement, forKey: "bollard.lastSplit.v2") }
+        }
+        .onChange(of: wantsSplit) { _, value in
+            if !openStreamData.isEmpty { UserDefaults.standard.set(value, forKey: "bollard.lastSplitEnabled.v2") }
+        }
     }
 
     private var streams: some View {
@@ -116,23 +146,33 @@ struct BollardLiveDashboard: View {
         let rows = Dictionary(uniqueKeysWithValues: app.console.agents.map { ($0.id, $0) })
         let states = conversationStates(choices, rows: rows)
         let liveRows = Dictionary(uniqueKeysWithValues: choices.compactMap { pin in rows[pin.agentID].map { (pin, $0) } })
-        let focused = live ?? selected
+        let configured = openStreams
+        let visible = configured?.visible(live: choices, readyHosts: readyHostIDs) ?? choices
+        let focused = configured != nil ? (visible.first(where: { live?.matches($0) == true }) ?? visible.first) : live ?? selected
         // Console ordering can change with activity. Keep headers in terminal order.
-        var roster = choices
+        var roster = visible
         let remembered = isSplit ? [selected, arrangement.left, arrangement.right] : [selected]
-        for pin in remembered.compactMap({ $0 }) where !roster.contains(where: pin.matches) {
+        for pin in remembered.compactMap({ $0 }) where configured == nil && !roster.contains(where: pin.matches) {
             roster.append(pin)
         }
-        let pins = roster.sorted { a, b in
+        let pins = configured != nil ? visible : roster.sorted { a, b in
             if a.host != b.host { return a.host.uuidString < b.host.uuidString }
             if a.pane != b.pane { return a.pane.localizedStandardCompare(b.pane) == .orderedAscending }
             return (a.created ?? 0) < (b.created ?? 0)
         }
+        let reading = (sheet == .questions || (sheet == nil && pins.contains { pin in
+            isExpanded(pin) && toolBinding(for: isSplit ? arrangement.side(of: pin) : nil).wrappedValue == .questions
+        })) && attentionPhase == .active
         return Group {
             if pins.isEmpty {
                 VStack {
                     Spacer()
-                    Text("No connected agents")
+                    if configured != nil {
+                        Text("No open streams")
+                        Text("Add a stream here or sync from desktop again.")
+                            .font(.callout).foregroundStyle(.secondary)
+                        Button("Add stream", action: openStreamPicker)
+                    } else { Text("No connected agents") }
                     Button("Manage hosts", action: openHosts).foregroundStyle(.tint)
                     Spacer()
                 }
@@ -141,6 +181,7 @@ struct BollardLiveDashboard: View {
                 BollardSplitDeck(stacked: railBand.portraitWindow) { side in
                     column(side, pins: pins, rows: liveRows, states: states, offersFoldedActions: side == actionsSide)
                 }
+                .environment(\.splitComposerKeyboard, splitKeyboard)
             } else {
                 column(nil, pins: pins, rows: liveRows, states: states, offersFoldedActions: true)
             }
@@ -153,11 +194,26 @@ struct BollardLiveDashboard: View {
             }
             folded = false
         }
+        .onChange(of: canReadDesktop, initial: true) { _, ready in
+            // Preserve the old view on upgrade once, then stop following desktop changes.
+            if ready, openStreamData.isEmpty, UserDefaults.standard.bool(forKey: "bollard.followDesktop.v1") {
+                var view = desktopSnapshot()
+                let old = (try? JSONDecoder().decode([BollardPin].self, from: legacyMobileStreams)) ?? []
+                for pin in choices where old.contains(where: pin.matches) { view.add(pin) }
+                saveOpenStreams(view)
+            }
+        }
+        .onChange(of: visible, initial: true) { _, list in
+            guard configured != nil, router.pendingTarget == nil, router.questionLanding == nil,
+                  let next = list.first, !list.contains(where: { selectedPin?.matches($0) == true }) else { return }
+            if isSplit { arrangement.open(next) }
+            select(next)
+        }
         .onChange(of: choices, initial: true) { _, current in
             if isSplit { arrangement.seedIfNeeded(with: pins, focus: focused) }
             if let id = router.path.last {
                 if selectedPin?.agentID != id { land(id, choices: current) }
-            } else if router.pendingTarget == nil,
+            } else if configured == nil, router.pendingTarget == nil,
                       let active = selectedPin ?? current.first, current.contains(where: active.matches) {
                 select(active)
             }
@@ -173,15 +229,51 @@ struct BollardLiveDashboard: View {
                 }
             }
         }
+        .onChange(of: reading, initial: true) { _, visible in app.bannerStore.questionsVisible(visible, in: attentionScene) }
+        .onDisappear { app.bannerStore.questionsVisible(false, in: attentionScene) }
+        .onChange(of: router.questionLandingCount, initial: true) { _, _ in openPendingQuestions(pins) }
+        .onChange(of: pins) { _, current in openPendingQuestions(current) }
         .sheet(item: $sheet) { item in
             switch item {
+            case .questions:
+                NavigationStack {
+                    List {
+                        let parents = choices.filter { pin in
+                            let ids = states[pin.agentID]?.requests.map(\.id) ?? []
+                            return !ids.isEmpty && !choices.contains { other in
+                                other.host == pin.host && other != pin && states[other.agentID]?.requests.contains { $0.id == pin.pane } == true
+                            }
+                        }
+                        if parents.isEmpty { Text("No unanswered questions") }
+                        ForEach(parents, id: \.self) { pin in
+                            Section(pin.name) {
+                                ForEach(states[pin.agentID]?.requests ?? []) { request in
+                                    Button {
+                                        sheet = nil
+                                        rememberMobile(pin, request: false)
+                                        activate(pin)
+                                        toolBinding(for: isSplit ? arrangement.side(of: pin) : nil).wrappedValue = .questions
+                                    } label: {
+                                        VStack(alignment: .leading) {
+                                            Text(request.title.isEmpty ? request.name : request.title)
+                                            if !request.message.isEmpty { Text(request.message).font(.caption).foregroundStyle(.secondary) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .navigationTitle("Questions")
+                    .toolbar { Button("Close") { sheet = nil } }
+                }
             case .addStream:
                 BollardStreamPicker(hosts: app.hostStore.consoleHosts.filter { $0.serverKind == .herdrCore },
                     pins: choices, initialPin: selectedPin, console: app.console, split: isSplit, stacked: railBand.portraitWindow,
                     open: { requested, side in
                         guard let pin = candidates().first(where: requested.matches) else { return }
+                        rememberMobile(pin, request: true)
                         if isSplit, let side, arrangement.side(of: pin) != side {
-                            arrangement.move(pin, among: candidates())
+                            arrangement.move(pin, among: openStreams?.visible(live: candidates(), readyHosts: readyHostIDs) ?? candidates())
                         }
                         activate(pin)
                         toolBinding(for: isSplit ? arrangement.side(of: pin) : nil).wrappedValue =
@@ -286,7 +378,7 @@ struct BollardLiveDashboard: View {
                 .onPreferenceChange(StreamInputFocusKey.self) { id in
                     if side != nil, id == pin.agentID { focus(pin) }
                 }
-                .simultaneousGesture(TapGesture().onEnded { if side != nil { focus(pin) } })
+                .modifier(StreamPaneTapFocus(enabled: side != nil, select: { focus(pin) }))
             }
         }
     }
@@ -308,10 +400,15 @@ struct BollardLiveDashboard: View {
 
     private func closed(_ pin: BollardPin) {
         if isSplit, isExpanded(pin) { arrangement.collapse(arrangement.side(of: pin)) }
+        if var configured = openStreams {
+            configured.remove(pin)
+            saveOpenStreams(configured)
+        }
         guard selectedPin?.matches(pin) == true else { return }
         saved = Data()
         router.path = []
-        if let other = candidates().first(where: { !$0.matches(pin) }) { activate(other) }
+        let live = candidates()
+        if let other = (openStreams?.visible(live: live, readyHosts: readyHostIDs) ?? live).first(where: { !$0.matches(pin) }) { activate(other) }
     }
 
     private func conversationStates(_ choices: [BollardPin], rows: [ConsoleAgent.ID: ConsoleAgent])
@@ -334,6 +431,94 @@ struct BollardLiveDashboard: View {
         return states
     }
 
+    private var openStreams: BollardOpenStreams? {
+        guard !openStreamData.isEmpty else { return nil }
+        return try? JSONDecoder().decode(BollardOpenStreams.self, from: openStreamData)
+    }
+
+    private func saveOpenStreams(_ streams: BollardOpenStreams) {
+        guard let data = try? JSONEncoder().encode(streams) else { return }
+        openStreamData = data
+        // Scene restoration keeps independent windows. A cold launch without a
+        // restored scene also starts from the most recently edited mobile roster.
+        UserDefaults.standard.set(data, forKey: "bollard.lastOpenStreams.v2")
+    }
+
+    private var readyHostIDs: Set<UUID> {
+        Set(app.hostStore.consoleHosts.filter { host in
+            guard app.console.isHostReadyForInput(host.id), !app.console.hostsAwaitingSnapshot.contains(host.id) else { return false }
+            if host.serverKind == .herdrCore {
+                guard let core = app.console.coreProjection(on: host.id), !core.isAwaitingSnapshot, core.inventoryCore != nil else { return false }
+            }
+            return true
+        }.map(\.id))
+    }
+
+    private var canReadDesktop: Bool {
+        let sources = app.hostStore.consoleHosts.filter { $0.serverKind == .herdrCore }
+        let ready = readyHostIDs
+        return !sources.isEmpty && sources.allSatisfy { ready.contains($0.id) }
+    }
+
+    private func desktopSnapshot() -> BollardOpenStreams {
+        BollardDesktopSync.snapshot(candidates().map { pin in
+            let labels = app.console.coreProjection(on: pin.host)?.terminalRecord(at: pin.pane)?.labels
+            return (pin, labels?[BollardDesktopSync.openLabel], labels?[BollardDesktopSync.positionLabel])
+        })
+    }
+
+    private func syncDesktop() {
+        guard canReadDesktop else {
+            syncError = String(localized: "Wait for your Herdr hosts to connect, then sync again. Your open streams haven’t changed.")
+            return
+        }
+        let snapshot = desktopSnapshot()
+        let imported = BollardSplitStreams(importing: snapshot.pins, rightGroup: snapshot.rightGroup)
+        let next = selectedPin.flatMap { old in snapshot.pins.first(where: old.matches) } ?? snapshot.pins.first
+        saveOpenStreams(snapshot)
+        arrangement = imported
+        wantsSplit = !snapshot.rightGroup.isEmpty
+        if let next { arrangement.open(next) }
+        savedArrangement = try? JSONEncoder().encode(arrangement)
+        UserDefaults.standard.set(savedArrangement, forKey: "bollard.lastSplit.v2")
+        UserDefaults.standard.set(wantsSplit, forKey: "bollard.lastSplitEnabled.v2")
+        folded = false
+        tool = .conversation
+        rightTool = .conversation
+        if let next { select(next) }
+        else { saved = Data(); router.path = [] }
+        syncNote = String(localized: "Synced from desktop")
+        syncCount += 1
+        UIAccessibility.post(notification: .announcement, argument: syncNote)
+    }
+
+    private func isDesktopOpen(_ pin: BollardPin) -> Bool {
+        let stamp = app.console.coreProjection(on: pin.host)?.desktopMembership.stamps[pin.pane]
+        return BollardDesktopSync.isDesktopOpen(pin, stamp: stamp)
+    }
+
+    private func rememberMobile(_ pin: BollardPin, request: Bool) {
+        if var configured = openStreams, !configured.pins.contains(where: pin.matches) {
+            configured.add(pin)
+            saveOpenStreams(configured)
+        }
+        if request, !isDesktopOpen(pin), ["studio", "work"].contains(pin.role) { requestPlacement(pin) }
+    }
+
+    private var placementAction: BollardPlacementAction? {
+        guard let pin = selectedPin, isExpanded(pin), !isDesktopOpen(pin),
+              ["studio", "work"].contains(pin.role), candidates().contains(where: pin.matches) else { return nil }
+        return BollardPlacementAction(pin: pin, perform: { requestPlacement(pin) })
+    }
+
+    private func requestPlacement(_ pin: BollardPin) {
+        guard let projection = app.console.coreProjection(on: pin.host) else { return }
+        Task {
+            do { try await projection.requestDesktopPlacement(pin) }
+            catch { syncError = error.localizedDescription }
+        }
+    }
+
     private func openStreamPicker() { sheet = .addStream }
     private func openSettings() { sheet = .settings }
 
@@ -343,6 +528,7 @@ struct BollardLiveDashboard: View {
 
     private var hostMenu: some View {
         Menu("Hosts and settings", systemImage: "gearshape") {
+            Button("Sync from desktop", systemImage: "arrow.triangle.2.circlepath", action: syncDesktop)
             Button("Manage hosts", systemImage: "server.rack", action: openHosts)
             Button("Settings", systemImage: "gearshape", action: openSettings)
         }
@@ -361,12 +547,45 @@ struct BollardLiveDashboard: View {
         if router.path.last != pin.agentID { router.path = [pin.agentID] }
     }
 
+    private func openPendingQuestions(_ pins: [BollardPin]) {
+        guard let target = router.questionLanding else { return }
+        if target.opensInbox { sheet = .questions }
+        else if let pin = (pins + candidates()).first(where: { $0.agentID == target.agentID }) {
+            rememberMobile(pin, request: false)
+            sheet = nil
+            activate(pin)
+            toolBinding(for: isSplit ? arrangement.side(of: pin) : nil).wrappedValue = .questions
+        } else { return }
+        router.questionLanding = nil
+    }
+
     private func land(_ id: ConsoleAgent.ID, choices: [BollardPin]) {
         guard let pin = choices.first(where: { $0.agentID == id }) else { return }
         // Restoring a scene route must not override a pin protecting a recycled address.
         if let selectedPin, selectedPin.agentID == id && !selectedPin.matches(pin) { return }
+        if sheet == .questions || router.questionLanding?.opensInbox == true { return }
         sheet = nil
+        rememberMobile(pin, request: false)
         activate(pin)
+        if app.console.agents.first(where: { $0.id == id })?.agent.status == .blocked {
+            toolBinding(for: isSplit ? arrangement.side(of: pin) : nil).wrappedValue = .questions
+        }
+    }
+}
+
+private struct StreamPaneTapFocus: ViewModifier {
+    let enabled: Bool
+    let select: () -> Void
+    @State private var dismissFrame = CGRect.null
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .onPreferenceChange(ComposerDismissButtonFrame.self) { dismissFrame = $0 }
+                .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { tap in
+                    if !dismissFrame.contains(tap.location) { select() }
+                })
+        } else { content }
     }
 }
 
@@ -594,7 +813,15 @@ private struct FoldedDisplayTypography: ViewModifier {
     }
 }
 
+struct BollardPlacementAction: Equatable {
+    let pin: BollardPin
+    let perform: @MainActor () -> Void
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.pin == rhs.pin }
+}
+
 extension EnvironmentValues {
+    @Entry var bollardSyncDesktop: (@MainActor () -> Void)? = nil
+    @Entry var bollardRequestPlacement: BollardPlacementAction? = nil
     @Entry var bollardRailBand = NavigationBarBand()
     @Entry var streamToolSelection: Binding<StreamTool>? = nil
 }

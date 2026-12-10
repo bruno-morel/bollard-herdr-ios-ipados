@@ -81,6 +81,25 @@ import Testing
     #expect(Accordion.conversationHeight(available: 20, count: 2, header: 48) == 0)
 }
 
+@MainActor @Test func splitConversationUsesTheBottomCornerBelowTheLastFoldedHeader() {
+    typealias Accordion = BollardStreamAccordion<Int, Text, Text>
+    let height: CGFloat = 669, header: CGFloat = 44, safeBottom = height - 34
+    func inset(_ split: Bool, _ expanded: Int?, _ last: Int, frameBottom: CGFloat = 669) -> CGFloat {
+        Accordion.bottomInset(inSplit: split, expanded: expanded, last: last,
+                              frameBottom: frameBottom, safeBottom: safeBottom)
+    }
+    // Left: one folded row before and one after the editor. Right: editor last.
+    for (count, expanded, last) in [(3, 1, 2), (1, 0, 0)] {
+        let available = height - inset(true, expanded, last)
+        let conversation = Accordion.conversationHeight(available: available, count: count, header: header)
+        #expect(conversation + CGFloat(count) * header == height)
+    }
+    #expect(inset(true, nil, 2) == 34) // Footer actions stay inside the safe area.
+    #expect(inset(true, nil, 2, frameBottom: height / 2) == 0) // Upper portrait group.
+    #expect(inset(false, 1, 2) == 34)
+    #expect(inset(false, 2, 2) == 0)
+}
+
 @Test func inspectorReadsComposeStatusWithOptionalMetricsAndOnlyPublishedPorts() throws {
     let json = #"""
     {"state":"active","services":[

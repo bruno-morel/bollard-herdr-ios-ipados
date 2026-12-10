@@ -87,6 +87,7 @@ targets:
       properties:
         # XcodeGen would otherwise hardcode 1.0/1 here, and a file value wins
         # over the generated one; keep both versions on the build settings.
+        CFBundleName: Bollard Herdr
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # The commit a distributed build was made from, shown in About ›

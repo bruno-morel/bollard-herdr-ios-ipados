@@ -37,7 +37,7 @@ enum NotificationPrivacyCopy {
 
     /// The self-built-app caveat for the custom relay setting.
     static let customRelayCaveat =
-        String(localized: "A custom relay only works with an app you build and sign yourself. It must use APNs credentials authorized for that app's bundle ID. Only the developer-hosted relay is configured to deliver notifications to this App Store or TestFlight build.")
+        String(localized: "A custom relay only works with an app you build and sign yourself. It must use APNs credentials authorized for that app's bundle ID. The upstream Heeler App Store relay cannot deliver to Bollard.")
 
     /// The primary action label on the explainer sheet, right before the iOS
     /// permission prompt appears.

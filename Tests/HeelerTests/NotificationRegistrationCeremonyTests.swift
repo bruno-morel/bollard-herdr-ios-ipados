@@ -46,6 +46,19 @@ struct NotificationRegistrationCeremonyTests {
         #expect(device["notify"] as? [String: Bool] == ["blocked": true, "done": false])
     }
 
+    @Test func bollardDoesNotRegisterAgainstUpstreamOrAnUnsupportedHelper() async throws {
+        let transport = ScriptedTransport()
+        let scoped = NotificationRegistrationCeremony(keys: keys, usesDeviceRelay: true)
+        for url in [nil, NotificationRelayEndpoint.productionBaseURL, URL(string: "http://127.0.0.1:18476")] {
+            await #expect(throws: HostHelperRequirementError.self) {
+                try await scoped.register(host: host, deviceToken: token, relayBaseURL: url, over: transport)
+            }
+        }
+        #expect(await transport.replacedNotificationRegistrations.isEmpty)
+        #expect(await transport.replacedNotificationConfigs.isEmpty)
+        #expect(try keys.record(forHost: hostID) == nil)
+    }
+
     @Test func reRegistrationIsIdempotentAndReusesTheKey() async throws {
         let transport = ScriptedTransport()
 

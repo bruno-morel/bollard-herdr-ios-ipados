@@ -51,6 +51,7 @@
     " · %@" : {
       "shouldTranslate" : false
     },
+    "!" : {},
     "\"%@\" is not a commit to start from." : {
       "localizations" : {
         "ja" : {
@@ -8369,6 +8370,7 @@
         }
       }
     },
+    "Add a Herdr Core host to open streams." : {},
     "Add a Host in Hosts. Heeler reads pull requests and issues through the gh command there." : {
       "localizations" : {
         "ja" : {
@@ -8812,6 +8814,7 @@
         }
       }
     },
+    "Add stream" : {},
     "Add swarm worker" : {
       "localizations" : {
         "ja" : {
@@ -9886,6 +9889,7 @@
         }
       }
     },
+    "Agent · %@" : {},
     "Agent, %@" : {
       "comment" : "VoiceOver row label; %@ is its name",
       "localizations" : {
@@ -11033,6 +11037,7 @@
         }
       }
     },
+    "Answer here" : {},
     "Answer this dialog in the Agent terminal." : {
       "localizations" : {
         "ja" : {
@@ -12252,6 +12257,7 @@
         }
       }
     },
+    "At least %lld changed files" : {},
     "Atom's One Dark for both appearances" : {
       "localizations" : {
         "ja" : {
@@ -12763,6 +12769,7 @@
         }
       }
     },
+    "Back to files" : {},
     "Background Live Activity updates may not follow your Agent List Fields before plugin %@; this Host has %@." : {
       "localizations" : {
         "ja" : {
@@ -13165,6 +13172,7 @@
         }
       }
     },
+    "Base branch" : {},
     "Before you turn on notifications" : {
       "localizations" : {
         "ja" : {
@@ -14531,6 +14539,7 @@
         }
       }
     },
+    "Changed files: %lld" : {},
     "Changed while loading" : {
       "localizations" : {
         "ja" : {
@@ -14841,6 +14850,7 @@
         }
       }
     },
+    "Chat about this" : {},
     "Chat can't follow this conversation now." : {
       "comment" : "Chat banner",
       "localizations" : {
@@ -15184,6 +15194,7 @@
         }
       }
     },
+    "Check Existing for the stream. The host returned no terminal." : {},
     "Check for Plugin Update" : {},
     "Check it on GitHub before you try again." : {
       "localizations" : {
@@ -15251,6 +15262,7 @@
         }
       }
     },
+    "Check setup again" : {},
     "Check swarm status" : {
       "localizations" : {
         "ja" : {
@@ -15545,6 +15557,7 @@
         }
       }
     },
+    "Checking conversation…" : {},
     "Checking notification status" : {
       "localizations" : {
         "ja" : {
@@ -16163,6 +16176,7 @@
         }
       }
     },
+    "Choose repository folder" : {},
     "Choose the Host" : {
       "localizations" : {
         "ja" : {
@@ -16230,6 +16244,7 @@
         }
       }
     },
+    "Claude" : {},
     "Claude Code" : {
       "localizations" : {
         "ja" : {
@@ -16546,6 +16561,7 @@
         }
       }
     },
+    "Clean working tree" : {},
     "Clear Cache" : {
       "localizations" : {
         "ja" : {
@@ -17195,6 +17211,7 @@
         }
       }
     },
+    "Close questions" : {},
     "Close the open terminals in this worktree in Rex before removing it." : {},
     "Close the other terminal before reconnecting." : {
       "localizations" : {
@@ -18158,6 +18175,7 @@
         }
       }
     },
+    "Command Mode" : {},
     "Commands" : {
       "localizations" : {
         "ja" : {
@@ -18645,6 +18663,8 @@
         }
       }
     },
+    "Connect this Herdr Core host first." : {},
+    "Connect this host to open streams." : {},
     "Connect to see the actions and Chat programs available on this Host." : {},
     "Connect to the Host to preview this image." : {
       "localizations" : {
@@ -19090,6 +19110,7 @@
         }
       }
     },
+    "Container" : {},
     "Context compacted" : {
       "localizations" : {
         "ja" : {
@@ -19930,6 +19951,7 @@
         }
       }
     },
+    "Copy address" : {},
     "Copy authorized_keys Line" : {
       "localizations" : {
         "ja" : {
@@ -21499,6 +21521,7 @@
         }
       }
     },
+    "Create stream" : {},
     "Create swarm channel" : {
       "localizations" : {
         "ja" : {
@@ -21880,6 +21903,7 @@
       }
     },
     "Current" : {},
+    "Current arrangement" : {},
     "Current terminal window title" : {
       "localizations" : {
         "ja" : {
@@ -21924,6 +21948,7 @@
         }
       }
     },
+    "Cursor" : {},
     "Custom" : {
       "comment" : "Voice Input service: a service the user configures",
       "localizations" : {
@@ -22413,6 +22438,7 @@
         }
       }
     },
+    "Decline & send" : {},
     "Decline with Note" : {
       "localizations" : {
         "ja" : {
@@ -25106,6 +25132,7 @@
       }
     },
     "Enter a number" : {},
+    "Enter a shell command to run." : {},
     "Enter a title." : {
       "localizations" : {
         "ja" : {
@@ -25973,6 +26000,8 @@
         }
       }
     },
+    "Existing" : {},
+    "Existing worktree" : {},
     "Exit %lld" : {
       "localizations" : {
         "ja" : {
@@ -26064,6 +26093,8 @@
         }
       }
     },
+    "Exit Command Mode" : {},
+    "Exit Command Mode to retry this message." : {},
     "Exit code %lld" : {
       "comment" : "Notice detail; %lld is the exit code of a background task",
       "localizations" : {
@@ -26378,6 +26409,7 @@
         }
       }
     },
+    "Fetch remote branches" : {},
     "Fetched %lld page" : {
       "localizations" : {
         "ja" : {
@@ -26712,6 +26744,7 @@
         }
       }
     },
+    "File list truncated" : {},
     "File mode changed from %@ to %@." : {
       "localizations" : {
         "ja" : {
@@ -27567,6 +27600,7 @@
         }
       }
     },
+    "Folder name" : {},
     "Folders" : {
       "localizations" : {
         "ja" : {
@@ -33056,6 +33090,7 @@
         }
       }
     },
+    "Helper · %@" : {},
     "Herdr %@ · protocol %lld" : {
       "localizations" : {
         "en" : {
@@ -33596,6 +33631,7 @@
         }
       }
     },
+    "Herdr Core: Invalid DocumentData." : {},
     "Herdr Core: Invalid event notification." : {
       "localizations" : {
         "ja" : {
@@ -33618,6 +33654,7 @@
         }
       }
     },
+    "Herdr Core: Invalid event payload." : {},
     "Herdr Core: Invalid subscription snapshot." : {
       "localizations" : {
         "ja" : {
@@ -35978,6 +36015,7 @@
         }
       }
     },
+    "Hosts and settings" : {},
     "Hosts connect their network on their own; the switch keeps one connected. Heeler joins without turning on a VPN, and a network stays connected only while Heeler is open." : {
       "localizations" : {
         "ja" : {
@@ -36919,6 +36957,7 @@
         }
       }
     },
+    "Inline answers are unavailable for this agent." : {},
     "Input" : {
       "comment" : "Token type: input tokens",
       "localizations" : {
@@ -36942,6 +36981,7 @@
         }
       }
     },
+    "Input needed" : {},
     "Insert" : {
       "localizations" : {
         "ja" : {
@@ -37439,6 +37479,7 @@
         }
       }
     },
+    "Installing the Host Helper" : {},
     "Instructions dictated to a coding agent" : {
       "localizations" : {
         "ja" : {
@@ -37483,6 +37524,7 @@
         }
       }
     },
+    "Interrupt & send" : {},
     "Interrupted" : {
       "comment" : "Turn or tool call the user interrupted",
       "localizations" : {
@@ -39068,6 +39110,7 @@
         }
       }
     },
+    "Launch" : {},
     "Launch Presets" : {
       "localizations" : {
         "ja" : {
@@ -39334,6 +39377,7 @@
         }
       }
     },
+    "Left column" : {},
     "Left the previous conversation" : {},
     "Left “%@”" : {},
     "Less" : {
@@ -40664,6 +40708,7 @@
         }
       }
     },
+    "Manage hosts" : {},
     "Manage swarm channels" : {
       "localizations" : {
         "ja" : {
@@ -41478,6 +41523,8 @@
         }
       }
     },
+    "Move %@ left" : {},
+    "Move %@ right" : {},
     "Move Left" : {
       "localizations" : {
         "ja" : {
@@ -41522,6 +41569,7 @@
         }
       }
     },
+    "Move a stream here" : {},
     "Move down" : {
       "localizations" : {
         "ja" : {
@@ -42603,6 +42651,7 @@
         }
       }
     },
+    "New worktree" : {},
     "Newer message" : {
       "localizations" : {
         "ja" : {
@@ -43013,6 +43062,7 @@
         }
       }
     },
+    "No Docker stack prepared" : {},
     "No Herdr fields snapshot" : {
       "localizations" : {
         "ja" : {
@@ -43963,6 +44013,8 @@
         }
       }
     },
+    "No connected agents" : {},
+    "No containers" : {},
     "No description provided." : {
       "localizations" : {
         "ja" : {
@@ -44140,6 +44192,7 @@
         }
       }
     },
+    "No matching files" : {},
     "No matching machines" : {
       "localizations" : {
         "ja" : {
@@ -44430,6 +44483,7 @@
         }
       }
     },
+    "No pending question reported." : {},
     "No posts match the current filter." : {
       "localizations" : {
         "ja" : {
@@ -44474,6 +44528,7 @@
         }
       }
     },
+    "No recent logs (%@)." : {},
     "No recent updates" : {
       "comment" : "Background Work row",
       "localizations" : {
@@ -44541,6 +44596,7 @@
         }
       }
     },
+    "No running conversations on this host." : {},
     "No servers found" : {},
     "No servers on" : {},
     "No servers yet" : {
@@ -47403,6 +47459,7 @@
     },
     "Open Latest Commit" : {},
     "Open Mission Control in the Droid terminal to view or manage missions." : {},
+    "Open Questions" : {},
     "Open Settings" : {
       "localizations" : {
         "ja" : {
@@ -47568,6 +47625,7 @@
         }
       }
     },
+    "Open in" : {},
     "Open in %@" : {},
     "Open in Agent %@" : {},
     "Open in Browser" : {
@@ -47769,6 +47827,7 @@
         }
       }
     },
+    "Open stream" : {},
     "Open the Devin terminal to check the current turn before interrupting it." : {},
     "Open the Droid terminal for this action." : {},
     "Open the Droid terminal to review the full prompt." : {},
@@ -51093,6 +51152,7 @@
         }
       }
     },
+    "Permission needed" : {},
     "Person" : {
       "localizations" : {
         "ja" : {
@@ -52253,6 +52313,7 @@
         }
       }
     },
+    "Preparing stream…" : {},
     "Preparing the upload" : {
       "localizations" : {
         "ja" : {
@@ -54192,6 +54253,7 @@
         }
       }
     },
+    "Reading repository…" : {},
     "Reading the Agent's screen" : {},
     "Reading the board" : {
       "localizations" : {
@@ -54260,6 +54322,7 @@
         }
       }
     },
+    "Ready" : {},
     "Ready to configure Host notifications" : {
       "localizations" : {
         "ja" : {
@@ -54394,6 +54457,7 @@
         }
       }
     },
+    "Recent checkouts" : {},
     "Recognition" : {
       "localizations" : {
         "ja" : {
@@ -54685,6 +54749,7 @@
         }
       }
     },
+    "Recover stream branch" : {},
     "Recreate This Directory?" : {},
     "Recreate and Resume" : {},
     "Refresh" : {
@@ -54973,6 +55038,7 @@
         }
       }
     },
+    "Reload repository" : {},
     "Reload the Amp Plugin" : {
       "localizations" : {
         "zh-Hans" : {
@@ -56891,6 +56957,7 @@
         }
       }
     },
+    "Retry unfinished setup" : {},
     "Retrying" : {
       "localizations" : {
         "ja" : {
@@ -57351,6 +57418,7 @@
         }
       }
     },
+    "Right column" : {},
     "Right side" : {
       "localizations" : {
         "ja" : {
@@ -57464,6 +57532,7 @@
         }
       }
     },
+    "Role" : {},
     "Root node ID" : {
       "localizations" : {
         "ja" : {
@@ -57832,6 +57901,7 @@
         }
       }
     },
+    "Run Command" : {},
     "Run EasyTier on your Mac with network name %@ and the same secret. It appears here, ready to add as a Host." : {
       "localizations" : {
         "ja" : {
@@ -57854,6 +57924,7 @@
         }
       }
     },
+    "Run shell command…" : {},
     "Run the Agent in a clean checkout instead of the one above." : {
       "localizations" : {
         "ja" : {
@@ -57995,6 +58066,7 @@
         }
       }
     },
+    "Running conversations" : {},
     "Running on Host…" : {
       "localizations" : {
         "ja" : {
@@ -58119,6 +58191,7 @@
         }
       }
     },
+    "Runs the shell command in the Agent's terminal" : {},
     "SFTP failed with status %llu." : {
       "localizations" : {
         "ja" : {
@@ -59592,6 +59665,7 @@
         }
       }
     },
+    "Sending after the question is answered" : {},
     "Sending once the last words settle" : {
       "localizations" : {
         "ja" : {
@@ -60303,6 +60377,8 @@
         }
       }
     },
+    "Setup changed. Open the conversation from Existing." : {},
+    "Setup is still running. Check again or open it later from Existing." : {},
     "Share" : {
       "localizations" : {
         "ja" : {
@@ -60369,6 +60445,8 @@
         }
       }
     },
+    "Shell commands can run only while the Agent is idle." : {},
+    "Shell commands must be a single line." : {},
     "Shell panes on your Hosts appear here, grouped by Workspace." : {
       "localizations" : {
         "ja" : {
@@ -61055,6 +61133,8 @@
         }
       }
     },
+    "Show terminal context" : {},
+    "Show this agent’s available answers" : {},
     "Show tools keyboard" : {
       "localizations" : {
         "ja" : {
@@ -62208,6 +62288,7 @@
         }
       }
     },
+    "Sign-in needed" : {},
     "Signal %@" : {
       "comment" : "Notice detail; %@ is the signal that ended a background task",
       "localizations" : {
@@ -62903,6 +62984,7 @@
         }
       }
     },
+    "Split streams" : {},
     "Squash and Merge" : {
       "localizations" : {
         "ja" : {
@@ -63174,6 +63256,7 @@
     },
     "Start Tmux on the Mac first" : {},
     "Start Tmux?" : {},
+    "Start from" : {},
     "Start in a new worktree" : {
       "localizations" : {
         "ja" : {
@@ -63674,6 +63757,7 @@
         }
       }
     },
+    "Status unavailable" : {},
     "Status: %@" : {
       "localizations" : {
         "ja" : {
@@ -64423,6 +64507,11 @@
         }
       }
     },
+    "Stream" : {},
+    "Stream branch" : {},
+    "Stream name" : {},
+    "Stream setup needs an SSH connection to the host." : {},
+    "Stream setup needs attention." : {},
     "Stuck" : {
       "localizations" : {
         "ja" : {
@@ -64890,6 +64979,7 @@
         }
       }
     },
+    "Switch to Command Mode to retry this shell command." : {},
     "Switch to This Conversation" : {},
     "Switch to another conversation in this directory" : {},
     "Switch to another recent conversation" : {},
@@ -66571,6 +66661,8 @@
         }
       }
     },
+    "The Agent became busy before entering shell mode, so nothing was run." : {},
+    "The Agent became busy before the shell command was submitted. Check the terminal." : {},
     "The Agent could not generate or save the title." : {
       "localizations" : {
         "ja" : {
@@ -66615,6 +66707,7 @@
         }
       }
     },
+    "The Agent did not enter shell mode, so nothing was run. Check the terminal." : {},
     "The Agent ended before the message was submitted, so nothing was submitted." : {
       "localizations" : {
         "ja" : {
@@ -67173,6 +67266,7 @@
         }
       }
     },
+    "The Agent started asking something before the shell command was submitted. Check the terminal." : {},
     "The Agent starts in a new tab here, next to the one you opened this from." : {
       "localizations" : {
         "ja" : {
@@ -71117,6 +71211,7 @@
         }
       }
     },
+    "The agent hasn’t provided more detail yet." : {},
     "The approval has no such action." : {
       "comment" : "Planner refusal for an approval",
       "localizations" : {
@@ -72487,6 +72582,7 @@
         }
       }
     },
+    "The host could not complete stream setup." : {},
     "The host key changed" : {
       "localizations" : {
         "ja" : {
@@ -72553,6 +72649,9 @@
         }
       }
     },
+    "The host opened the stream. Check Existing when its agent appears." : {},
+    "The host returned an error." : {},
+    "The host session changed. Check existing streams before continuing." : {},
     "The identifying notification details: project name, task title, agent type and name, Host name, pane ID, and per-agent details." : {
       "localizations" : {
         "ja" : {
@@ -74891,6 +74990,8 @@
         }
       }
     },
+    "The shell command did not appear in the terminal's shell prompt, so Enter was not pressed. Check the terminal." : {},
+    "The shell command was cancelled." : {},
     "The skill file is gone or unreadable on the Host." : {
       "localizations" : {
         "ja" : {
@@ -77001,6 +77102,7 @@
         }
       }
     },
+    "This agent hasn’t reported a checkout." : {},
     "This app carries a newer Host Helper." : {
       "localizations" : {
         "ja" : {
@@ -77310,6 +77412,7 @@
         }
       }
     },
+    "This conversation changed. Choose its current entry." : {},
     "This conversation has no messages to hand off yet." : {
       "localizations" : {
         "ja" : {
@@ -79056,6 +79159,7 @@
         }
       }
     },
+    "This tool needs a managed Bollard stream." : {},
     "This version of Rex is not supported" : {},
     "This worker hasn't written any steps to its transcript yet." : {
       "localizations" : {
@@ -82941,6 +83045,8 @@
         }
       }
     },
+    "Use lowercase words separated by hyphens." : {},
+    "Use one column" : {},
     "Use one entry per field name. Add values to that entry to repeat it." : {
       "localizations" : {
         "ja" : {
@@ -84113,6 +84219,7 @@
         }
       }
     },
+    "Waiting for connection" : {},
     "Waiting for image…" : {
       "localizations" : {
         "ja" : {
@@ -84223,6 +84330,7 @@
         }
       }
     },
+    "Waiting for the agent to appear on this host…" : {},
     "Waiting for the core" : {
       "localizations" : {
         "ja" : {
@@ -84267,6 +84375,8 @@
         }
       }
     },
+    "Waiting for the stream…" : {},
+    "Waiting for this agent" : {},
     "Waiting for video…" : {
       "localizations" : {
         "ja" : {
@@ -85278,6 +85388,7 @@
         }
       }
     },
+    "Worktree folder" : {},
     "Worktree removal was cancelled." : {
       "localizations" : {
         "ja" : {

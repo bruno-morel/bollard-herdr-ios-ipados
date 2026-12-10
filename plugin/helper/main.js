@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { combineListeners, followRegisteredSessions } from "./core/follower.js";
 import { liveActivityListener, rexLiveActivityListener, tmuxLiveActivityListener } from "./notifications/activity.js";
+import { attentionBatch } from "./notifications/attention-batch.js";
 import { notificationListener, rexNotificationListener, tmuxNotificationListener } from "./notifications/notifier.js";
 import { combineRexListeners, followRexServer } from "./rex/follower.js";
 import { combineTmuxListeners, followStoredTmuxServers } from "./tmux/follower.js";
@@ -23,13 +24,14 @@ console.log(`Heeler Host Helper ${version} started`);
 // The registrations sit beside that folder.
 const directory = fileURLToPath(new URL("..", import.meta.url));
 const log = (line) => console.log(line);
+const batch = attentionBatch(directory, { log });
 followRegisteredSessions({
   directory,
   log,
   alsoFollow: () => usageSessions(directory),
   listener: combineListeners(
     usageListener({ directory, log }),
-    notificationListener({ directory, log }),
+    notificationListener({ directory, log, batch }),
     liveActivityListener({ directory, log }),
   ),
 });
@@ -40,7 +42,7 @@ followStoredTmuxServers({
     tmuxUsageListener({ directory, log }),
     tmuxPipeReaderListener({ log }),
     tmuxTranscriptListener(),
-    tmuxNotificationListener({ directory, log }),
+    tmuxNotificationListener({ directory, log, batch }),
     tmuxLiveActivityListener({ directory, log }),
   ),
 });
@@ -49,7 +51,7 @@ followRexServer({
   log,
   listener: combineRexListeners(
     rexUsageListener({ directory, log }),
-    rexNotificationListener({ directory, log }),
+    rexNotificationListener({ directory, log, batch }),
     rexLiveActivityListener({ directory, log }),
   ),
 });

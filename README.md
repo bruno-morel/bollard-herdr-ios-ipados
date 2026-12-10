@@ -38,7 +38,7 @@ Open `Heeler.xcodeproj` and run the **Heeler** scheme. The installed app is **Bo
 
 For a device build, sign the app and both embedded extensions with the same Apple Developer team. Enable Push Notifications on the app and register the shared App Group for all three targets. Add your host in Bollard on first launch. Heeler’s saved credentials belong to its own installation.
 
-Remote notifications and Live Activity pushes require a relay authorized for the Bollard bundle ID. The inherited hosted relay serves upstream Heeler. The host's relay setting is shared across its registrations, so use a separate test host configuration when trying a Bollard relay alongside Heeler.
+Remote notifications and Live Activity pushes require a relay authorized for the Bollard bundle ID. The inherited hosted relay serves upstream Heeler. The Bollard Host Helper uses a separate relay for each registered device and preserves existing Heeler deliveries. See [JumpBox push setup](relay/README.md#private-jumpbox-relay). Foreground Core requests work without a push registration.
 
 ## Development
 

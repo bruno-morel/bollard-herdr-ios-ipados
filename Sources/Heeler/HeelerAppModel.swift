@@ -112,8 +112,9 @@ final class HeelerAppModel {
         let notificationPreferences = NotificationPreferencesStore(
             transports: console,
             deviceToken: { [weak pushRegistration] in pushRegistration?.deviceToken },
-            relayBaseURL: { [weak relaySettings] in relaySettings?.relayURL },
-            ceremony: NotificationRegistrationCeremony(gate: registrationGate), rexBannerDefaults: .standard)
+            relayBaseURL: { [weak relaySettings] in relaySettings?.bollardRelayURL },
+            ceremony: NotificationRegistrationCeremony(gate: registrationGate, usesDeviceRelay: true), rexBannerDefaults: .standard,
+            initialTriggers: NotificationTriggerPreferences(blocked: true, done: false))
         self.notificationPreferences = notificationPreferences
         notificationPreferences.followSeenMarks(of: console)
         let refreshHelperMachine: @MainActor @Sendable (HostMachine.ID, HostHelperReading?) -> Void = {
@@ -177,15 +178,28 @@ final class HeelerAppModel {
         // reads the device's opt-in for Rex and the Host's confirmed notify
         // flags for remote delivery.
         let bannerStore = AgentNotificationBannerStore(
+            lastAlertDefaults: .standard,
+            pushDriven: { [weak notificationPreferences] in notificationPreferences?.batchesPushes(for: $0) == true },
+            claimAudibleSlot: { BollardAttentionClock.claim() },
+            parent: { [weak console] id in
+                var seen = Set([id.paneID]), pane = id.paneID
+                let rows = console?.terminals.filter { $0.hostID == id.hostID } ?? []
+                while let next = rows.first(where: { $0.paneID == pane })?.parentPaneID, seen.insert(next).inserted { pane = next }
+                return .init(hostID: id.hostID, paneID: pane)
+            },
             presentedAgent: { [weak sceneDirectory] in sceneDirectory?.keyScenePresentedAgent },
             triggers: { [weak notificationPreferences] in
                 notificationPreferences?.confirmedTriggers(for: $0) ?? notificationPreferences?.rexBannerTriggers(for: $0)
             },
+            coreAttentionEnabled: { [weak relaySettings] in relaySettings?.dashboardAlerts == true },
             rexRecipient: { [weak console] in console?.rexBannerRecipient(for: $0) },
             verifyRexRecipient: { [weak console] id, captured in
                 await console?.verifyRexBannerRecipient(captured, for: id) == true
             })
         self.bannerStore = bannerStore
+        sceneDirectory.onForegroundBatch = { [weak bannerStore] target, alert in
+            bannerStore?.receivedBatch(target, alert: alert)
+        }
         notificationPreferences.onRexBannersChanged = { [weak console, weak bannerStore] id in
             guard let console else { return }
             bannerStore?.rexPreferencesDidChange(for: id, agents: console.agents)
@@ -487,8 +501,19 @@ final class HeelerAppModel {
         observe({ console.hostCoreKernels }) { kernels in
             notificationPreferences.updateRexBannerHosts(hostStore.hosts, kernels: kernels)
         }
+        observe({
+            let ready = console.agents.filter {
+                $0.backend != .core || (console.isHostReadyForInput($0.hostID) && !console.hostsAwaitingSnapshot.contains($0.hostID))
+            }
+            let requests = console.terminals.reduce(into: [ConsoleAgent.ID: AgentNotificationBannerStore.CoreRequest]()) { result, row in
+                guard let report = row.pendingReport, !row.isRestarting else { return }
+                result[.init(hostID: row.hostID, paneID: row.paneID)] = .init(kind: report.kind, title: report.title, message: report.message)
+            }
+            return BannerFeed(agents: ready, requests: requests)
+        }) { [weak self] feed in
+            self?.bannerStore.agentsDidChange(feed.agents, coreRequests: feed.requests)
+        }
         observe({ console.agents }) { [weak self] agents in
-            self?.bannerStore.agentsDidChange(agents)
             self?.liveActivities.agentsDidChange(agents)
         }
         observe({ console.rowLayouts.hostLayouts }) { [weak self] _ in
@@ -545,6 +570,11 @@ final class HeelerAppModel {
 
     private static let notificationRegistrationConnectSettleDelay: Duration = .milliseconds(200)
     private static let hostUpdatesConnectSettleDelay: Duration = .milliseconds(600)
+
+    private struct BannerFeed: Equatable {
+        let agents: [ConsoleAgent]
+        let requests: [ConsoleAgent.ID: AgentNotificationBannerStore.CoreRequest]
+    }
 
     private func observe<Value: Equatable>(
         _ read: @escaping @MainActor () -> Value,

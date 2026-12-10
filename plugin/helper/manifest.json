@@ -1,5 +1,5 @@
 {
-  "version": "0.5.18",
+  "version": "0.5.20",
   "files": [
     {
       "path": "core/agent-rule.js",
@@ -59,15 +59,19 @@
     },
     {
       "path": "main.js",
-      "sha256": "422d0dc3b57594011e032121e58c7bc1dd5ce4d5021d3f07d77a2a380da58375"
+      "sha256": "39a3a07bcfe88236b97cb8b3602786964f2f2a5445af247cc4cd00900f11cbe4"
     },
     {
       "path": "notifications/activity.js",
       "sha256": "ae16d59f1ebd6767bc3bc697adde77c0b20bd81fbb9b003dcdd048f322202183"
     },
     {
+      "path": "notifications/attention-batch.js",
+      "sha256": "50f0874216c1e2e4d28ebb96da4845813bc6a62882998058a6c1eda0b666f230"
+    },
+    {
       "path": "notifications/notifier.js",
-      "sha256": "65b251944bb591a3f136313407ab6a6c8a68e7ff40825cf3be52ee98e505cfd2"
+      "sha256": "31a7749bbdf3492ee8b62c88241f3ffa135950566ddf4c8fbcc9af42505ea132"
     },
     {
       "path": "notifications/seen-marks.js",
@@ -111,15 +115,19 @@
     },
     {
       "path": "shared/delivery/activity-seal.js",
-      "sha256": "07b26ef76df758b34822e6502d3a37636efd3981e286aec2daa72e0c1b4e5bc1"
+      "sha256": "3b087f495a5ac692f3d30067dbebe81af9330f3602b28d687e6e9f2c1a37135e"
+    },
+    {
+      "path": "shared/delivery/device-relay.js",
+      "sha256": "d514e58ec9ca19bd41d009c18e8d9da56e6fdd152f0fe54dad9ea0477ae2a2b7"
     },
     {
       "path": "shared/delivery/push.js",
-      "sha256": "9cbec4370b580eabf3a708264fd862fd2fc82d88c823a33fb00b14900399746b"
+      "sha256": "fcd7585464b485f3f83f4b8dd2a347d4df8c7bd212e2b4db274a13dea2131bc1"
     },
     {
       "path": "shared/delivery/registrations.js",
-      "sha256": "4196325a92b39377ab1db4f6d58f301b712e3bd131b93471cc3fd479f32040fb"
+      "sha256": "bdaf3eb1ce9624f70d0fb3c820cafb200f7c23f226ad90b260daf364be527456"
     },
     {
       "path": "shared/display-text.js",
@@ -131,7 +139,7 @@
     },
     {
       "path": "shared/notification-envelope.js",
-      "sha256": "4ef9dafd56f2df5631dcc706b95d2fa68356fc7131e86537246cbbc89e278996"
+      "sha256": "7ed9f9ec18163358222cfb5f4b5fb5b509a298ae97ba68f1f5018f3652b36d7f"
     },
     {
       "path": "shared/seal-envelope.js",
@@ -311,7 +319,7 @@
     },
     {
       "path": "version.json",
-      "sha256": "22cebb4dffc1d456b85857effe6875f8c5ab3cf09136bc4fb4d48e2dba076b46"
+      "sha256": "aa9677532d97256b5f97e1886ebee18adbc35ecc884223f7ce71717d3487729c"
     }
   ]
 }

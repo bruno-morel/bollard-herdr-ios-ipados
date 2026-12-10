@@ -9,6 +9,10 @@ Entries reference the pull request that made the change.
 
 ### Added
 
+- Choose **Sync from desktop** in ••• to replace the mobile dashboard with the last published desktop streams and their grouping. The result is saved and can be edited independently until the next sync. Opening another stream from the mobile picker still asks where to place it on desktop.
+
+- JumpBox and the mobile dashboard group unanswered questions across streams and helpers. The first request alerts immediately after it settles. Later requests share one alert after seven minutes, and Questions updates silently while open. Lock-screen alerts use a Bollard relay assigned to this device, leaving other Heeler registrations untouched.
+
 - Fold all streams to see Add stream and Settings in the space below their headers. In split view the shortcuts appear once, on the side with more room.
 
 - The Docker information pane shows a running count and one compact card per container, with health, uptime, memory, and published ports. Wider panes fit cards side by side.
@@ -75,6 +79,10 @@ Entries reference the pull request that made the change.
 
 ### Changed
 
+- In split view, both message fields show the dismiss keyboard button while typing. Either button hides the keyboard and keeps both drafts in place.
+
+- The stream message field uses less vertical space above the Git and model row, between that row and the editor, and below the buttons.
+
 - Stream chat puts model and thinking-level pickers in the message header and change counts beside the Git branch. Stream menus omit Move to Workspace and header expansion.
 
 - The mobile info pane fills its expanded stream from the toolbar through the composer. It opens beside a wide chat and overlays a narrow one.
@@ -105,6 +113,8 @@ Entries reference the pull request that made the change.
 - Read a **Chat** turn's text before its image thumbnails: a thumbnail waits while the Chat reads its conversation, showing a spinner in its place. Tap a thumbnail that is still loading to open the image at once; its read goes before every other thumbnail. (PR #951)
 
 ### Fixed
+
+- Expanded split panes use the full available height when a folded stream sits below the message field.
 
 - The last reply in an expanded stream sits closer to the message field, with the same room for typing and keyboard controls.
 

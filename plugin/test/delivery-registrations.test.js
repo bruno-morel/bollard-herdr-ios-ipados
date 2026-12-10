@@ -68,6 +68,16 @@ suite("alert device reads", () => {
     assert.deepEqual(readAlertDevices(dir, "blocked", ""), []);
   });
 
+  test("keeps Heeler on its host relay and routes only Bollard to the host-local relay", () => {
+    writeRegistrations({ v: 1, devices: [
+      alertEntry({ token: TOKEN_A }),
+      alertEntry({ token: TOKEN_B, relay_url: "http://127.0.0.1:18476/" }),
+      alertEntry({ token: "c".repeat(64), relay_url: "http://external.example" }),
+    ] });
+    assert.deepEqual(readAlertDevices(dir, "blocked", "").map(d => [d.token, d.relayUrl]),
+      [[TOKEN_A, undefined], [TOKEN_B, "http://127.0.0.1:18476"]]);
+  });
+
   test("a malformed entry is skipped and its neighbor still delivers", () => {
     writeRegistrations({
       v: 1,

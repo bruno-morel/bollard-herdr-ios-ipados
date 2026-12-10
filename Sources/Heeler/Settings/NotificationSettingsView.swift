@@ -20,17 +20,23 @@ struct NotificationSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Toggle("Requests while Bollard is open", isOn: $relaySettings.dashboardAlerts)
+            } footer: {
+                Text("The first question alerts you. New questions collect silently for seven minutes, then share one alert if any still need you. Questions updates quietly while you read it.")
+            }
+            customRelaySection
+            Section {
                 notificationRow
             } header: {
                 Text("Agent Notifications")
             } footer: {
-                Text("Get notified when an Agent is waiting for your input or finishes.")
+                Text("Get a grouped alert when an agent needs your input.")
             }
 
             // Per-Host preferences (#75): registration on/off plus the
             // separate Done flag, once this device holds a push token. One
             // steady row per Host; its page has the rest.
-            if pushRegistration.deviceToken != nil, !notificationPreferences.hosts.isEmpty {
+            if relaySettings.bollardRelayURL != nil, pushRegistration.deviceToken != nil, !notificationPreferences.hosts.isEmpty {
                 Section("Hosts") {
                     ForEach(notificationPreferences.hosts) { @Sendable host in
                         MainActorContent { HostNotificationRow(model: settings(for: host)) }
@@ -55,10 +61,6 @@ struct NotificationSettingsView: View {
             // PRIVACY.md.
             privacySection
 
-            // Custom Push Relay base URL (#76): only meaningful to a
-            // self-builder; empty leaves every Host's plugin config alone.
-            // Last on purpose — it is the one section most users never touch.
-            customRelaySection
         }
         .readableColumnPage()
         .navigationTitle("Notifications")
@@ -102,7 +104,8 @@ struct NotificationSettingsView: View {
             }
         case .registered(let token):
             HStack {
-                Text("Ready to configure Host notifications")
+                if relaySettings.bollardRelayURL == nil { Text("Apple registered this device. A Bollard relay is still needed.") }
+                else { Text("Ready to configure Host notifications") }
                 Spacer()
                 if token.environment == .sandbox {
                     Text("Sandbox")
@@ -173,12 +176,13 @@ struct NotificationSettingsView: View {
     private var customRelaySection: some View {
         Section {
             TextField(
-                NotificationRelayEndpoint.productionBaseURLString,
+                "https://your-relay.example",
                 text: $relaySettings.rawValue)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .textContentType(.URL)
+            Button("Use relay on JumpBox") { relaySettings.rawValue = "http://127.0.0.1:18476" }
             if relaySettings.hasInvalidEntry {
                 Text("Enter a valid HTTP or HTTPS URL.")
                     .font(.caption)
@@ -193,8 +197,10 @@ struct NotificationSettingsView: View {
         } header: {
             Text("Custom Push Relay")
         } footer: {
-            Text(
-                "Leave blank to use \(NotificationRelayEndpoint.productionBaseURLString). \(NotificationPrivacyCopy.customRelayCaveat)")
+            Text("Lock-screen alerts need a relay signed for Bollard Herdr. Enter its URL, allow Apple notifications and enable your host. Dashboard alerts work without a relay.")
+            if relaySettings.relayURL != nil && relaySettings.bollardRelayURL == nil {
+                Text("Use a Bollard HTTPS relay or a loopback address on the host. The upstream Heeler relay cannot deliver to this app.")
+            }
         }
     }
 }

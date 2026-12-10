@@ -6,6 +6,7 @@
 // nothing of herdr's environment, because it is shared with the Host Helper
 // (ADR 0033).
 
+import { deviceRelay } from "./device-relay.js";
 import { createHash } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -78,7 +79,8 @@ export function readAlertDevices(dir, flag, session) {
     if (entry.notify?.[flag] !== true) continue;
     const key = decodedKey(entry);
     if (key === null) continue;
-    devices.push({ token: entry.token, env: entry.env, key });
+    const route = deviceRelay(entry);
+    if (route !== null) devices.push({ token: entry.token, env: entry.env, key, ...route });
   }
   return devices;
 }
@@ -100,7 +102,10 @@ export function readLiveActivityDevices(dir, session) {
     if (!APNS_ENVIRONMENTS.has(env)) continue;
     const key = decodedKey(entry);
     if (key === null) continue;
+    const route = deviceRelay(entry);
+    if (route === null) continue;
     devices.push({
+      ...route,
       token: live.token,
       env,
       key,

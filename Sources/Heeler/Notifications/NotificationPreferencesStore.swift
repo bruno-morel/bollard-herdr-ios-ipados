@@ -50,6 +50,7 @@ final class NotificationPreferencesStore {
         var isRegistered: Bool
         /// The entry's notify flags; meaningful only while registered.
         var notify: NotificationTriggerPreferences
+        var deviceRelay = false
     }
 
     enum HostState: Equatable, Sendable {
@@ -109,6 +110,7 @@ final class NotificationPreferencesStore {
     /// in Settings lands on the next Host the user registers. `nil` — the
     /// empty/default setting — leaves each Host's `notify.json` untouched (#76).
     private let relayBaseURL: @MainActor () -> URL?
+    private let initialTriggers: NotificationTriggerPreferences
     private let ceremony: NotificationRegistrationCeremony
     @ObservationIgnored var onRegistered: (@MainActor (Host.ID) -> Void)?
     @ObservationIgnored var onHostHelperRead: (@MainActor (Host.ID, HostHelperReading) -> Void)?
@@ -120,11 +122,13 @@ final class NotificationPreferencesStore {
         deviceToken: @escaping @MainActor () -> APNSDeviceToken?,
         relayBaseURL: @escaping @MainActor () -> URL? = { nil },
         ceremony: NotificationRegistrationCeremony = NotificationRegistrationCeremony(),
-        rexBannerDefaults: UserDefaults? = nil
+        rexBannerDefaults: UserDefaults? = nil,
+        initialTriggers: NotificationTriggerPreferences = NotificationTriggerPreferences()
     ) {
         self.transports = transports
         self.deviceToken = deviceToken
         self.relayBaseURL = relayBaseURL
+        self.initialTriggers = initialTriggers
         self.ceremony = ceremony
         self.rexBannerDefaults = rexBannerDefaults
         rexDoneByHost = rexBannerDefaults?.dictionary(forKey: Self.rexBannersKey) as? [String: Bool] ?? [:]
@@ -278,17 +282,17 @@ final class NotificationPreferencesStore {
             settings.isRegistered != enabled
         else { return }
         let relay = relayBaseURL()
+        let notify = initialTriggers
         await write(for: host, from: settings, registers: enabled) { ceremony, token, files in
             if enabled {
                 // The Helper may have gone since this screen last read it.
                 if let standing = try await files.readHostHelper()?.notificationStanding(for: host.serverKind), !standing.canRegister {
                     throw HostHelperRequirementError(message: standing.requirement ?? "")
                 }
-                let notify = NotificationTriggerPreferences()
                 try await ceremony.register(
                     host: host, deviceToken: token, notify: notify, relayBaseURL: relay,
                     over: files)
-                return HostSettings(isRegistered: true, notify: notify)
+                return HostSettings(isRegistered: true, notify: notify, deviceRelay: ceremony.routesPerDevice && relay != nil)
             } else {
                 try await ceremony.remove(host: host, deviceToken: token, over: files)
                 return HostSettings(
@@ -314,7 +318,7 @@ final class NotificationPreferencesStore {
             try await ceremony.register(
                 host: host, deviceToken: token, notify: notify, relayBaseURL: relay,
                 over: files)
-            return HostSettings(isRegistered: true, notify: notify)
+            return HostSettings(isRegistered: true, notify: notify, deviceRelay: ceremony.routesPerDevice && relay != nil)
         }
     }
 
@@ -433,7 +437,7 @@ final class NotificationPreferencesStore {
             states[host.id] = .idle(
                 HostSettings(
                     isRegistered: preferences != nil,
-                    notify: preferences ?? NotificationTriggerPreferences()))
+                    notify: preferences ?? NotificationTriggerPreferences(), deviceRelay: owner.map { file.hasDeviceRelay(for: $0) } ?? false))
         } catch {
             guard isCurrent(operation, for: host) else { return }
             settledRefreshTokens[host.id] = nil
@@ -534,6 +538,11 @@ final class NotificationPreferencesStore {
     /// is unknown (unreachable, still loading, never refreshed) — in which
     /// case the banner fails closed, matching the plugin's semantics. A core
     /// Host being read again keeps what it last confirmed until the read settles.
+    func batchesPushes(for id: Host.ID) -> Bool {
+        let settings = confirmedSettings(for: id) ?? settingsDuringReRead[id]
+        return settings?.deviceRelay == true && settings?.notify.blocked == true
+    }
+
     func confirmedTriggers(for hostID: Host.ID) -> NotificationTriggerPreferences? {
         let held = states[hostID] == .loading ? settingsDuringReRead[hostID] : nil
         guard let settings = confirmedSettings(for: hostID) ?? held, settings.isRegistered else { return nil }
@@ -713,6 +722,6 @@ private enum SeenMarkDevice: Sendable {
 }
 
 /// A core Host's Helper stands in the way of registering, in words for the user.
-private struct HostHelperRequirementError: Error {
+struct HostHelperRequirementError: Error {
     let message: String
 }

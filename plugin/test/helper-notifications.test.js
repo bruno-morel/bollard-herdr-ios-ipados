@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statS
 import { join } from "node:path";
 
 import { followCoreSession } from "../helper/core/follower.js";
+import { attentionBatch } from "../helper/notifications/attention-batch.js";
 import { notificationListener } from "../helper/notifications/notifier.js";
 import { seenMarkFileName } from "../helper/notifications/seen-marks.js";
 import { encryptNotificationEnvelope, notificationKeyId } from "../helper/shared/notification-envelope.js";
@@ -230,6 +231,46 @@ suite("a Terminal that enters Blocked, Error or Done", () => {
 
     assert.equal(open(sentTo(KEY_A, "t1")[0].envelope, KEY_A).title, "Fix the bug");
     assert.equal(open(sentTo(KEY_A, "t2")[0].envelope, KEY_A).title, undefined);
+  });
+
+  test("one Core request reaches the original Heeler relay and a separate Bollard relay", async () => {
+    const bollard = await startRelay();
+    register(entry(KEY_A, TOKEN_A), { ...entry(KEY_B, TOKEN_B), relay_url: bollard.url });
+    const core = await connected([agent("t1")]);
+    status(core, "t1", "blocked");
+    await waitFor(() => relay.requests.length && bollard.requests.length, "both relays");
+    assert.deepEqual(relay.requests.map(r => r.body.token), [TOKEN_A]);
+    assert.deepEqual(bollard.requests.map(r => r.body.token), [TOKEN_B]);
+    assert.equal(open(bollard.requests[0].body.envelope, KEY_B).pane, "t1");
+  });
+
+  test("Bollard sends one encrypted digest, routes the helper to its parent and leaves resolved requests out", async () => {
+    const bollard = await startRelay();
+    register({ ...entry(KEY_B, TOKEN_B), relay_url: bollard.url });
+    const core = await connected([agent("lead"), agent("helper", { parent: "lead" }), agent("other"), agent("short")],
+      { batch: attentionBatch(directory, { interval: 400 }) });
+    status(core,"helper","blocked");
+    await waitFor(() => bollard.requests.length === 1, "first push");
+    assert.equal(open(bollard.requests[0].body.envelope, KEY_B).pane,"lead");
+    status(core,"other","blocked"); status(core,"short","blocked"); status(core,"short","working");
+    await waitFor(() => bollard.requests.length === 2, "digest");
+    const digest = open(bollard.requests[1].body.envelope,KEY_B);
+    assert.equal(digest.questions,2); assert.equal(digest.streams,2); assert.equal(digest.pane,"other");
+  });
+
+  test("successive distinct approvals notify while repeated progress on one approval is quiet", async () => {
+    register(entry(KEY_A, TOKEN_A));
+    const core = await connected([agent("t1")]);
+    const ask = (msg, progress) => send(core, "status", "t1", {
+      status: { state: "blocked", app: "claude-code", kind: "permission", msg, progress }, records: {}, reported: true,
+    });
+    ask("first", 1);
+    await waitFor(() => sentTo(KEY_A, "t1").length === 1, "first approval");
+    ask("first", 2);
+    await settled(core);
+    assert.equal(sentTo(KEY_A, "t1").length, 1);
+    ask("second", 2);
+    await waitFor(() => sentTo(KEY_A, "t1").length === 2, "replacement approval");
   });
 
   test("Error is sent under the Blocked trigger, in its own word", async () => {

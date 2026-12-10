@@ -26,6 +26,9 @@ struct NotificationPayload: Sendable, Equatable {
     /// Read by opt-in Detailed alerts (#428). Nil when absent.
     let directory: String?
 
+    var questions: Int? = nil
+    var streams: Int? = nil
+
     init(
         paneID: String, agentKind: String, status: AgentStatus, timestamp: Date,
         project: String? = nil, title: String? = nil, tab: String? = nil,
@@ -142,11 +145,16 @@ enum NotificationEnvelope {
         // Display-only and additive: a payload without them still renders,
         // one step less specific. Empty strings mean "the Host had nothing",
         // which is the same thing as absent.
-        return NotificationPayload(
+        var result = NotificationPayload(
             paneID: pane, agentKind: kind, status: AgentStatus(rawValue: status),
             timestamp: Date(timeIntervalSince1970: TimeInterval(timestamp)),
             project: nonEmpty(wire.project), title: nonEmpty(wire.title),
             tab: nonEmpty(wire.tab), directory: nonEmpty(wire.directory))
+        if let q = wire.questions, let s = wire.streams, q > 0, s > 0, s <= q {
+            result.questions = q
+            result.streams = s
+        }
+        return result
     }
 
     private static func nonEmpty(_ text: String?) -> String? {
@@ -165,6 +173,8 @@ enum NotificationEnvelope {
         var project: String?
         var title: String?
         var tab: String?
+        var questions: Int?
+        var streams: Int?
         var directory: String?
     }
 }

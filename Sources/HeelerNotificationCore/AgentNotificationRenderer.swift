@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import UserNotifications
 
@@ -25,6 +26,9 @@ enum AgentNotificationRenderer {
     ) -> AgentNotificationAlert {
         guard let (record, payload) = NotificationEnvelope.open(userInfo: userInfo, keys: keys)
         else { return fallback }
+        if let q = payload.questions, q > 1, let streams = payload.streams {
+            return summary(questions: q, streams: streams)
+        }
         if detailed(record.hostID) {
             return detailedAlert(payload: payload)
         }
@@ -49,6 +53,7 @@ enum AgentNotificationRenderer {
         // subtitle, and the decrypted copy has no use for one.
         rewritten.subtitle = ""
         rewritten.body = alert.body
+        rewritten.threadIdentifier = "bollard.attention"
         rewritten.sound = .default
         return rewritten
     }
@@ -81,6 +86,12 @@ enum AgentNotificationRenderer {
                 status: payload.status, kind: payload.agentKind, directory: payload.directory))
     }
 
+    static func summary(questions: Int, streams: Int) -> AgentNotificationAlert {
+        AgentNotificationAlert(title: String(localized: "\(questions) questions need you"),
+            body: streams == 1 ? String(localized: "Open Questions in this stream")
+                : String(localized: "Open Questions across \(streams) streams"))
+    }
+
     private static func body(for status: AgentStatus) -> String {
         switch status {
         case .blocked: String(localized: "Blocked — waiting for input")
@@ -92,5 +103,28 @@ enum AgentNotificationRenderer {
         // factually instead of guessing at their meaning.
         default: String(localized: "Status: \(status.rawValue)")
         }
+    }
+}
+
+/// The service extension and foreground app can race during a lock/unlock.
+/// An advisory lock makes claiming the device's only audible slot atomic.
+enum BollardAttentionClock {
+    static let interval: TimeInterval = 420
+    static func claim(now: Date = Date(), directory: URL? = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: AgentNotificationDetailPreferences.appGroup)) -> Bool {
+        guard let directory else { return false }
+        let path = directory.appendingPathComponent("attention-clock-v1").path
+        let fd = Darwin.open(path, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR)
+        guard fd >= 0 else { return false }
+        defer { Darwin.close(fd) }
+        guard flock(fd, LOCK_EX) == 0 else { return false }
+        defer { flock(fd, LOCK_UN) }
+        var last: Double = 0
+        let size = MemoryLayout<Double>.size
+        let read = pread(fd, &last, size, 0)
+        guard read == 0 || read == size else { return false }
+        var next = now.timeIntervalSince1970
+        guard last <= next - interval || last > next else { return false }
+        return pwrite(fd, &next, size, 0) == size
     }
 }

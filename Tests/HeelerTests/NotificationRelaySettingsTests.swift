@@ -71,6 +71,19 @@ struct NotificationRelaySettingsTests {
         #expect(second.rawValue == "https://relay.example.com")
     }
 
+    @Test func bollardOnlyAcceptsItsOwnRelayOrHostLoopback() {
+        let settings = NotificationRelaySettings(defaults: makeDefaults())
+        for denied in ["", NotificationRelayEndpoint.productionBaseURLString,
+                       "http://other.example", "https://user:password@private.example", "https://heeler-apns.bybee.dev/prefix"] {
+            settings.rawValue = denied
+            #expect(settings.bollardRelayURL == nil)
+        }
+        for allowed in ["http://127.0.0.1:18476", "https://private.example/push-relay"] {
+            settings.rawValue = allowed
+            #expect(settings.bollardRelayURL?.absoluteString == allowed)
+        }
+    }
+
     @Test func clearingTheFieldRemovesThePersistedValue() {
         let defaults = makeDefaults()
         let first = NotificationRelaySettings(defaults: defaults)

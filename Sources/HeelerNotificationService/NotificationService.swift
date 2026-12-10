@@ -25,8 +25,16 @@ final class NotificationService: UNNotificationServiceExtension {
     private static func rewritten(_ content: UNNotificationContent) -> UNNotificationContent {
         let records = (try? NotificationKeyStore().allRecords()) ?? []
         let preferences = AgentNotificationDetailPreferences()
-        return AgentNotificationRenderer.content(
+        let rewritten = AgentNotificationRenderer.content(
             rewriting: content, keys: records,
             detailed: { preferences.isEnabled(forHost: $0) })
+        guard let opened = NotificationEnvelope.open(userInfo: content.userInfo, keys: records),
+              opened.payload.questions != nil,
+              let grouped = rewritten.mutableCopy() as? UNMutableNotificationContent else { return rewritten }
+        if !BollardAttentionClock.claim() {
+            grouped.interruptionLevel = .passive
+            grouped.sound = nil
+        }
+        return grouped
     }
 }

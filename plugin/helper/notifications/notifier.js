@@ -12,6 +12,7 @@
 // A core or tmux server seen for the first time sets that memory without sending, so
 // installing the Helper, or a new server instance, does not announce old state.
 
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
@@ -36,6 +37,8 @@ import {
   tmuxPaneInventory,
 } from "../tmux/turn-state.js";
 import { readSeenMark, removeSeenMarks } from "./seen-marks.js";
+
+import { attentionBatch, deviceID, requestID } from "./attention-batch.js";
 
 const MEMORY_VERSION = 1;
 // Error is sent under the Blocked trigger, in its own word.
@@ -65,6 +68,7 @@ class Terminal {
 
   /** The attention status last notified, until the Agent is confirmed to have left it. */
   notified = null;
+  request = null;
   /** The finished turn last decided on. */
   notifiedTurn = null;
   /** Tokens `notified` has yet to reach, because their send failed. */
@@ -84,6 +88,7 @@ class Terminal {
     return {
       turns: this.turns,
       notified: this.notified,
+      request: this.request,
       notifiedTurn: this.notifiedTurn,
       unsentStatus: this.unsentStatus,
       unsentTurn: this.unsentTurn,
@@ -94,6 +99,7 @@ class Terminal {
     const terminal = new Terminal(TurnModel);
     terminal.turns = TurnModel.restore(value?.turns);
     terminal.notified = typeof value?.notified === "string" ? value.notified : null;
+    terminal.request = typeof value?.request === "string" ? value.request : null;
     terminal.notifiedTurn = TurnState.restore({ ended: value?.notifiedTurn }).ended;
     terminal.unsentStatus = tokensFrom(value?.unsentStatus);
     terminal.unsentTurn = tokensFrom(value?.unsentTurn);
@@ -111,7 +117,7 @@ function createNotifier({
   foldItem,
   signatureOf,
   inspectItem,
-  retryTimers,
+  retryTimers, batch,
 }) {
   const sessions = new Map();
 
@@ -163,7 +169,7 @@ function createNotifier({
   /** Sends one notification to each device, and returns the tokens whose send failed. */
   async function deliver(key, address, inspected, status, flag, wants = () => true) {
     const config = readNotificationConfig(directory);
-    const devices = readAlertDevices(directory, flag, registrationSession(key)).filter(wants);
+    const devices = readAlertDevices(directory, flag, registrationSession(key)).filter(device => !device.relayUrl && wants(device));
     if (devices.length === 0) return [];
     const payload = {
       paneId: address,
@@ -202,9 +208,9 @@ function createNotifier({
     const terminal = memory.terminals.get(address);
     const record = memory.inventory?.get(address);
     if (terminal === undefined || record === undefined) return;
-    const { notified, notifiedTurn } = terminal;
+    const { notified, notifiedTurn, request } = terminal;
     await send(key, memory, address, terminal, record);
-    const isNewState = terminal.notified !== notified || !sameMark(terminal.notifiedTurn, notifiedTurn);
+    const isNewState = terminal.notified !== notified || terminal.request !== request || !sameMark(terminal.notifiedTurn, notifiedTurn);
     const hasUnsent = terminal.unsentStatus.length > 0 || terminal.unsentTurn.length > 0;
     if (isNewState || !hasUnsent) {
       clearRetry(terminal);
@@ -220,10 +226,44 @@ function createNotifier({
     // A send that failed waits for the next decision while what it said still holds.
     // What was notified is noted only once `deliver` returns: a report during the send
     // saves this memory, and a Helper killed there must send again after its restart.
+    const session = registrationSession(key);
+    const slot = requestID(session, core, address);
+    if (inspected?.status === "blocked") {
+      const signature = requestID(inspected.attention, inspected.request);
+      const fresh = terminal.notified !== inspected.attention || (terminal.request !== null && terminal.request !== (inspected.request ?? null));
+      for (const device of readAlertDevices(directory, "blocked", session).filter(d => d.relayUrl)) {
+        batch.observe(deviceID(device), slot, signature, fresh, () => {
+          const inventory = memory.inventory;
+          const current = inventory?.get(address);
+          if (!current || memory.core !== core || memory.terminals.get(address) !== terminal) return null;
+          const check = inspectItem(current, terminal.turns);
+          if (check?.status !== "blocked" || requestID(check.attention, check.request) !== signature) return null;
+          const allowed = readAlertDevices(directory, "blocked", session).find(d => d.token === device.token &&
+            d.env === device.env && d.relayUrl === device.relayUrl && d.key.equals(device.key));
+          if (!allowed) return null;
+          let root = current, parent = address;
+          const visited = new Set([address]);
+          while (typeof root.parent === "string" && inventory.has(root.parent) && !visited.has(root.parent)) {
+            parent = root.parent; visited.add(parent); root = inventory.get(parent);
+          }
+          return { signature, stream: requestID(session, parent), send: async (count, streams) => {
+            const envelope = encryptNotificationEnvelope({ paneId: parent, agentKind: check.kind, status: "blocked",
+              timestamp: Math.floor(Date.now() / 1000), project: forDisplay(root.labels?.["repo-tools.stream"] ?? check.project),
+              title: forDisplay(check.title), questions: count, streams }, allowed.key);
+            const outcome = await sendAlertPush(allowed.relayUrl, allowed, envelope,
+              collapseKeyFor(allowed.key, "bollard-attention"), readNotificationConfig(directory).retryDelayMs);
+            if (outcome === "pruned") pruneAlertTokens(directory, new Set([allowed.token]));
+          }};
+        });
+      }
+    } else {
+      batch.remove(slot);
+    }
     const isUnsent = (unsent) => (device) => unsent.includes(device.token);
     if (inspected?.status !== "idle") terminal.unsentTurn = [];
     if (inspected !== null && inspected.attention !== null) {
-      if (terminal.notified !== inspected.attention) {
+      const request = inspected.request ?? null;
+      if (terminal.notified !== inspected.attention || (terminal.request !== null && terminal.request !== request)) {
         terminal.unsentStatus = await deliver(key, address, inspected, inspected.wireAttention, "blocked");
         terminal.notified = inspected.attention;
       } else if (terminal.unsentStatus.length > 0) {
@@ -235,10 +275,10 @@ function createNotifier({
           "blocked",
           isUnsent(terminal.unsentStatus),
         );
-      } else {
-        return;
       }
+      terminal.request = request;
     } else {
+      terminal.request = null;
       terminal.notified = null;
       terminal.unsentStatus = [];
       const ended = terminal.turns.ended;
@@ -307,6 +347,7 @@ function createNotifier({
       if (inventory.has(address)) continue;
       clearTimeout(terminal.timer);
       clearRetry(terminal);
+      batch.remove(requestID(registrationSession(key), memory.core, address));
       memory.terminals.delete(address);
       dirty = true;
     }
@@ -319,7 +360,9 @@ function createNotifier({
       }
       foldItem(terminal.turns, record);
       if (settled) {
-        terminal.notified = inspectItem(record, terminal.turns)?.attention ?? null;
+        const initial = inspectItem(record, terminal.turns);
+        terminal.notified = initial?.attention ?? null;
+        terminal.request = initial?.request ?? null;
         terminal.notifiedTurn = terminal.turns.ended;
       }
       const nextSignature = signatureOf(record, terminal.turns);
@@ -364,7 +407,7 @@ function createNotifier({
 }
 
 /** A listener for `followCoreSession`, sending for the registrations under the Helper's `directory`. */
-export function notificationListener({ directory, log = () => {}, retryTimers = realRetryTimers }) {
+export function notificationListener({ directory, log = () => {}, retryTimers = realRetryTimers, batch = attentionBatch(directory, { log }) }) {
   const say = (session, line) => log(`core session ${JSON.stringify(session)}: ${line}`);
   const notifier = createNotifier({
     directory,
@@ -383,12 +426,17 @@ export function notificationListener({ directory, log = () => {}, retryTimers = 
         kind: agent.kind,
         status: agent.status,
         attention,
+        // Keep only a digest on disk. Repeated progress reports on the same question
+        // are silent, while a different approval can arrive without a Working edge.
+        request: attention === "blocked" ? createHash("sha256").update(
+          JSON.stringify([record.status?.kind ?? "", record.status?.title ?? "", record.status?.msg ?? ""])
+        ).digest("hex") : null,
         wireAttention: attention,
         project: typeof record.cwd === "string" && record.cwd !== "" ? basename(record.cwd) : null,
         title: strippedSidebarTitle(record.title),
       };
     },
-    retryTimers,
+    retryTimers, batch,
   });
 
   // Each callback is guarded: a listener that throws would end the core's connection.
@@ -414,6 +462,7 @@ export function notificationListener({ directory, log = () => {}, retryTimers = 
         const terminal = memory.terminals.get(event.terminal);
         clearTimeout(terminal?.timer);
         if (terminal !== undefined) notifier.clearRetry(terminal);
+        batch.remove(requestID(session, memory.core, event.terminal));
         memory.terminals.delete(event.terminal);
         notifier.remember(session, memory);
         return;
@@ -440,7 +489,7 @@ export function notificationListener({ directory, log = () => {}, retryTimers = 
 }
 
 /** A listener for `followTmuxServer`, keeping records under `tmux/<socket>/notify.json`. */
-export function tmuxNotificationListener({ directory, log = () => {}, retryTimers = realRetryTimers }) {
+export function tmuxNotificationListener({ directory, log = () => {}, retryTimers = realRetryTimers, batch = attentionBatch(directory, { log }) }) {
   const say = (socket, line) => log(`tmux socket ${JSON.stringify(socket)}: ${line}`);
   const notifier = createNotifier({
     directory,
@@ -473,7 +522,7 @@ export function tmuxNotificationListener({ directory, log = () => {}, retryTimer
         title: tmuxKindLabel(pane.agentKind),
       };
     },
-    retryTimers,
+    retryTimers, batch,
   });
 
   const guarded = (body) => (report) => {
@@ -507,7 +556,7 @@ export function tmuxNotificationListener({ directory, log = () => {}, retryTimer
   };
 }
 
-export function rexNotificationListener({ directory, log = () => {}, retryTimers = realRetryTimers }) {
+export function rexNotificationListener({ directory, log = () => {}, retryTimers = realRetryTimers, batch = attentionBatch(directory, { log }) }) {
   const say = (_key, line) => log(`rex: ${line}`);
   const notifier = createNotifier({
     directory,
@@ -536,7 +585,7 @@ export function rexNotificationListener({ directory, log = () => {}, retryTimers
         title: strippedSidebarTitle(pane.title) ?? rexKindLabel(pane.agentKind),
       };
     },
-    retryTimers,
+    retryTimers, batch,
   });
 
   const guarded = (body) => (report) => {

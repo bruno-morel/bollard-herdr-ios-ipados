@@ -45,6 +45,13 @@ public struct BollardSplitStreams: Codable, Equatable {
 
     public init() {}
 
+    public init(importing pins: [BollardPin], rightGroup: [BollardPin]) {
+        rightMembers = rightGroup
+        left = pins.first { pin in !rightGroup.contains(where: pin.matches) }
+        right = rightGroup.first
+        initialized = !rightGroup.isEmpty
+    }
+
     public func side(of pin: BollardPin) -> Side {
         rightMembers.contains(where: pin.matches) ? .right : .left
     }
@@ -96,5 +103,63 @@ public struct BollardSplitStreams: Codable, Equatable {
             if let replacement = pins.first(where: { side(of: $0) == source }) { open(replacement) }
         }
         open(pin)
+    }
+}
+
+/// The editable mobile roster. An explicitly empty snapshot stays empty across launches.
+public struct BollardOpenStreams: Codable, Equatable {
+    public private(set) var pins: [BollardPin]
+    public let rightGroup: [BollardPin]
+    public init(pins: [BollardPin], rightGroup: [BollardPin] = []) {
+        self.pins = pins
+        self.rightGroup = rightGroup
+    }
+    public mutating func add(_ pin: BollardPin) {
+        if !pins.contains(where: pin.matches) { pins.append(pin) }
+    }
+    public mutating func remove(_ pin: BollardPin) {
+        pins.removeAll(where: pin.matches)
+    }
+    public func visible(live: [BollardPin], readyHosts: Set<UUID>) -> [BollardPin] {
+        pins.compactMap { old in live.first(where: old.matches) ?? (readyHosts.contains(old.host) ? nil : old) }
+    }
+}
+
+public enum BollardDesktopSync {
+    public static let openLabel = "bollard.desktop-open"
+    public static let positionLabel = "bollard.desktop-position"
+    public static let requestLabel = "bollard.mobile-open"
+
+    public static func isDesktopOpen(_ pin: BollardPin, stamp: String?) -> Bool {
+        guard let created = pin.created, pin.core != nil, pin.checkout != nil,
+              ["work", "studio"].contains(pin.role) else { return false }
+        return stamp == String(created)
+    }
+
+    /// Reduce many desktop windows to at most two mobile groups. Prefer to split between
+    /// windows, then between the first desktop split's children, then between lanes.
+    public static func snapshot(_ entries: [(pin: BollardPin, stamp: String?, position: String?)]) -> BollardOpenStreams {
+        let rows = entries.compactMap { row -> (pin: BollardPin, window: Int, section: Int, order: Int)? in
+            guard isDesktopOpen(row.pin, stamp: row.stamp) else { return nil }
+            let parts = row.position?.split(separator: ":", omittingEmptySubsequences: false)
+            if let parts, parts.count == 4, String(parts[0]) == row.stamp,
+               let w = Int(parts[1]), let s = Int(parts[2]), let i = Int(parts[3]), min(w,s,i) >= 0 {
+                return (row.pin,w,s,i)
+            }
+            return (row.pin,.max,.max,.max)
+        }.sorted { a,b in
+            if a.window != b.window { return a.window < b.window }
+            if a.order != b.order { return a.order < b.order }
+            if a.pin.host != b.pin.host { return a.pin.host.uuidString < b.pin.host.uuidString }
+            return a.pin.pane.localizedStandardCompare(b.pin.pane) == .orderedAscending
+        }
+        let pins = rows.map(\.pin)
+        guard pins.count > 1 else { return .init(pins: pins) }
+        let possible = Array(1..<pins.count)
+        let windows = possible.filter { rows[$0-1].window != rows[$0].window }
+        let sections = possible.filter { rows[$0-1].section != rows[$0].section }
+        let cuts = !windows.isEmpty ? windows : (!sections.isEmpty ? sections : possible)
+        let cut = cuts.min { abs(pins.count - 2 * $0) < abs(pins.count - 2 * $1) } ?? 1
+        return .init(pins: pins, rightGroup: Array(pins[cut...]))
     }
 }

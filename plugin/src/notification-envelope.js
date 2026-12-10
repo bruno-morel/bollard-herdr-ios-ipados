@@ -119,6 +119,7 @@ export function encryptNotificationEnvelope(payload, key, { nonce } = {}) {
     kind: payload.agentKind,
     status: payload.status,
     ts: payload.timestamp,
+    ...(Number.isSafeInteger(payload.questions) && payload.questions > 0 && Number.isSafeInteger(payload.streams) && payload.streams > 0 && payload.streams <= payload.questions ? { questions: payload.questions, streams: payload.streams } : {}),
     ...(payload.project ? { project: payload.project } : {}),
     ...(payload.title ? { title: payload.title } : {}),
     ...(payload.tab ? { tab: payload.tab } : {}),

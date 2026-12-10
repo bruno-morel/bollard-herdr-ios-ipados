@@ -219,6 +219,30 @@ struct AgentNotificationRendererTests {
     /// The content the extension shows: the relay's wrap with the decrypted
     /// alert and the default sound, since iOS plays nothing for an alert
     /// without one (#468).
+    @Test func encryptedSummaryGroupsOnLockScreenAndRoutesToQuestions() throws {
+        let key = Data(repeating: 42, count: 32), host = UUID()
+        let keys = [NotificationKeyRecord(hostID: host, hostName: "Test", key: key)]
+        let json = #"{"pane":"parent","kind":"codex","status":"blocked","ts":1700000000,"questions":3,"streams":2}"#
+        let frame = try SealedEnvelopeCodec.seal(Data(json.utf8), using: key, authenticating: Data("HERDR-NOTIFY:1".utf8))
+        let content = Self.relayWrap(envelope: String(decoding: frame, as: UTF8.self))
+        let rendered = AgentNotificationRenderer.content(rewriting: content, keys: keys)
+        #expect(rendered.title == "3 questions need you")
+        #expect(rendered.threadIdentifier == "bollard.attention")
+        #expect(AgentNotificationRouting.target(userInfo: rendered.userInfo, keys: keys) ==
+            AgentNotificationTarget(hostID: host, paneID: "parent", opensQuestions: true, opensInbox: true))
+    }
+
+    @Test func foregroundAndExtensionShareOneSevenMinuteSlot() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let now = Date()
+        #expect(BollardAttentionClock.claim(now: now, directory: folder))
+        #expect(!BollardAttentionClock.claim(now: now, directory: folder))
+        #expect(!BollardAttentionClock.claim(now: now.addingTimeInterval(419), directory: folder))
+        #expect(BollardAttentionClock.claim(now: now.addingTimeInterval(420), directory: folder))
+    }
+
     @Test func rewrittenContentCarriesTheAlertAndTheDefaultSound() throws {
         let vector = try Self.vector(named: "blocked agent with a project and a task title")
         let record = try Self.record(forVector: vector, named: "mac-studio")

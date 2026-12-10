@@ -72,7 +72,7 @@ struct HostNotificationSettings {
             let liveActivity = offersLiveActivity && liveActivities.isEnabled(for: host.id)
             // Whole phrases, so each language words and orders them its own way.
             let text =
-                switch (settings.notify.done, liveActivity) {
+                switch (settings.notify.done && !settings.deviceRelay, liveActivity) {
                 case (false, false):
                     String(localized: "Blocked", comment: "Agent status")
                 case (true, false):
@@ -229,14 +229,16 @@ struct HostNotificationSettingsView: View {
         Toggle("Notifications", isOn: model.notificationsBinding)
             .disabled(!model.canChange)
         if settings.isRegistered {
-            Toggle(
-                "Done Notifications",
+            if !settings.deviceRelay {
+                Toggle(
+                    "Done Notifications",
                 isOn: Binding(
                     get: { settings.notify.done },
                     set: { enabled in
                         Task { await preferences.setDoneEnabled(enabled, for: host) }
                     }))
-                .disabled(!model.canChange)
+                    .disabled(!model.canChange)
+            }
             if model.offersLiveActivity {
                 Toggle(
                     "Live Activity",

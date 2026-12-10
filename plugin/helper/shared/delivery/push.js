@@ -73,7 +73,7 @@ async function postPush(relayUrl, body, retryDelayMs, { canResendSmaller }) {
  */
 export function sendAlertPush(relayUrl, device, envelope, collapse, retryDelayMs) {
   const body = { token: device.token, env: device.env, envelope, collapse };
-  return postPush(relayUrl, body, retryDelayMs, { canResendSmaller: false });
+  return postPush(device.relayUrl ?? relayUrl, body, retryDelayMs, { canResendSmaller: false });
 }
 
 /**

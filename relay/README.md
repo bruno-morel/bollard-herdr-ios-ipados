@@ -136,3 +136,11 @@ The Bollard configuration deploys a separate Worker in your Cloudflare account. 
 
 For local development `npx wrangler dev` works with the same vars in a
 `.dev.vars` file (gitignored — the `.p8` stays out of the repo).
+
+## Private JumpBox relay
+
+The local Node relay listens only on `127.0.0.1:18476` on the host and uses HTTP/2 and TLS to reach Apple. No inbound router rule or cloud service is required. Keep the APNs key outside the repository on the host with mode 0600. Run `src/loopback.js` with Node 20 or newer and set `APNS_KEY_FILE` to its path, plus `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_TOPIC` for the signed app. Run the process as a user service so it survives sign-out according to the host’s service policy.
+
+Install the Bollard Host Helper on the same machine. On each iPhone or iPad, open **Settings → Notifications**, select **Use relay on JumpBox**, enable Apple notifications and turn on the host. Bollard’s Host Helper sends the first unanswered question immediately after it settles. Later questions across sessions and helpers share one summary per device after seven minutes. Resolved requests drop out and unchanged questions never trigger reminders. Finished turns stay quiet. Existing Heeler devices retain their previous relay. The host-local address always refers to the machine sending the push.
+
+For a smoke test, send a clearly labelled test through a registered Bollard device entry with its own environment and key. An Apple push ID confirms acceptance. Check the lock screen separately for presentation.

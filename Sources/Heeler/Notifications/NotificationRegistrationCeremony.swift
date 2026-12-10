@@ -20,6 +20,8 @@ import Foundation
 /// never hold it around a ceremony call).
 struct NotificationRegistrationCeremony: Sendable {
     let keys: NotificationKeyStore
+    var routesPerDevice: Bool { usesDeviceRelay }
+    private let usesDeviceRelay: Bool
     private let gate: GitExecGate?
     /// The herdr session (see `Host.notificationSession`) of a Host the
     /// Live Activity writes know only by id; nil once the Host left the
@@ -29,10 +31,12 @@ struct NotificationRegistrationCeremony: Sendable {
     init(
         keys: NotificationKeyStore = .appShared,
         gate: GitExecGate? = nil,
+        usesDeviceRelay: Bool = false,
         hostSession: @escaping @MainActor @Sendable (Host.ID) -> String? = { _ in nil }
     ) {
         self.keys = keys
         self.gate = gate
+        self.usesDeviceRelay = usesDeviceRelay
         self.hostSession = hostSession
     }
 
@@ -61,18 +65,31 @@ struct NotificationRegistrationCeremony: Sendable {
         relayBaseURL: URL? = nil,
         over files: any HostNotificationFiles
     ) async throws -> NotificationKeyRecord {
+        if usesDeviceRelay {
+            guard let relayBaseURL, NotificationRelaySettings.isBollardRelay(relayBaseURL) else {
+                throw HostHelperRequirementError(message: String(localized: "Enter a Bollard push relay in Settings → Notifications first."))
+            }
+            // Check the actual capability. An upstream helper with a higher version
+            // could still ignore the per-device route and forward to the wrong app.
+            guard let reading = try await files.readHostHelper(),
+                  let data = reading.probe?.manifest,
+                  let manifest = try? JSONDecoder().decode(HostHelperManifest.self, from: data),
+                  manifest.files.contains(where: { $0.path == "shared/delivery/device-relay.js" }) else {
+                throw HostHelperRequirementError(message: String(localized: "Install the Bollard Host Helper on this host to enable lock-screen alerts."))
+            }
+        }
         let record = try hostRecord(hostID: host.id, hostName: host.displayName)
         try keys.save(record)
         let entry = NotificationDeviceEntry(
             token: deviceToken, key: record.key, session: host.notificationSession,
-            notify: notify)
+            notify: notify, deviceRelay: usesDeviceRelay ? relayBaseURL?.absoluteString : nil)
         try await exclusively {
             let file = try NotificationRegistrationFile.decode(
                 try await files.readNotificationRegistration())
             try await files.replaceNotificationRegistration(
                 try file.registering(entry).encoded())
         }
-        if let resolvedRelayURL = NotificationRelayEndpoint.resolve(
+        if !usesDeviceRelay, let resolvedRelayURL = NotificationRelayEndpoint.resolve(
             customBaseURL: relayBaseURL)
         {
             try await applyRelayURL(resolvedRelayURL, over: files)

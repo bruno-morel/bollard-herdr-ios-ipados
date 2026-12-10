@@ -259,7 +259,7 @@ function rateLimited(verdict) {
  * and rate-limit windows. Exported so tests get a fresh instance each; the
  * default export below is the one Cloudflare runs.
  */
-export function createRelay() {
+export function createRelay(send = (...args) => fetch(...args)) {
   const signer = createApnsSigner();
   const ipLimiter = createFixedWindowLimiter();
   const tokenLimiter = createFixedWindowLimiter();
@@ -378,7 +378,7 @@ export function createRelay() {
 
       let apnsResponse;
       try {
-        apnsResponse = await fetch(`https://${APNS_HOSTS[environment]}/3/device/${token}`, {
+        apnsResponse = await send(`https://${APNS_HOSTS[environment]}/3/device/${token}`, {
           method: "POST",
           headers,
           body: apnsBody,

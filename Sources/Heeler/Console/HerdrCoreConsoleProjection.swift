@@ -1,3 +1,4 @@
+import BollardDashboard
 import Foundation
 
 /// What an event says of a Terminal's program.
@@ -6,6 +7,11 @@ enum HerdrCoreProgramChange: Equatable, Sendable {
     case sample(HerdrCoreForeground?)
     /// The program lost, finished or removed, or replaced by a new shell.
     case ended
+}
+
+@Observable @MainActor
+final class BollardDesktopMembership {
+    var stamps: [String: String] = [:]
 }
 
 /// A herdr-core Host's share of the Console (ADR 0032). It folds the Host
@@ -67,6 +73,7 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
     private let pins: PinnedAgentsStore
     private let onLatencyChange: (@MainActor @Sendable () -> Void)?
     private let onChange: @MainActor @Sendable () -> Void
+    let desktopMembership = BollardDesktopMembership()
     private var records: [HerdrCoreTerminalRecord] = []
     private var consumeTask: Task<Void, Never>?
     private var latencyTask: Task<Void, Never>?
@@ -384,6 +391,10 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
         memory.noteInventory(snapshot.terminals, for: host.id)
         pins.retainPins(hostID: host.id, paneIDs: Set(snapshot.terminals.map(\.address)))
         records = snapshot.terminals
+        let stamps = Dictionary(uniqueKeysWithValues: records.compactMap { record in
+            record.labels[BollardDesktopSync.openLabel].map { (record.address, $0) }
+        })
+        if stamps != desktopMembership.stamps { desktopMembership.stamps = stamps }
         foregroundChanges &+= 1
         hasInventory = true
         for terminal in droppedPicks.keys {
@@ -424,6 +435,9 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
     private func apply(_ event: HerdrCoreEvent) {
         switch event {
         case .created(let record), .restarted(let record):
+            if desktopMembership.stamps[record.address] != record.labels[BollardDesktopSync.openLabel] {
+                desktopMembership.stamps[record.address] = record.labels[BollardDesktopSync.openLabel]
+            }
             memory.noteTerminal(record, for: host.id)
             if let index = records.firstIndex(where: { $0.address == record.address }) {
                 records[index] = record
@@ -504,6 +518,9 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
             update(terminal) { $0.turn = turn }
             noteTurns(of: terminal) { state, _ in state.noteTurn(turn) }
         case .labels(let terminal, let labels):
+            if desktopMembership.stamps[terminal] != labels[BollardDesktopSync.openLabel] {
+                desktopMembership.stamps[terminal] = labels[BollardDesktopSync.openLabel]
+            }
             // A plugin names a new conversation with no other event: OpenCode 1.x
             // reports no status at all. A choice made on another device has none either,
             // and a dropped pick reported again wants its removal to go again.
@@ -539,6 +556,7 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
             sidebarRevision &+= 1
             notifyProgramWatches(of: terminal, .ended)
         case .removed(let terminal):
+            if desktopMembership.stamps[terminal] != nil { desktopMembership.stamps[terminal] = nil }
             memory.forgetTerminal(terminal, for: host.id)
             pins.removePin(hostID: host.id, paneID: terminal)
             records.removeAll { $0.address == terminal }
@@ -1430,6 +1448,26 @@ final class HerdrCoreConsoleProjection: ConsoleHostProjection {
     /// A core has no focused Agent to report: each attach says whether it is
     /// seen on its own channel.
     func focusAgent(_ paneID: String) async throws {}
+
+    func requestDesktopPlacement(_ pin: BollardPin) async throws {
+        guard pin.host == host.id, let core = pin.core, core == inventoryCore,
+              let created = pin.created, ["studio", "work"].contains(pin.role) else {
+            throw TransportError.herdrCoreTerminalGone
+        }
+        let transport = try await session.withTransport(servingCore: core) { $0 }
+        let row = try await transport.terminalRecord(pin.pane)
+        guard !hasEnded, inventoryCore == core, row.address == pin.pane, row.createdMilliseconds == created,
+              row.parent == nil, HerdrCoreAgentRule.agent(in: row) != nil,
+              row.labels["repo-tools.checkout"] == pin.checkout, row.labels["repo-tools.stream"] == pin.name,
+              row.labels["repo-tools.role"] == pin.role else { throw TransportError.herdrCoreTerminalGone }
+        if BollardDesktopSync.isDesktopOpen(pin, stamp: row.labels[BollardDesktopSync.openLabel])
+            || row.labels[BollardDesktopSync.requestLabel]?.hasPrefix("\(created):") == true { return }
+        let params = JSONValue.object([
+            "terminal": .string(pin.pane),
+            "labels": .object([BollardDesktopSync.requestLabel: .string("\(created):\(UUID().uuidString)")])
+        ])
+        _ = try await transport.call("terminal.label", params: params, isMutation: true)
+    }
 
     func renameAgent(_ paneID: String, name: String?) async throws {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)

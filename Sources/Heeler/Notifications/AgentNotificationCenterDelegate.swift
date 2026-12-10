@@ -40,6 +40,12 @@ final class AgentNotificationCenterDelegate: NSObject, UNUserNotificationCenterD
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions)
             -> Void
     ) {
+        let info = notification.request.content.userInfo, keys = loadKeys()
+        if notification.request.content.interruptionLevel != .passive,
+           let target = AgentNotificationRouting.target(userInfo: info, keys: keys), target.opensQuestions {
+            let alert = AgentNotificationRenderer.alert(userInfo: info, keys: keys)
+            Task { @MainActor [directory] in directory.onForegroundBatch?(target, alert) }
+        }
         completionHandler([])
     }
 

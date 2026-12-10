@@ -7,6 +7,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
     let managesToolbarSpace: Bool
     let foldedActions: BollardFoldedStreamActions?
     @Environment(\.bollardSafeBottom) private var safeBottom
+    @Environment(\.inBollardSplitDeck) private var inSplit
     @ViewBuilder let header: (ID) -> Header
     @ViewBuilder let detail: (ID) -> Detail
     @ScaledMetric(relativeTo: .subheadline) private var scaledHeaderHeight: CGFloat = 48
@@ -27,6 +28,14 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
         max(0, min(available - header, max(available * 0.65, available - CGFloat(count) * header)))
     }
 
+    static func bottomInset(inSplit: Bool, expanded: ID?, last: ID?, frameBottom: CGFloat,
+                            safeBottom: CGFloat?) -> CGFloat {
+        // Each split header protects its own controls at rounded corners.
+        // Only the folded shortcuts still need a bottom safe area there.
+        guard expanded == nil || (!inSplit && expanded != last), let safeBottom else { return 0 }
+        return max(0, frameBottom - safeBottom)
+    }
+
     public var body: some View {
         if managesToolbarSpace {
             accordion.bollardStreamRailLayout()
@@ -39,9 +48,8 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
         GeometryReader { space in
             let height = space.size.height
             let headerHeight = max(44, scaledHeaderHeight)
-            // The last folded header must be reachable above the home gesture area.
-            // An expanded conversation can still draw all the way to the edge.
-            let bottomInset = expanded == nil || expanded != streams.last ? max(0, space.frame(in: .global).maxY - (safeBottom ?? .infinity)) : 0
+            let bottomInset = Self.bottomInset(inSplit: inSplit, expanded: expanded, last: streams.last,
+                                               frameBottom: space.frame(in: .global).maxY, safeBottom: safeBottom)
             let conversation = Self.conversationHeight(available: max(0, height - bottomInset), count: streams.count, header: headerHeight)
             ScrollViewReader { scroll in
                 ScrollView(.vertical) {
@@ -50,7 +58,7 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
                             VStack(spacing: 0) {
                                 GeometryReader { bounds in
                                     header(id)
-                                        .modifier(StreamRailPadding(corners: headerMargins(in: bounds)))
+                                        .modifier(StreamRailPadding(corners: headerMargins(in: bounds, isSplitHeader: inSplit)))
                                         .frame(maxHeight: .infinity)
                                 }
                                 .frame(height: headerHeight)
@@ -85,9 +93,17 @@ public struct BollardStreamAccordion<ID: Hashable, Header: View, Detail: View>: 
         }
     }
 
-    private func headerMargins(in bounds: GeometryProxy) -> EdgeInsets {
+    private func headerMargins(in bounds: GeometryProxy, isSplitHeader: Bool = false) -> EdgeInsets {
         if #available(iOS 26, macOS 26, *) {
-            return EdgeInsets().inset(by: bounds.containerCornerInsets, edges: .horizontal)
+            let corners = bounds.containerCornerInsets
+            var margins = EdgeInsets().inset(by: corners, edges: .horizontal)
+            if isSplitHeader && corners.bottomLeading.width > 0 {
+                // The header label already has a leading gutter. Count it once
+                // where its chevron and title meet the lower physical corner.
+                margins.leading = max(corners.topLeading.width,
+                                      max(0, margins.leading - streamHeaderHorizontalPadding))
+            }
+            return margins
         }
         return EdgeInsets()
     }
@@ -191,6 +207,7 @@ public struct BollardSplitDeck<Pane: View>: View {
         // These are physical left/right assignments, including in right-to-left languages.
         .environment(\.layoutDirection, .leftToRight)
         .environment(\.bollardCompactInfo, !stacked)
+        .environment(\.inBollardSplitDeck, true)
         .bollardStreamRailLayout()
     }
 
@@ -232,6 +249,10 @@ struct StreamRailPadding: ViewModifier {
     }
 }
 
+private extension EnvironmentValues {
+    @Entry var inBollardSplitDeck = false
+}
+
 public extension EnvironmentValues {
     /// Space reclaimed from the native side toolbar by the expanded conversation.
     @Entry var bollardRailInsets = EdgeInsets()
@@ -263,6 +284,8 @@ private struct StreamRailLayout: ViewModifier {
 }
 #endif
 
+private let streamHeaderHorizontalPadding: CGFloat = 10
+
 public struct BollardStreamHeader<Status: View>: View {
     let name: String
     let detail: String
@@ -291,7 +314,7 @@ public struct BollardStreamHeader<Status: View>: View {
                 Spacer(minLength: 2)
                 status().font(.caption.weight(.medium)).layoutPriority(1)
             }
-            .lineLimit(1).padding(.horizontal, 10)
+            .lineLimit(1).padding(.horizontal, streamHeaderHorizontalPadding)
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }

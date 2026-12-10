@@ -29,12 +29,12 @@ struct AgentNotificationBannerStoreTests {
 
     private func makeStore(
         holdDuration: Duration = .milliseconds(20),
-        dismissDelay: Duration = .seconds(5)
+        dismissDelay: Duration = .seconds(5), quietInterval: TimeInterval = 0.35
     ) -> AgentNotificationBannerStore {
         let world = world
         return AgentNotificationBannerStore(
             holdDuration: holdDuration,
-            dismissDelay: dismissDelay,
+            dismissDelay: dismissDelay, quietInterval: quietInterval,
             presentedAgent: { world.presentedAgent },
             triggers: { world.triggers[$0] },
             playSound: { world.soundCount += 1 })
@@ -42,13 +42,13 @@ struct AgentNotificationBannerStoreTests {
 
     private func agent(
         _ paneID: String, _ status: AgentStatus,
-        hostID: UUID? = nil, kind: String = "claude", workspaceLabel: String? = nil
+        hostID: UUID? = nil, kind: String = "claude", workspaceLabel: String? = nil, backend: AgentBackend? = nil
     ) -> ConsoleAgent {
         ConsoleAgent(
             hostID: hostID ?? self.hostID, hostName: "mac-studio",
             agent: Agent(.fixture(paneID: paneID, status: status, kind: kind)),
             workspaceLabel: workspaceLabel,
-            repositoryCheckout: nil)
+            repositoryCheckout: nil, backend: backend)
     }
 
     /// Polls until `condition` holds, yielding so the store's tasks progress.
@@ -297,20 +297,65 @@ struct AgentNotificationBannerStoreTests {
         try await waitUntil("the banner should auto-dismiss") { store.banner == nil }
     }
 
-    @Test func aNewerBannerReplacesTheCurrentOne() async throws {
-        world.triggers[hostID] = NotificationTriggerPreferences()
+    @Test func coreRequestsDoNotNeedAPushRegistrationAndQueueAcrossStreams() async throws {
         let store = makeStore()
-        store.agentsDidChange([agent("w1:pT", .working), agent("wR:pC", .working)])
-
-        store.agentsDidChange([agent("w1:pT", .blocked), agent("wR:pC", .working)])
-        try await waitUntil("the first banner should show") {
-            store.banner?.target.paneID == "w1:pT"
+        world.presentedAgent = .init(hostID: hostID, paneID: "t1")
+        let one = agent("t1", .blocked, backend: .core)
+        let two = agent("t2", .blocked, backend: .core)
+        store.setRexForeground(true, agents: [])
+        store.agentsDidChange([one])
+        try await waitUntil("a current request in the selected stream shows on first connection") {
+            store.banner?.target.paneID == "t1"
         }
+        store.agentsDidChange([one, two])
+        try await waitPastHold()
+        #expect(store.banner?.target.paneID == "t1")
+        store.dismiss()
+        #expect(store.banner == nil)
+        #expect(world.soundCount == 1)
+        try await waitUntil("one digest for both still-open streams") { store.banner?.target.opensInbox == true }
+        #expect(store.banner?.alert == AgentNotificationRenderer.summary(questions: 2, streams: 2))
+        store.dismiss()
+        store.agentsDidChange([one, agent("t2", .done, backend: .core)])
+        try await waitPastHold()
+        #expect(store.banner == nil)
+        #expect(world.soundCount == 2)
+    }
 
-        store.agentsDidChange([agent("w1:pT", .blocked), agent("wR:pC", .done)])
-        try await waitUntil("the newer banner should replace it") {
-            store.banner?.target.paneID == "wR:pC"
-        }
+    @Test func replacementQuestionInAContinuouslyBlockedStreamAlertsOnce() async throws {
+        let store = makeStore()
+        store.setRexForeground(true, agents: [])
+        let row = agent("t1", .blocked, backend: .core)
+        let first = AgentNotificationBannerStore.CoreRequest(kind: "permission", title: "Review", message: "First")
+        let next = AgentNotificationBannerStore.CoreRequest(kind: "permission", title: "Review", message: "Second")
+        store.agentsDidChange([row], coreRequests: [row.id: first])
+        try await waitUntil("first request") { store.banner != nil }
+        store.dismiss()
+        store.agentsDidChange([row], coreRequests: [row.id: next])
+        try await waitUntil("next request") { store.banner != nil }
+        store.dismiss()
+        store.agentsDidChange([row], coreRequests: [row.id: next])
+        try await waitPastHold()
+        #expect(store.banner == nil)
+        #expect(world.soundCount == 2)
+    }
+
+    @Test func readingQuestionsAndResolvingDuringQuietTimePreventInterruptions() async throws {
+        let store = makeStore(), scene = UUID()
+        store.setRexForeground(true, agents: [])
+        let a = agent("a", .blocked, backend: .core), b = agent("b", .blocked, backend: .core)
+        store.questionsVisible(true, in: scene)
+        store.agentsDidChange([a])
+        try await waitPastHold()
+        #expect(world.soundCount == 0)
+        store.questionsVisible(false, in: scene)
+        store.agentsDidChange([a,b])
+        try await waitUntil("new question alerts") { world.soundCount == 1 }
+        store.agentsDidChange([a,b,agent("c", .blocked, backend: .core)])
+        try await waitPastHold()
+        store.agentsDidChange([a,b])
+        try await Task.sleep(for: .milliseconds(450))
+        #expect(world.soundCount == 1)
     }
 
     @Test func dismissClearsTheBanner() async throws {

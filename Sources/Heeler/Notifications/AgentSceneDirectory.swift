@@ -363,6 +363,8 @@ final class AgentSceneDirectory {
     /// Routes one deep link under the single-window rule. `preferredSceneID`
     /// is the window the link arrived through, when there is one — a banner
     /// tap, a URL opened into that window.
+    var onForegroundBatch: (@MainActor (AgentNotificationTarget, AgentNotificationAlert) -> Void)?
+
     func open(_ target: AgentNotificationTarget?, preferredSceneID: UUID? = nil, requiresKnownAgent: Bool = false) {
         let decision = AgentDeepLinkPolicy.decide(
             target: target?.agentID, scenes: scenes, preferredSceneID: preferredSceneID)

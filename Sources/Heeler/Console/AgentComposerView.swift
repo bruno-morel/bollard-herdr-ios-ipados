@@ -13,6 +13,40 @@ enum AgentComposerKeyboardPresentation: Equatable, Sendable {
     }
 }
 
+/// The two composers share a keyboard, but only its owner may relinquish focus.
+@MainActor @Observable
+final class SplitComposerKeyboard {
+    private(set) var owner: UUID?
+    @ObservationIgnored private var hide: (() -> Void)?
+
+    func presented(by id: UUID, hide: @escaping () -> Void) {
+        owner = id
+        self.hide = hide
+    }
+
+    func ended(by id: UUID) {
+        guard owner == id else { return }
+        owner = nil
+        hide = nil
+    }
+
+    func dismiss() {
+        guard let owner, let hide else { return }
+        ended(by: owner)
+        hide()
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var splitComposerKeyboard: SplitComposerKeyboard? = nil
+}
+
+/// Exclude this button from the split pane's tap-to-select gesture.
+struct ComposerDismissButtonFrame: PreferenceKey {
+    static let defaultValue: CGRect = .null
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = value.union(nextValue()) }
+}
+
 /// Pulling the Composer's grabber down to hide the keyboard. The system's
 /// interactive dismissal belongs to scroll views and starts only once the
 /// finger reaches the keyboard, a whole card away from here. So the grabber
@@ -342,6 +376,8 @@ struct AgentComposerView: View {
     @Environment(\.insideStreamPane) private var insideStreamPane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.splitComposerKeyboard) private var splitKeyboard
+    @State private var composerID = UUID()
     @State private var keyboardPull: CGFloat = 0
 
     private var isToolsKeyboardPresented: Bool {
@@ -355,14 +391,14 @@ struct AgentComposerView: View {
     var body: some View {
         let _ = PerfTrace.count("AgentComposerView.body")
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: insideStreamPane ? 2 : 6) {
                 if !floatsOverConversation { statusChrome }
 
                 VStack(spacing: 0) {
                     if floatsOverConversation {
                         // Clear of the keyboard grabber while it shows.
                         statusChrome
-                            .padding(.top, isKeyboardPresented ? 16 : 10)
+                            .padding(.top, isKeyboardPresented ? 16 : (insideStreamPane ? 2 : 10))
                     }
                     inputArea
                         .modifier(ComposerInputReplacement(replacement: inputReplacement ?? liveVoiceRecorder))
@@ -402,8 +438,7 @@ struct AgentComposerView: View {
                 )
                 .padding(.horizontal, 12)
             }
-            .padding(.top, insideStreamPane && floatsOverConversation ? 2 : 8)
-            .padding(.bottom, 8)
+            .padding(.vertical, insideStreamPane ? 2 : 8)
 
         }
         .modifier(ConsoleComposerCommandRegistration(
@@ -461,6 +496,11 @@ struct AgentComposerView: View {
             setKeyboardPresentation(.system)
             isInputFocused = true
         }
+        .onChange(of: isKeyboardPresented, initial: true) { _, presented in
+            if presented { splitKeyboard?.presented(by: composerID, hide: putKeyboardAway) }
+            else { splitKeyboard?.ended(by: composerID) }
+        }
+        .onDisappear { splitKeyboard?.ended(by: composerID) }
         .onChange(of: keyboardDismissRequest) { _, _ in
             if isKeyboardPresented { hideKeyboard() }
         }
@@ -556,7 +596,7 @@ struct AgentComposerView: View {
     /// The input with its suggestions, notices and actions; a card in its
     /// place replaces all of it.
     private var inputArea: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: insideStreamPane ? 4 : 8) {
             suggestions
             if !store.imageAttachments.isEmpty {
                 ComposerImageStrip(
@@ -632,6 +672,10 @@ struct AgentComposerView: View {
         HStack(spacing: 8) {
             if isCollapsed, offersAddMenu {
                 addMenu
+                    .modifier(ComposerVoiceCover(isCovered: coversEditorRow))
+            }
+            if isCollapsed, showsDismissKeyboard {
+                dismissKeyboardButton
                     .modifier(ComposerVoiceCover(isCovered: coversEditorRow))
             }
             HStack(alignment: .top, spacing: 6) {
@@ -838,24 +882,41 @@ struct AgentComposerView: View {
         }
     }
 
+    private var showsDismissKeyboard: Bool {
+        if let splitKeyboard { return isKeyboardPresented || splitKeyboard.owner != nil }
+        return !showsAgentSwitcher && isKeyboardPresented
+    }
+
+    private var dismissKeyboardButton: some View {
+        Button {
+            if let splitKeyboard, splitKeyboard.owner != nil { splitKeyboard.dismiss() }
+            else if isKeyboardPresented { putKeyboardAway() }
+        } label: {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(secondaryActionTint)
+                .frame(width: 32, height: 32)
+                .background(secondaryActionTint.opacity(0.14), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dismiss keyboard")
+        .accessibilityIdentifier("composer.dismissKeyboard")
+        .background {
+            if splitKeyboard != nil {
+                GeometryReader { bounds in
+                    Color.clear.preference(key: ComposerDismissButtonFrame.self, value: bounds.frame(in: .global))
+                }
+            }
+        }
+    }
+
     private var leadingActions: some View {
         HStack(spacing: 8) {
             if offersAddMenu { addMenu }
             if supportsCommandMode { commandModeButton }
-            if !showsAgentSwitcher && isKeyboardPresented {
-                Button(action: putKeyboardAway) {
-                    Image(systemName: "keyboard.chevron.compact.down")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(secondaryActionTint)
-                        .frame(width: 32, height: 32)
-                        .background(secondaryActionTint.opacity(0.14), in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss keyboard")
-                .accessibilityIdentifier("composer.dismissKeyboard")
-            }
+            if showsDismissKeyboard { dismissKeyboardButton }
 
             if let links = linkPresentation {
                 Button {
@@ -1034,6 +1095,14 @@ struct AgentComposerView: View {
     }
 
     private var inputAreaInsets: EdgeInsets {
+        if insideStreamPane {
+            // The pickers and action buttons already provide their own touch area.
+            // On the terminal surface the grabber sits directly above the editor.
+            let grabberInset: CGFloat = !floatsOverConversation && isKeyboardPresented ? 16 : 0
+            return EdgeInsets(
+                top: max(grabberInset, store.imageAttachments.isEmpty ? 0 : 6),
+                leading: 12, bottom: 2, trailing: 12)
+        }
         // Under the status row on a floating card, which already keeps the
         // input off the card's top edge.
         let top: CGFloat =

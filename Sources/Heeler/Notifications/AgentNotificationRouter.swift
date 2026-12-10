@@ -23,6 +23,8 @@ final class AgentNotificationRouter {
     /// does not change for them, so the Console watches this instead to
     /// bring that Agent forward from another tab or from under a sheet.
     private(set) var repeatLandings = 0
+    var questionLanding: AgentNotificationTarget?
+    private(set) var questionLandingCount = 0
 
     /// Whether the Console's latest Agent list has this row, as last fed
     /// through `agentsDidChange`.
@@ -61,6 +63,8 @@ final class AgentNotificationRouter {
         if requiresKnownAgent {
             guard let target, isKnownAgent(target.agentID) else { return false }
         }
+        questionLanding = target?.opensQuestions == true ? target : nil
+        if questionLanding != nil { questionLandingCount += 1 }
         lastOpenedAt = Date()
         cancelPending()
         guard let target else {

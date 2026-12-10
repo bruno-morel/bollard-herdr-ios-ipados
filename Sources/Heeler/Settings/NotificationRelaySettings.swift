@@ -16,6 +16,10 @@ import Observation
 final class NotificationRelaySettings {
     private static let defaultsKey = "notification-relay-url"
 
+    var dashboardAlerts: Bool {
+        didSet { defaults.set(dashboardAlerts, forKey: "bollard.dashboardAttention") }
+    }
+
     /// The raw text the user typed, persisted verbatim so the field round-trips
     /// (including an in-progress typo the user is still editing).
     var rawValue: String {
@@ -33,6 +37,7 @@ final class NotificationRelaySettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        dashboardAlerts = defaults.object(forKey: "bollard.dashboardAttention") as? Bool ?? true
         let stored = defaults.string(forKey: Self.defaultsKey) ?? ""
         if NotificationRelayEndpoint.isLegacyProductionBaseURL(stored) {
             rawValue = ""
@@ -46,6 +51,20 @@ final class NotificationRelaySettings {
     /// malformed. Registration resolves nil to the production endpoint.
     var relayURL: URL? {
         Self.validate(rawValue)
+    }
+
+    var bollardRelayURL: URL? {
+        relayURL.flatMap { Self.isBollardRelay($0) ? $0 : nil }
+    }
+
+    nonisolated static func isBollardRelay(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased(), url.user == nil, url.password == nil,
+              url.scheme?.lowercased() == "https" || (url.scheme?.lowercased() == "http" && ["127.0.0.1", "localhost", "[::1]"].contains(host)),
+              url.query == nil, url.fragment == nil,
+              !([NotificationRelayEndpoint.productionBaseURLString] + NotificationRelayEndpoint.legacyProductionBaseURLStrings)
+                .contains(where: { URL(string: $0)?.host?.lowercased() == host })
+        else { return false }
+        return true
     }
 
     /// Whether the current text is non-empty but not a usable relay URL, so the

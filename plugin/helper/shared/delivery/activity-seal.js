@@ -108,7 +108,7 @@ export async function deliverLiveActivity(config, device, plaintextObject, reque
   let { envelope, step } = sealFitting(plaintextObject, device, request);
   while (true) {
     const outcome = await sendLiveActivityPush(
-      config.relayUrl,
+      device.relayUrl ?? config.relayUrl,
       relayBody({ ...request, device, envelope }),
       config.retryDelayMs,
     );

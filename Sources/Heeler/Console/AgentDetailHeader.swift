@@ -524,7 +524,14 @@ private struct AgentDetailHeaderMenuItems: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.bollardSyncDesktop) private var syncDesktop
+    @Environment(\.bollardRequestPlacement) private var place
+
     var body: some View {
+        if let syncDesktop {
+            Button("Sync from desktop", systemImage: "arrow.triangle.2.circlepath", action: syncDesktop)
+            if let place { Button("Ask desktop where to open this stream", systemImage: "macwindow", action: place.perform) }
+        }
         let rowActions = actions.filter(\.showsInRow)
         if !rowActions.isEmpty {
             ControlGroup {

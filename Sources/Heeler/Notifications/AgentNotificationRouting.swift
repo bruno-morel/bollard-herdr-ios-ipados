@@ -8,6 +8,9 @@ struct AgentNotificationTarget: Hashable, Sendable {
     let hostID: UUID
     let paneID: String
 
+    var opensQuestions = false
+    var opensInbox = false
+
     /// The Console row this target lands on.
     var agentID: ConsoleAgent.ID {
         ConsoleAgent.ID(hostID: hostID, paneID: paneID)
@@ -27,7 +30,8 @@ enum AgentNotificationRouting {
     ) -> AgentNotificationTarget? {
         guard let (record, payload) = NotificationEnvelope.open(userInfo: userInfo, keys: keys)
         else { return nil }
-        return AgentNotificationTarget(hostID: record.hostID, paneID: payload.paneID)
+        return AgentNotificationTarget(hostID: record.hostID, paneID: payload.paneID,
+            opensQuestions: payload.questions != nil, opensInbox: (payload.streams ?? 0) > 1)
     }
 
     /// The presentation-time rule (spec #68, user story 8), applied by the
